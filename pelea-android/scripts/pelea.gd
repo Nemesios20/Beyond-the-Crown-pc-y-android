@@ -12,7 +12,7 @@ const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo"}
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios"}
 
 var etapa := 0
 var mundo: Node2D
@@ -76,15 +76,24 @@ func _ready() -> void:
 	largo = olas[-1]["x"] + ancho_vista() + 4
 	cam_max = olas[0]["x"]
 	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
-	if etapa == 2 and mini.is_empty():
+	if etapa == 2 and mini.is_empty() and Juego.partida.get("aliado", "amigo2") != "" and Juego.partida.get("camino", "") != "sombra":
 		aliado = _crear("aliado", 0, Vector2(120, 160))
+	if mini.is_empty():
+		# lo que elegiste antes cambia esta pelea
+		if etapa == 2 and Juego.partida.get("bendicion", false):
+			heroe.vida_max *= 1.25
+			heroe.vida = heroe.vida_max
+		if etapa == 1 and Juego.partida.get("familia_gradas", false):
+			heroe.linea = 100.0
+		if etapa == 1 and Juego.partida.get("trampa", false):
+			heroe.dano *= 1.25
 	if mini.is_empty():
 		_poner_objetos()
 	_crear_ui()
 	if not mini.is_empty():
 		anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
 		Juego.partida["duelos"] = Juego.partida.get("duelos", 0) + 1
-		if Juego.prueba and Juego.partida["duelos"] % 2 == 0:
+		if Juego.prueba and Juego.partida["duelos"] % 2 == 0 and not mini.has("cartel"):
 			# la prueba pierde una de cada dos peleas a propósito, para ver que la historia sigue
 			get_tree().create_timer(0.5).timeout.connect(func():
 				if is_instance_valid(heroe) and estado != "victoria":
@@ -139,6 +148,15 @@ func _olas(e: int) -> Array:
 				{"x": 640, "e": ["alumno", "alumno", "alumno", "alumno", "alumno"]},
 				{"x": 920, "e": ["rival"], "jefe": "rival"},
 			]
+	if Juego.partida.get("camino", "") == "sombra":
+		# te uniste al villano: las academias vienen a detenerte, y al final, tu rival
+		return [
+			{"x": 100, "e": ["alumno", "alumno", "alumno"]},
+			{"x": 380, "e": ["alumno", "muneco", "alumno", "muneco"]},
+			{"x": 680, "e": ["alumno", "alumno", "alumno", "alumno"]},
+			{"x": 980, "e": ["prefecto", "alumno", "alumno"], "jefe": "prefecto"},
+			{"x": 1280, "e": ["rival"], "jefe": "rival"},
+		]
 	return [
 		{"x": 100, "e": ["maton", "maton", "maton"]},
 		{"x": 380, "e": ["maton", "diablillo", "maton", "diablillo"]},
@@ -514,8 +532,11 @@ func _entrada_jefe(t: String) -> void:
 	elif t == "prefecto":
 		cartel = "¡MINIJEFE!"
 		nombre = "El prefecto de último año"
+	elif t == "campeon":
+		cartel = "¡JEFES!"
+		nombre = "Los campeones de " + Mundo.ESCUELAS[Juego.heroe["rival"]["escuela"]]["corto"]
 	if not mini.is_empty():
-		cartel = "¡DUELO!"
+		cartel = mini.get("cartel", "¡DUELO!")
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
 	Sonido.musica("jefe")
 	shake = 0.4
@@ -547,6 +568,8 @@ func _victoria() -> void:
 	estado = "victoria"
 	cola_spawn.clear()
 	if not mini.is_empty():
+		if Juego.prueba:
+			_revisar_jefes()
 		heroe.piel_t = min(heroe.piel_t, 0.01)
 		if heroe.vida > 0:
 			heroe._estado("victoria")
@@ -952,21 +975,26 @@ func enemigo_vencido(a) -> void:
 		Juego.datos["munecos"] = Juego.datos.get("munecos", 0) + 1
 		if Juego.datos["munecos"] >= 10:
 			Juego.logro("muneco10")
-	if a.jefe and mini.is_empty():
-		match a.tipo:
-			"golem": Juego.logro("golem")
-			"rival": Juego.logro("rival")
-			"villano": Juego.logro("villano")
-			"capitan": Juego.logro("capitan")
-			"prefecto": Juego.logro("prefecto")
+	if a.jefe:
+		if mini.is_empty():
+			match a.tipo:
+				"golem": Juego.logro("golem")
+				"rival": Juego.logro("rival")
+				"villano": Juego.logro("villano")
+				"capitan": Juego.logro("capitan")
+				"prefecto": Juego.logro("prefecto")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:
 			if j["actor"] == a:
 				j["dano"] = a.dano_total
-		for o in _enemigos_vivos():
-			if o != a:
-				o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
+		var otros_jefes := _enemigos_vivos().filter(func(o): return o != a and o.jefe)
+		if otros_jefes.is_empty():
+			for o in _enemigos_vivos():
+				if o != a:
+					o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
+		elif jefe_activo == null:
+			jefe_activo = otros_jefes[0]
 
 func heroe_caido() -> void:
 	if estado == "caido" or estado == "victoria":

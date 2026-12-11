@@ -207,7 +207,9 @@ static func escena1() -> Array:
 
 static func escena2() -> Array:
 	var h: Dictionary = Juego.heroe
-	var r := [L("narrador", "Al salir del bosque, alguien te observaba apoyad{O} en un árbol."),
+	var r := [L("narrador", "Al salir del bosque, miras atrás: {F} se quedó atrapad{OF} entre las raíces, herid{OF}. Delante, alguien importante te observa."),
+		L("heroe", "(¿Qué haces?)", [["Volver por {F}.", "volver_amigo"], ["Seguir adelante: te están mirando.", "seguir_gloria"]]),
+		L("narrador", "La persona que te observaba se acerca."),
 		L("mentor", "Soy {M}, {PUESTO}. Uno de los Visionarios Divinos.")]
 	if h["clase"] == "Pueblerino" or h["lineas"] == 1:
 		r.append(L("mentor", "Vi tu pelea. Para alguien de clase {CLASE} con {N} línea no estuvo mal... Pero no te ilusiones. Los Visionarios no salen de donde tú vienes."))
@@ -217,11 +219,97 @@ static func escena2() -> Array:
 	# el mentor cuenta su historia (del juego de texto original)
 	r.append(L("mentor", "Te diré algo de mí. %s" % Mundo.HISTORIAS_MENTOR[randi() % Mundo.HISTORIAS_MENTOR.size()]))
 	r.append(L("mentor", Mundo.FRASES["mentor"][randi() % Mundo.FRASES["mentor"].size()]))
-	r.append(L("mentor", "Mañana es el Torneo de las Tres Escuelas: Easton, Walkis y Saint Ars, frente a frente. Allí veré de qué estás hech{O}."))
-	r.append(L("amigo2", "¡{H}! En el torneo seremos rivales, pero fuera de él seguimos siendo amigos, ¿eh?"))
+	r.append(L("mentor", "Antes del Torneo de las Tres Escuelas, los Visionarios quieren ponerte a prueba. Se llama la Prueba de Ascenso."))
 	r.append(L("amigo", "{H}, prométeme algo: si alguna vez estoy en problemas, no me dejarás atrás."))
 	r.append(L("heroe", "(¿Qué le dices a {F}?)", [["\"Te lo prometo.\"", "promesa"], ["\"No puedo prometer algo así.\"", "nopromesa"]]))
 	return r
+
+# ---------------------------------------------------------
+# La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
+# ---------------------------------------------------------
+const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!"}
+const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon", "campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!"}
+
+static func prueba_intro() -> Array:
+	var r := [L("narrador", "— La Prueba de Ascenso —\nCada generación, los Visionarios Divinos ponen a prueba a los alumnos más prometedores. Quien supere las dos pruebas podrá ocupar uno de los puestos vacíos."),
+		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a la vez a los dos campeones de {RESC}, los más fuertes de esa escuela."),
+		L("mentor", "Si pierdes, no pasa nada: la historia sigue. Pero no podrás ser Visionario Divino.")]
+	if confianza("mentor") <= -2:
+		r.append(L("mentor", "Te seré sincer{O}: no creo que pases. Pero la ley dice que puedes intentarlo."))
+	elif confianza("mentor") >= 2:
+		r.append(L("mentor", "Confío en ti. Demuéstrales lo que yo ya vi."))
+	return r
+
+static func tras_prueba(n: int, gano: bool) -> Array:
+	var r := []
+	if n == 1:
+		if gano:
+			r.append(L("narrador", "El Examinador baja la varita y asiente. \"Primera prueba superada.\""))
+		else:
+			r.append(L("narrador", "El Examinador niega con la cabeza. \"Hoy no.\" Ya no podrás ser Visionario... pero aún puedes demostrar lo que vales."))
+		r.append(L("narrador", "Dos alumnos de {RESC} entran en la arena. Todos los conocen: son los mejores de su escuela."))
+		r.append(L("rival", "Esos dos son lo mejor de {RESC}. A ver qué haces, {H}."))
+	else:
+		if gano:
+			r.append(L("narrador", "Los dos campeones de {RESC} quedan en el suelo. La arena se queda en silencio... y luego estalla."))
+		else:
+			r.append(L("narrador", "Los campeones de {RESC} te derrotan. Te levantas despacio, con la cabeza alta."))
+		if Juego.partida.get("prueba1", false) and Juego.partida.get("prueba2", false):
+			r.append(L("mentor", "Pasaste las dos pruebas. Cuando todo esto acabe, hablaremos de tu puesto entre los Visionarios."))
+		else:
+			r.append(L("mentor", "No pasaste la Prueba de Ascenso. Este año no serás Visionario. Pero mañana es el torneo: no bajes los brazos."))
+	return r
+
+## La noche antes del torneo: otra decisión con consecuencias
+static func antes_torneo() -> Array:
+	var r := [L("narrador", "La noche antes del torneo, un alumno encapuchado te para en un pasillo y te enseña un frasco que brilla."),
+		L("narrador", "\"Polvo de estrella prohibido. Con esto pegarás más fuerte mañana. Nadie lo sabrá.\""),
+		L("heroe", "(¿Qué haces?)", [["Aceptar el frasco.", "trampa_si"], ["Rechazarlo y avisar a {M}.", "trampa_no"]])]
+	if confianza("familia") >= 2:
+		Juego.partida["familia_gradas"] = true
+		r.append(L("narrador", "A la mañana siguiente, en las gradas, ves a tu familia. Vinieron desde el pueblo solo para verte. (Empiezas el torneo con la barra de línea llena.)"))
+	elif confianza("familia") <= -2:
+		r.append(L("narrador", "Buscas a tu familia en las gradas. No vino nadie."))
+	if confianza("amigo2") >= 0:
+		r.append(L("amigo2", "¡{H}! En el torneo seremos rivales, pero fuera de él seguimos siendo amigos, ¿eh?"))
+	else:
+		r.append(L("amigo2", "Hoy no somos amigos, {H}. Solo rivales."))
+	return r
+
+## Antes de entrar en las ruinas. Si nadie confía en ti, el villano te tienta.
+static func antes_ruinas() -> Array:
+	if confianza_total() > -3:
+		return []
+	return [L("narrador", "Frente a las ruinas de {REINO}, una voz suena dentro de tu cabeza."),
+		L("villano", "Nadie confía en ti, {H}. Ni tu familia, ni tus amigos, ni tu Visionario. Yo sí. Únete a mí y nadie volverá a darte la espalda."),
+		L("heroe", "(¿Qué haces?)", [["Rechazarl{OV}: vas a salvar a {F}.", "rechazar_sombra"], ["Unirte a {V}.", "unirse_sombra"], ["Fingir que aceptas... y quedarte con su poder.", "tirano"]])]
+
+# ---------------------------------------------------------
+# Confianza: lo que eliges cambia cómo te ven los demás, y eso cambia el futuro
+# ---------------------------------------------------------
+const NOMBRE_REL := {"familia": "Tu familia", "amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}"}
+## Qué persona recuerda cada escena del juego de texto, y cuánto
+const REL_ESCENA := {"HOGAR": ["familia", 1], "PRIMER_ANO|0": ["amigo", 2], "PRIMER_ANO|1": ["amigo2", 2], "PRIMER_ANO|2": ["rival", 1],
+	"PRIMER_ANO_EXTRA|0": ["amigo", 1], "PRIMER_ANO_EXTRA|1": ["mentor", 1], "PRIMER_ANO_EXTRA|2": ["amigo2", 1]}
+
+static func confianza(quien: String) -> int:
+	return int(Juego.partida.get("rel", {}).get(quien, 0))
+
+## Cuánto confían en ti todos juntos (sin contar al rival)
+static func confianza_total() -> int:
+	return confianza("familia") + confianza("amigo") + confianza("amigo2") + confianza("mentor")
+
+## Cambia la confianza de alguien y devuelve el aviso, por ejemplo "(Iris recordará esto.)"
+static func rel(quien: String, d: int) -> String:
+	var r: Dictionary = Juego.partida.get("rel", {})
+	r[quien] = int(r.get(quien, 0)) + d
+	Juego.partida["rel"] = r
+	if d == 0:
+		return ""
+	var n: String = NOMBRE_REL[quien]
+	if quien == "rival":
+		return f(" (%s te respeta más.)" % n) if d > 0 else f(" (%s te odia un poco más.)" % n)
+	return f(" (%s confía más en ti.)" % n) if d > 0 else f(" (%s recordará esto.)" % n)
 
 static func escena3() -> Array:
 	# Escena animada: la llegada del villano al estadio del torneo
@@ -234,6 +322,7 @@ static func escena3() -> Array:
 		r.append(LA("rival", "Me... ganaste. Acepté tu reto y perdí. No lo olvidaré, {H}.", colocar))
 	else:
 		r.append(LA("rival", "Suerte. Fue pura suerte. La próxima vez no será igual.", colocar))
+	r.append(L("heroe", "(¿Qué haces con {R}?)", [["Darle la mano para levantarse.", "mano_rival"], ["Darle la espalda.", "espalda_rival"]]))
 	r.append(LA("narrador", "De pronto, el cielo del estadio se vuelve rojo. Una figura con capa aparece sobre la torre de {ESC}.",
 		[["cielo", "#a0102899", 1.2], ["temblor", 0.6], ["aparece", "villano", "villano", 500, -70],
 		 ["mirar", "heroe", 1], ["mirar", "amigo", 1], ["pose", "rival", "quieto"], ["mirar", "rival", 1], ["zoom_a", "villano", 1.5, 1.4]]))
@@ -243,14 +332,22 @@ static func escena3() -> Array:
 		[["zoom_a", "villano", 2.0, 0.8]]))
 	r.append(LA("heroe", "(¿Qué haces?)", [["zoom", 1.0, 320, 0.8]],
 		[["\"¿Por qué haces esto? Hablemos.\"", "hablar"], ["\"¡Suelta a {F}!\"", "gritar"]]))
+	if confianza("amigo") <= -2:
+		r.append(L("amigo", "¡{H}...! No. Tú no vendrás por mí. Nunca estuviste cuando te necesité."))
 	r.append(LA("narrador", "{V} atrapa a {F} con cadenas de sombra y desaparece hacia las ruinas de {REINO}.",
 		[["cadenas", "villano", "amigo"], ["pose", "amigo", "dolor"], ["llevarse", "villano", "amigo"], ["destello", "#c02848"], ["temblor", 0.5]]))
 	if Juego.partida.get("promesa", false):
 		r.append(LA("heroe", "Le hice una promesa a {F}. Voy a buscarl{OF}.", [["cielo", "#a0102800", 1.5], ["mover", "heroe", 340, 1.0], ["zoom_a", "heroe", 1.5, 1.0]]))
 	else:
 		r.append(LA("heroe", "No puedo quedarme aquí mirando.", [["cielo", "#a0102800", 1.5], ["mover", "heroe", 340, 1.0], ["zoom_a", "heroe", 1.5, 1.0]]))
-	r.append(LA("amigo2", "No irás sol{O}. ¡{F2ESC} también pelea! Te acompaño.", [["zoom", 1.0, 320, 0.7], ["mover", "amigo2", 300, 1.1]]))
+	# quién te acompaña a las ruinas depende de cómo trataste a cada uno
+	r.append(LA("heroe", "(¿Quién vendrá contigo?)", [["zoom", 1.0, 320, 0.7]], [["Mirar a tu alrededor.", "elegir_aliado"]]))
 	r.append(LA("mentor", "Los demás Visionarios tardarán en llegar. Si vas, no mueras. Es una orden.", [["mover", "mentor", 230, 1.0]]))
+	if confianza("mentor") >= 2:
+		Juego.partida["bendicion"] = true
+		r.append(L("mentor", "Toma mi bendición. (Tendrás más vida en las ruinas.)"))
+	elif confianza("mentor") <= -2:
+		r.append(L("mentor", "Y no esperes que vaya a salvarte. No después de cómo te has portado."))
 	return r
 
 static func despertar() -> Array:
@@ -261,6 +358,18 @@ static func despertar() -> Array:
 	]
 
 static func escena_final() -> Array:
+	match Juego.partida.get("camino", ""):
+		"sombra":
+			return [L("narrador", "{R} cae entre las ruinas. \"¿Por qué, {H}? Todos creíamos en ti...\""),
+				L("heroe", "Nadie creyó en mí. Nunca."),
+				L("villano", "Bien hecho. Desde hoy eres mi mano derecha. Juntos, {REINO} será solo el comienzo."),
+				L("narrador", "Desde una celda de sombra, {F} te mira sin decir nada.")]
+		"tirano":
+			return [L("narrador", "{V} cae de rodillas. Te acercas despacio... y las cadenas de sombra se enroscan en tu brazo."),
+				L("villano", "¿Qué haces? ¡Ese poder es mío!"),
+				L("heroe", "Ya no."),
+				L("narrador", "Absorbes todo su poder. {V} se desvanece. Las ruinas tiemblan, y {F}, libre, retrocede asustad{OF}."),
+				L("amigo", "{H}... ¿qué te has hecho?")]
 	var r := [
 		L("narrador", "{V} cae de rodillas entre las ruinas. Las cadenas de sombra se deshacen."),
 		L("villano", "Así que esta es la fuerza de {ESC}... Hoy pierdo yo. Pero {REINO} no olvidará tu nombre, {H}."),
@@ -269,7 +378,9 @@ static func escena_final() -> Array:
 		r.append(L("amigo", "¡{H}! Viniste... Cumpliste tu promesa."))
 	else:
 		r.append(L("amigo", "Viniste por mí... Gracias, {H}."))
-	r.append(L("amigo2", "¡Lo logramos! Espera a que se enteren en {F2ESC}."))
+	match Juego.partida.get("aliado", "amigo2"):
+		"amigo2": r.append(L("amigo2", "¡Lo logramos! Espera a que se enteren en {F2ESC}."))
+		"rival": r.append(L("rival", "No te acostumbres. La próxima vez que nos veamos, seremos rivales otra vez."))
 	r.append(L("mentor", "Llegué tarde. Lo vi todo. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo.")))
 	return r
 
@@ -316,42 +427,71 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 		if partes[1] == "HOGAR":
 			p["hogar_bien"] = p.get("hogar_bien", 0) + (1 if bien else 0)
 			p["hogar_total"] = p.get("hogar_total", 0) + 1
+		var quien: Array = REL_ESCENA.get(partes[1], REL_ESCENA.get(partes[1] + "|" + partes[2], []))
+		var aviso := rel(quien[0], quien[1] if bien else -quien[1]) if not quien.is_empty() else ""
 		if gano >= 0:
-			return f(("¡Ganaste la pelea! " + o[2]) if bien else ("Perdiste la pelea. " + o[3]))
-		return f(("Salió bien. " + o[2]) if bien else ("Salió mal. " + o[3]))
+			return f(("¡Ganaste la pelea! " + o[2]) if bien else ("Perdiste la pelea. " + o[3])) + aviso
+		return f(("Salió bien. " + o[2]) if bien else ("Salió mal. " + o[3])) + aviso
 	match efecto:
 		"quedarse":
 			Juego.logro("maldito")
-			return f("Aprietas los puños. Esta es tu vida y vas a vivirla.")
+			return f("Aprietas los puños. Esta es tu vida y vas a vivirla.") + rel("familia", -1)
 		"reiniciar":
 			p["reiniciar"] = true
 			return "Cierras los ojos. El destino vuelve a tirar los dados..."
 		"km_str":
 			p["desconocido"] = true
 			Juego.logro("desconocido")
-			return "Dices que sí. El viajero sonríe bajo la capucha: \"Partimos al amanecer.\" Pero antes de que salga el sol, algo pasa en el pueblo..."
+			return "Dices que sí. El viajero sonríe bajo la capucha: \"Partimos al amanecer.\" Pero antes de que salga el sol, algo pasa en el pueblo..." + rel("familia", -2)
 		"km_fam":
 			p["familia"] = true
 			Juego.logro("familia")
-			return "Cierras la puerta. Te quedas, y esa decisión te hará crecer cerca de los tuyos."
+			return "Cierras la puerta. Te quedas, y esa decisión te hará crecer cerca de los tuyos." + rel("familia", 2)
 		"ignorar": return f("{R} se ríe: \"Huyes. Lo sabía.\"")
 		"pelear_rival":
 			if gano == 0 or (gano < 0 and randf() < 0.5):
 				p["reto"] = true
-				return f("{R} te deja en el suelo delante de todo el pasillo. \"Lo sabía. No eres nada.\" (En el torneo, {R} será más fuerte.)")
+				return f("{R} te deja en el suelo delante de todo el pasillo. \"Lo sabía. No eres nada.\" (En el torneo, {R} será más fuerte.)") + rel("rival", -1)
 			Juego.logro("pasillo")
-			return f("{R} cae de espaldas delante de todo el pasillo. Se levanta rojo de rabia: \"Esto no termina aquí. En el torneo te aplastaré.\"")
+			return f("{R} cae de espaldas delante de todo el pasillo. Se levanta rojo de rabia: \"Esto no termina aquí. En el torneo te aplastaré.\"") + rel("rival", -1)
 		"retar":
 			p["reto"] = true
-			return f("{R} sonríe con desprecio: \"Te estaré esperando.\" (En el torneo, {R} será más fuerte.)")
+			return f("{R} sonríe con desprecio: \"Te estaré esperando.\" (En el torneo, {R} será más fuerte.)") + rel("rival", -1)
 		"orgullo":
 			p["orgullo"] = true
-			return f("{M} levanta una ceja. \"Eso espero.\"")
-		"callar": return f("{M} se da la vuelta sin decir nada más.")
+			return f("{M} levanta una ceja. \"Eso espero.\"") + rel("mentor", 1)
+		"callar": return f("{M} se da la vuelta sin decir nada más.") + rel("mentor", -1)
 		"promesa":
 			p["promesa"] = true
-			return f("{F} sonríe aliviad{OF}. \"Gracias. Yo tampoco te dejaré atrás.\"")
-		"nopromesa": return f("{F} asiente despacio. \"Lo entiendo.\"")
+			return f("{F} sonríe aliviad{OF}. \"Gracias. Yo tampoco te dejaré atrás.\"") + rel("amigo", 2)
+		"nopromesa": return f("{F} asiente despacio. \"Lo entiendo.\"") + rel("amigo", -2)
+		"volver_amigo": return f("Vuelves entre las raíces y sacas a {F} en brazos.") + rel("amigo", 2)
+		"seguir_gloria": return f("Sigues adelante sin mirar atrás. {F} sale sol{OF}, cojeando, mucho después.") + rel("amigo", -2) + rel("mentor", 1)
+		"trampa_si":
+			p["trampa"] = true
+			return f("Guardas el frasco. Mañana pegarás más fuerte... pero estas cosas siempre se saben.") + rel("mentor", -2) + rel("amigo2", -1)
+		"trampa_no": return f("Le cuentas todo a {M}. El encapuchado desaparece antes del amanecer.") + rel("mentor", 1)
+		"mano_rival": return f("{R} duda... y acepta tu mano. \"No te debo nada.\" Pero no te suelta enseguida.") + rel("rival", 2)
+		"espalda_rival": return f("Te alejas. Oyes a {R} escupir al suelo detrás de ti.") + rel("rival", -1)
+		"elegir_aliado":
+			if confianza("amigo2") >= 0:
+				p["aliado"] = "amigo2"
+				return f("{F2} da un paso al frente: \"No irás sol{O}. ¡{F2ESC} también pelea!\" ({F2} te acompañará.)")
+			if confianza("rival") >= 1:
+				p["aliado"] = "rival"
+				Juego.logro("rival_aliado")
+				return f("{F2} se da la vuelta: nunca confió en ti. Pero {R} se pone a tu lado: \"No lo hago por ti. Bueno... sí. Me diste la mano.\" ({R} te acompañará.)")
+			p["aliado"] = ""
+			return f("Miras a {F2}. Te mira un momento... y se da la vuelta. Nadie viene contigo. (Irás sol{O} a las ruinas.)")
+		"rechazar_sombra": return f("\"Sal de mi cabeza.\" La voz se ríe y se apaga. Entras en las ruinas.")
+		"unirse_sombra":
+			p["camino"] = "sombra"
+			Juego.logro("traidor")
+			return f("\"Sí.\" Las cadenas de sombra te rodean sin tocarte. {V} te espera dentro. Pero alguien ha venido a detenerte...")
+		"tirano":
+			p["camino"] = "tirano"
+			Juego.logro("tirano")
+			return f("\"Acepto.\" Sonríes. {V} cree que has caído en su trampa. No sabe que la trampa es tuya.")
 		"hablar":
 			Juego.logro("pacifico")
 			return f("{V} duda un segundo. \"Palabras... Hace mucho yo también creía en ellas.\"")

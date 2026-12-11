@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -20,6 +20,8 @@ const TIPOS := {
 	"capitan": {"vida": 210, "vel": 34, "dano": 14, "alcance": 20, "cd": 1.5},
 	"muneco": {"vida": 26, "vel": 30, "dano": 6, "alcance": 14, "cd": 1.6},
 	"prefecto": {"vida": 230, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.0},
+	"examinador": {"vida": 300, "vel": 46, "dano": 13, "alcance": 18, "cd": 1.0},
+	"campeon": {"vida": 180, "vel": 50, "dano": 12, "alcance": 16, "cd": 1.0},
 	"rival": {"vida": 240, "vel": 52, "dano": 12, "alcance": 16, "cd": 0.9},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
@@ -131,7 +133,8 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			magia_info = Mundo.magia(Juego.heroe["magia"])
 			_poner_vara()
 		"aliado":
-			ap = Juego.heroe["amigo2"]
+			# quien te acompaña depende de tus decisiones: tu amigo de otra escuela, o tu rival
+			ap = Juego.heroe["rival"] if Juego.partida.get("aliado", "amigo2") == "rival" else Juego.heroe["amigo2"]
 			nombre = ap["nombre"]
 			ropa = Mundo.ESCUELAS[ap["escuela"]]["color"]
 			adorno = Mundo.ESCUELAS[ap["escuela"]]["claro"]
@@ -158,6 +161,21 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			extra = {"capucha": Color("#4a3020")} if t == "saqueador" else {"capa": Color("#3a1a14"), "enfadado": true}
 			if t == "capitan":
 				nombre = "Capitán de los Saqueadores"
+		"examinador":
+			# el Examinador de los Visionarios: túnica blanca y dorada
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#e8e0d0")
+			adorno = Color("#e0b030")
+			extra = {"capa": Color("#a08030"), "varita": Color("#fff2a8"), "enfadado": true}
+			nombre = "El Examinador de los Visionarios"
+		"campeon":
+			# los dos mejores alumnos de la escuela de tu rival
+			ap = Juego.apariencia_al_azar()
+			var ec: String = Juego.heroe["rival"]["escuela"]
+			ropa = Mundo.ESCUELAS[ec]["color"].darkened(0.1)
+			adorno = Mundo.ESCUELAS[ec]["claro"]
+			extra = {"capa": Mundo.ESCUELAS[ec]["color"].darkened(0.45), "varita": adorno, "enfadado": true}
+			nombre = "%s · Campeón de %s" % [Juego.nombre_al_azar(ap["genero"]), Mundo.ESCUELAS[ec]["corto"]]
 		"prefecto":
 			ap = Juego.apariencia_al_azar()
 			var otras_p := ["E", "W", "S"].filter(func(x): return x != Juego.heroe["escuela"])
@@ -199,7 +217,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -563,7 +581,7 @@ func _ia(delta: float) -> void:
 				ya_golpeo = true
 				var c := Color("#c02848") if tipo == "villano" else Color(adorno)
 				pelea.lanzamiento(self, c)
-				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo == "rival" else "quema", 8)
+				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo in ["rival", "campeon"] else ("congela" if tipo == "examinador" else "quema"), 8)
 				if tipo == "villano" and vida < vida_max * 0.5:
 					pelea.disparar(self, c, dano, "quema", 8, -10)
 					pelea.disparar(self, c, dano, "quema", 8, 10)
@@ -590,11 +608,11 @@ func _ia(delta: float) -> void:
 			"golem", "capitan":
 				_estado("carga")
 				return
-			"prefecto":
+			"prefecto", "examinador":
 				if abs(dy) < 14:
 					_estado("magia")
 					return
-			"rival":
+			"rival", "campeon":
 				if abs(dy) < 14:
 					_estado("magia")
 					return
@@ -610,11 +628,14 @@ func _ia(delta: float) -> void:
 	if tipo == "villano" and invoco < 2 and vida < vida_max * (0.6 if invoco == 0 else 0.3):
 		invoco += 1
 		pelea.invocar_secuaces(self)
+	if tipo == "examinador" and invoco < 1 and vida < vida_max * 0.5:
+		invoco += 1
+		pelea.invocar_secuaces(self, "alumno")
 	if tipo in ["capitan", "prefecto"] and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
 		pelea.invocar_secuaces(self, "saqueador" if tipo == "capitan" else "muneco")
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival", "prefecto"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
+	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -661,11 +682,11 @@ func _seguir_heroe(delta: float) -> void:
 
 func _ia_ataque() -> void:
 	var preparar := 0.35 if tipo != "golem" else 0.55
-	if tipo == "aliado" or tipo == "rival":
+	if tipo in ["aliado", "rival", "campeon"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "villano"] or (tipo == "rival" and randf() < 0.3)
+		var derriba := tipo in ["golem", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")

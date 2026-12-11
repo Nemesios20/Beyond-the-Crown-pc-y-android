@@ -65,6 +65,12 @@ const LOGROS := [
 	["maldito", "Contra todo", "Nace con una maldición y sigue adelante.", true],
 	["pasillo", "Pelea de pasillo", "Gánale a tu rival en el pasillo de la academia.", false],
 	["pendenciero", "Nunca digo que no", "Gana 3 peleas que hayas elegido en los diálogos.", false],
+	["prueba1", "Primera prueba", "Vence al Examinador de los Visionarios.", false],
+	["ascenso", "Digno del puesto", "Supera las dos pruebas de la Prueba de Ascenso.", false],
+	["rival_aliado", "Enemigo íntimo", "Consigue que tu rival te acompañe a las ruinas.", false],
+	["querido", "Querido por todos", "Termina una historia con mucha confianza de todos.", false],
+	["traidor", "La mano derecha", "Únete al villano.", true],
+	["tirano", "Más allá de la corona", "Quédate con el poder del villano.", true],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],
@@ -81,6 +87,7 @@ const CAPITULOS := [
 	[3, "La infancia", "De los 5 a los 12 años"],
 	[4, "La academia", "13 años"],
 	[0, "El Bosque de las Linternas", "14 años"],
+	[5, "La Prueba de Ascenso", "15 años"],
 	[1, "El Torneo de las Tres Escuelas", "15 años"],
 	[2, "Las Ruinas de {REINO}", "El final"],
 ]
@@ -355,8 +362,15 @@ func final() -> Array:
 	var h := heroe
 	var c: int = partida.get("caidas", 0)
 	var esc: String = Mundo.ESCUELAS[h["escuela"]]["corto"]
-	if h["lineas"] >= 2 and c <= 1:
-		return ["Aspirante a Visionario Divino", "%s te propone para la Prueba de Ascenso. Por primera vez en años, un alumno de %s tiene el camino abierto para ocupar uno de los 8 puestos." % [h["mentor"]["nombre"], esc]]
+	match partida.get("camino", ""):
+		"sombra":
+			return ["La mano derecha de %s" % h["villano"]["nombre"], "Nadie confió en ti, y tú dejaste de confiar en todos. Hoy sirves a %s en %s, y las academias cuentan tu historia como una advertencia." % [h["villano"]["nombre"], h["villano"]["reino"]]]
+		"tirano":
+			return ["El nuevo villano", "Venciste a %s y te quedaste con su poder. Las cadenas de sombra ahora obedecen a tu voz. %s tiene un nuevo nombre que temer: el tuyo." % [h["villano"]["nombre"], h["villano"]["reino"]]]
+	if partida.get("prueba1", false) and partida.get("prueba2", false):
+		return ["Visionario Divino", "Superaste la Prueba de Ascenso y salvaste a %s. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [h["amigo"]["nombre"], h["mentor"]["nombre"], esc]]
+	if partida.get("prueba1", false) or partida.get("prueba2", false):
+		return ["Casi Visionario", "Superaste una de las dos pruebas. Este año no ocuparás un puesto, pero %s dice que el año que viene la Prueba de Ascenso te estará esperando." % h["mentor"]["nombre"]]
 	if c <= 1:
 		return ["Héroe de %s" % esc, "Con una sola línea demostraste que el valor no se mide en líneas. En %s cuentan tu historia a los nuevos." % esc]
 	if c <= 4:

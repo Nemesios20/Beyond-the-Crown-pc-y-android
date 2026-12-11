@@ -52,7 +52,7 @@ func preparar(h, rival, c: Color, nombre: String, m: String = "jefe") -> void:
 	if rival != null and is_instance_valid(rival) and rival.sprite != null:
 		tex_rival = rival.sprite.texture
 		# las personas se ven de pie (al morir el dibujo está tumbado)
-		if rival.tipo in ["rival", "villano", "maton", "alumno", "aliado"]:
+		if rival.humano():
 			tex_rival = Arte.personaje(rival.ap, rival.ropa, rival.adorno, "quieto", 0, rival.extra)
 		color_rival = rival.ropa.lightened(0.2)
 		var img: Image = tex_rival.get_image()
