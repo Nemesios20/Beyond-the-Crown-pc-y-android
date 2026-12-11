@@ -228,11 +228,12 @@ static func escena2() -> Array:
 # La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
 # ---------------------------------------------------------
 const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!"}
-const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon", "campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!"}
+## La segunda prueba son dos oleadas: un campeón en cada una, siempre uno contra uno
+const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true}
 
 static func prueba_intro() -> Array:
 	var r := [L("narrador", "— La Prueba de Ascenso —\nCada generación, los Visionarios Divinos ponen a prueba a los alumnos más prometedores. Quien supere las dos pruebas podrá ocupar uno de los puestos vacíos."),
-		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a la vez a los dos campeones de {RESC}, los más fuertes de esa escuela."),
+		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a los dos campeones de {RESC}, los más fuertes de esa escuela. Uno contra uno, primero a uno y después al otro."),
 		L("mentor", "Si pierdes, no pasa nada: la historia sigue. Pero no podrás ser Visionario Divino.")]
 	if confianza("mentor") <= -2:
 		r.append(L("mentor", "Te seré sincer{O}: no creo que pases. Pero la ley dice que puedes intentarlo."))
@@ -247,7 +248,7 @@ static func tras_prueba(n: int, gano: bool) -> Array:
 			r.append(L("narrador", "El Examinador baja la varita y asiente. \"Primera prueba superada.\""))
 		else:
 			r.append(L("narrador", "El Examinador niega con la cabeza. \"Hoy no.\" Ya no podrás ser Visionario... pero aún puedes demostrar lo que vales."))
-		r.append(L("narrador", "Dos alumnos de {RESC} entran en la arena. Todos los conocen: son los mejores de su escuela."))
+		r.append(L("narrador", "Los dos campeones de {RESC} esperan en la arena. Todos los conocen: son los mejores de su escuela. Pelearás contra ellos de uno en uno, sin ayuda."))
 		r.append(L("rival", "Esos dos son lo mejor de {RESC}. A ver qué haces, {H}."))
 	else:
 		if gano:

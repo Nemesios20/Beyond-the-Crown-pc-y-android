@@ -171,6 +171,11 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and tipo != "campeon":
+		print("FALLO UNO CONTRA UNO: apareció ", tipo)
+		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
+	if mini.get("solo", false) and equipo == 1:
+		Juego.partida["campeones_vistos"] = Juego.partida.get("campeones_vistos", 0) + 1
 	return a
 
 func _crear_ui() -> void:
@@ -533,8 +538,8 @@ func _entrada_jefe(t: String) -> void:
 		cartel = "¡MINIJEFE!"
 		nombre = "El prefecto de último año"
 	elif t == "campeon":
-		cartel = "¡JEFES!"
-		nombre = "Los campeones de " + Mundo.ESCUELAS[Juego.heroe["rival"]["escuela"]]["corto"]
+		var ya := jefes_creados.filter(func(j): return j["tipo"] == "campeon").size()
+		nombre = ("Primer" if ya == 0 else "Segundo") + " campeón de " + Mundo.ESCUELAS[Juego.heroe["rival"]["escuela"]]["corto"]
 	if not mini.is_empty():
 		cartel = mini.get("cartel", "¡DUELO!")
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
@@ -887,6 +892,8 @@ func destello(a, color: Color) -> void:
 		_chispa(a.p + Vector2(randf_range(-10, 10), randf_range(-30, 0)), color)
 
 func invocar_secuaces(v, tipo_secuaz: String = "maton") -> void:
+	if mini.get("solo", false):
+		return  # uno contra uno: aquí nadie puede llamar ayuda
 	var quien: String = v.nombre if v.nombre != "" else "El jefe"
 	anunciar("", "¡%s llama a sus secuaces!" % quien, Color("#ff6080"), 1.2)
 	for k in 2:
