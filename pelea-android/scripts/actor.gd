@@ -484,12 +484,13 @@ func _especial() -> void:
 			Juego.logro("segunda")
 			sprite.modulate = Color(magia_info[3]).lightened(0.4)
 			pelea.remate(self, null, Color(magia_info[3]), "SEGUNDA PIEL · " + sp[0], func():
-				pelea.anunciar_poder("SEGUNDA PIEL", sp[0], sp[1], Color(magia_info[3])))
+				pelea.rayo_remate(self, Color(magia_info[3]))
+				pelea.anunciar_poder("SEGUNDA PIEL", sp[0], sp[1], Color(magia_info[3])), "segunda")
 		"coronacion":
 			linea = 0
 			Juego.logro("coronacion")
 			var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
-			pelea.remate(self, null, Color(v[6]), "CORONACIÓN · " + v[3], func(): pelea.coronacion(self))
+			pelea.remate(self, null, Color(v[6]), "DESPERTAR · " + v[3], func(): pelea.coronacion(self), "coronacion")
 		_:
 			Sonido.tocar("boton", 0.6)
 

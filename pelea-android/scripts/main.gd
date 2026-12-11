@@ -67,6 +67,17 @@ func _captura(que: String) -> void:
 			dialogo(l.slice(l.size() - 6), 1, titulo)
 		"selector":
 			selector_prueba()
+		"escena3":
+			# la escena animada avanza sola para poder grabarla
+			dialogo(Historia.escena3(), 1, titulo)
+			for k in 40:
+				await get_tree().create_timer(2.0).timeout
+				if pantalla == null or not is_instance_valid(pantalla) or not pantalla.has_method("_tocar"):
+					return
+				if pantalla.esperando_opcion:
+					pantalla._elegir("gritar")
+				else:
+					pantalla._tocar()
 		"magia1", "magia2", "magia3":
 			Juego.heroe["lineas"] = int(que[-1])
 			Juego.heroe["magia"] = ["Fuego", "Escarcha", "Trueno"][int(que[-1]) - 1]
@@ -81,18 +92,28 @@ func _captura(que: String) -> void:
 				pantalla.heroe.dir = 1
 				if pantalla.heroe.estado in ["quieto", "camina"]:
 					pantalla.heroe._intentar_magia()
-		"remate":
-			Juego.heroe["lineas"] = 2
+		"remate", "remate_corona", "remate_villano":
+			Juego.heroe["lineas"] = 3 if que == "remate_corona" else 2
 			Juego.heroe["magia"] = "Trueno"
-			Juego.heroe["vara"] = -1
+			if que != "remate_corona":
+				Juego.heroe["vara"] = -1
 			pelear(2)
 			await get_tree().create_timer(1.0).timeout
 			var hr = pantalla.heroe
 			var v = pantalla._crear("villano", 1, hr.p + Vector2(110, 0))
 			v.dir = -1
 			await get_tree().create_timer(0.8).timeout
-			hr.linea = 100
-			hr._especial()
+			match que:
+				"remate":
+					hr.linea = 100
+					hr._especial()
+				"remate_corona":
+					hr.piel_t = 10.0
+					hr.linea = 100
+					hr._especial()
+				"remate_villano":
+					v.jefe = true
+					v.recibir(9999, 1, 50, true, hr)
 		"objetos":
 			pelear(0)
 			await get_tree().create_timer(0.5).timeout
@@ -743,7 +764,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -772,9 +793,11 @@ func _registrar_prueba(fin: Array) -> void:
 			recogidos += x["recogidos"]
 		print("PRUEBA OBJETOS: %d rotos, %d recogidos -> %s" % [rotos, recogidos, "OK" if rotos > 0 and recogidos > 0 else "FALLO"])
 		var remates := 0
+		var rayo := 0
 		for x in informe:
 			remates += x["remates"]
-		print("PRUEBA REMATES: %d escenas de remate vistas -> %s" % [remates, "OK" if remates >= jefes and jefes > 0 else "FALLO"])
+			rayo += x["rayo"]
+		print("PRUEBA REMATES: %d escenas de remate vistas, el rayo golpeó %d veces -> %s" % [remates, rayo, "OK" if remates >= jefes and jefes > 0 and rayo > 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()
 		return

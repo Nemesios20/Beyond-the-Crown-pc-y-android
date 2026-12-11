@@ -80,8 +80,16 @@ func _draw() -> void:
 			draw_arc(centro, r - 2.5, -PI / 2, -PI / 2 + TAU * progreso, 32, Color(c.lightened(0.3), 0.8), 3)
 		if listo and b[0] == "especial":
 			draw_arc(centro, r + 3 + sin(t * 6) * 1.5, 0, TAU, 32, Color(c, 0.6), 2)
-		var tam := 9 if b[1].length() > 6 else (10 if b[1].length() > 5 else 12)
-		draw_string(fuente, centro + Vector2(-r, 4), b[1], HORIZONTAL_ALIGNMENT_CENTER, r * 2, tam, Color(1, 1, 1, 0.85 if listo else 0.45))
+		var texto: String = b[1]
+		if h != null and b[0] == "especial":
+			texto = _texto_especial(h)
+			if texto == "DESPERTAR":
+				# la Coronación lista: el botón cambia al color de tu Magic Cane
+				var cv := Color(Mundo.VARAS[Juego.heroe["vara"]][6])
+				draw_circle(centro, r, Color(cv, 0.35 + sin(t * 8) * 0.1))
+				draw_arc(centro, r + 5 + sin(t * 6) * 2, 0, TAU, 32, cv, 2.5)
+		var tam := 8 if texto.length() > 7 else (9 if texto.length() > 6 else (10 if texto.length() > 5 else 12))
+		draw_string(fuente, centro + Vector2(-r - 4, 4), texto, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 8, tam, Color(1, 1, 1, 0.95 if listo else 0.45))
 
 ## Botón de magia: runa del color de tu magia, se llena con el maná y brilla cuando está listo
 func _dibujar_magia(c: Vector2, r: float, col: Color, h, pulsado: bool, t: float) -> void:
@@ -158,3 +166,12 @@ func _aplicar_joy() -> void:
 			Input.action_press(par[0], par[1])
 		else:
 			Input.action_release(par[0])
+
+## Qué dice el botón especial según tus líneas y lo que tienes listo
+func _texto_especial(h) -> String:
+	var lineas: int = Juego.heroe["lineas"]
+	if lineas == 1:
+		return "ESCUELA"
+	if lineas == 3 and h.piel_t > 0:
+		return "DESPERTAR"
+	return "2ª PIEL"

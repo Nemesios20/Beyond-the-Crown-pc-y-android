@@ -55,6 +55,7 @@ var flash: ColorRect
 var overlay: Control = null
 var bot := {}
 var cine = null  # remate cinematográfico en curso (la pelea se detiene)
+var aviso_despertar := false
 
 func _ready() -> void:
 	etapa = Juego.etapa
@@ -208,6 +209,7 @@ func _process(delta: float) -> void:
 	_camara(delta)
 	_oleadas(delta)
 	_revisar_despertar()
+	_avisar_despertar()
 	if is_instance_valid(heroe) and heroe.vida > 0:
 		Juego.partida["vida_min"] = min(Juego.partida.get("vida_min", 1.0), heroe.vida / heroe.vida_max)
 	# Prueba: distancia entre el compañero y el héroe mientras avanzan sin enemigos
@@ -785,7 +787,7 @@ func invocar_secuaces(v) -> void:
 
 ## Remate cinematográfico: detiene la pelea, muestra la escena y al
 ## terminar (o al saltarla) ejecuta "despues".
-func remate(h, rival, color: Color, nombre: String, despues: Callable = Callable()) -> void:
+func remate(h, rival, color: Color, nombre: String, despues: Callable = Callable(), modo: String = "jefe") -> void:
 	if cine != null or not is_instance_valid(h):
 		if despues.is_valid():
 			despues.call()
@@ -793,13 +795,56 @@ func remate(h, rival, color: Color, nombre: String, despues: Callable = Callable
 	if rival == null:
 		rival = _rival_cercano(h)
 	cine = Cinematica.new()
-	cine.preparar(h, rival, color, nombre)
+	cine.preparar(h, rival, color, nombre, modo)
 	capa_ui.add_child(cine)
 	Juego.partida["remates"] = Juego.partida.get("remates", 0) + 1
 	cine.termino.connect(func():
 		cine = null
 		if despues.is_valid():
 			despues.call())
+
+## El rayo de luz del final de la escena de Segunda Piel: hace daño de verdad
+## a todos los enemigos que estén delante del héroe, en su misma franja.
+func rayo_remate(h, color: Color) -> void:
+	if not is_instance_valid(h):
+		return
+	var fin_x: float = cam + ancho_vista() + 20 if h.dir > 0 else cam - 20
+	var largo_rayo: float = abs(fin_x - h.p.x)
+	var rayo := ColorRect.new()
+	rayo.color = Color(color.lightened(0.3), 0.9)
+	rayo.size = Vector2(largo_rayo, 10)
+	rayo.position = Vector2(min(h.p.x, fin_x), h.p.y - 22)
+	rayo.z_index = 400
+	mundo.add_child(rayo)
+	var centro := ColorRect.new()
+	centro.color = Color.WHITE
+	centro.size = Vector2(largo_rayo, 4)
+	centro.position = Vector2(0, 3)
+	rayo.add_child(centro)
+	var tw := create_tween()
+	tw.tween_property(rayo, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(rayo.queue_free)
+	destellar(color, 0.6)
+	shake = 0.4
+	Sonido.tocar("magia", 0.5)
+	var dano: float = h.dano * 6.0 * h.potencia_magia()
+	for o in rivales_de(h):
+		var dx: float = (o.p.x - h.p.x) * h.dir
+		if dx > -10 and dx < largo_rayo + 10 and abs(o.p.y - h.p.y) < 26:
+			o.recibir(dano, h.dir, 160, true, h)
+			_estallido(o.p, color)
+			Juego.partida["rayo_golpes"] = Juego.partida.get("rayo_golpes", 0) + 1
+	for k in 10:
+		_chispa(Vector2(h.p.x + h.dir * k * largo_rayo / 10.0, h.p.y - 18), color)
+
+## Avisa una vez cuando la Coronación (DESPERTAR) está lista
+func _avisar_despertar() -> void:
+	var listo: bool = is_instance_valid(heroe) and heroe.especial_listo() == "coronacion"
+	if listo and not aviso_despertar:
+		var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
+		anunciar("¡DESPERTAR!", "Toca DESPERTAR para invocar a " + v[1], Color(v[6]), 1.4)
+		Sonido.tocar("logro", 1.2)
+	aviso_despertar = listo
 
 func _rival_cercano(h):
 	if jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto:
@@ -813,7 +858,7 @@ func _rival_cercano(h):
 func enemigo_vencido(a) -> void:
 	if a.jefe and is_instance_valid(heroe) and heroe.vida > 0:
 		var c := Color(heroe.magia_info[3]) if not heroe.magia_info.is_empty() else Color.WHITE
-		remate(heroe, a, c, "¡" + _nombre_jefe(a) + " ha caído!")
+		remate(heroe, a, c, "¡" + _nombre_jefe(a) + " ha caído!", Callable(), "villano" if a.tipo == "villano" else "jefe")
 	Sonido.tocar("ko")
 	if not a.jefe and randf() < 0.12:
 		soltar("comida" if randf() < 0.5 else "cristal", a.p)

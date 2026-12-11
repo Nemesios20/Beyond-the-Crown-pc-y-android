@@ -1,14 +1,28 @@
 extends Control
-## Remate cinematográfico: una escena corta de 5 planos que se ve al usar
-## la Segunda Piel, la Coronación o al derrotar a un jefe.
+## Remate cinematográfico: escenas cortas que se ven al usar la Segunda Piel,
+## la Coronación, o al derrotar a un jefe o al villano. Cada una es distinta.
 ## Se dibuja entera con código y se salta tocando la pantalla.
 
 signal termino
 
-## Cuánto dura cada plano, en segundos (versión corta para probar).
-## Para la versión larga, sube LARGO a 1.6 (unos 5 segundos en total).
-const PLANOS := [0.55, 0.45, 0.4, 0.55, 0.45, 0.6]
+## Guion de cada escena: [plano, segundos] (versión corta para probar).
+## Para la versión larga, sube LARGO a 1.6.
+const GUIONES := {
+	# vencer a un jefe (gólem o rival): el golpe final
+	"jefe": [["cara", 0.55], ["general", 0.45], ["zoom", 0.4], ["choque", 0.55], ["ojos", 0.45], ["golpe", 0.6]],
+	# Segunda Piel: la transformación y el rayo
+	"segunda": [["cara", 0.5], ["aura", 0.8], ["ojos", 0.45], ["golpe", 0.7]],
+	# Coronación: la deidad de la Magic Cane baja del cielo
+	"coronacion": [["alzar", 0.55], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 0.8]],
+	# derrotar al villano: se rompe en pedazos y amanece
+	"villano": [["choque", 0.55], ["grieta", 0.8], ["desvanece", 0.9], ["amanecer", 0.8]],
+}
 const LARGO := 1.0
+var modo := "jefe"
+var PLANOS: Array = []
+var plano_actual := -1
+var pixeles_rival: Array = []   # para que el villano se deshaga en píxeles
+var tex_deidad: Texture2D
 
 var color := Color.WHITE        # color de la magia del héroe
 var color_rival := Color("#ff4060")
@@ -23,7 +37,10 @@ var listo := false
 var ya_sono := {}
 var off_actual := Vector2.ZERO
 
-func preparar(h, rival, c: Color, nombre: String) -> void:
+func preparar(h, rival, c: Color, nombre: String, m: String = "jefe") -> void:
+	modo = m if GUIONES.has(m) else "jefe"
+	PLANOS = GUIONES[modo].map(func(x): return x[1])
+	tex_deidad = Arte.deidad(c)
 	color = c
 	titulo = nombre
 	var ex := {}
@@ -34,7 +51,17 @@ func preparar(h, rival, c: Color, nombre: String) -> void:
 	tex_golpe = Arte.personaje(h.ap, h.ropa, h.adorno, "magia", 0, h.extra)
 	if rival != null and is_instance_valid(rival) and rival.sprite != null:
 		tex_rival = rival.sprite.texture
+		# las personas se ven de pie (al morir el dibujo está tumbado)
+		if rival.tipo in ["rival", "villano", "maton", "alumno", "aliado"]:
+			tex_rival = Arte.personaje(rival.ap, rival.ropa, rival.adorno, "quieto", 0, rival.extra)
 		color_rival = rival.ropa.lightened(0.2)
+		var img: Image = tex_rival.get_image()
+		if img != null:
+			for y in img.get_height():
+				for x in img.get_width():
+					var px := img.get_pixel(x, y)
+					if px.a > 0.5:
+						pixeles_rival.append([Vector2(x, y), px, randf()])
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -46,14 +73,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	t += delta / (LARGO * (0.08 if Juego.prueba else 1.0))
 	sacudida = max(0.0, sacudida - delta)
-	# sonidos en momentos clave
-	var inicio_choque: float = PLANOS[0] + PLANOS[1] + PLANOS[2]
-	_sonar_en("zoom", PLANOS[0] + PLANOS[1], "aire", 0.7)
-	_sonar_en("choque", inicio_choque + 0.25, "golpe", 0.6)
-	_sonar_en("final", _total() - PLANOS[5] + 0.1, "ko", 0.7)
-	if t >= inicio_choque + 0.25 and not ya_sono.has("sacude"):
-		ya_sono["sacude"] = true
-		sacudida = 0.35
 	if t >= _total():
 		_terminar()
 	queue_redraw()
@@ -103,13 +122,29 @@ func _draw() -> void:
 		inicio += PLANOS[plano]
 		plano += 1
 	var k: float = clamp((t - inicio) / PLANOS[plano], 0.0, 1.0)
-	match plano:
-		0: _plano_cara(W, H, k, false)
-		1: _plano_general(W, H, k)
-		2: _plano_zoom(W, H, k)
-		3: _plano_choque(W, H, k)
-		4: _plano_cara(W, H, k, true)
-		5: _plano_golpe(W, H, k)
+	var nombre: String = GUIONES[modo][plano][0]
+	if plano != plano_actual:
+		plano_actual = plano
+		_al_entrar(nombre)
+	if nombre == "choque" and k > 0.45 and not ya_sono.has("choque%d" % plano):
+		ya_sono["choque%d" % plano] = true
+		Sonido.tocar("golpe", 0.6)
+		sacudida = 0.35
+	match nombre:
+		"cara": _plano_cara(W, H, k, false)
+		"general": _plano_general(W, H, k)
+		"zoom": _plano_zoom(W, H, k)
+		"choque": _plano_choque(W, H, k)
+		"ojos": _plano_cara(W, H, k, true)
+		"golpe": _plano_golpe(W, H, k)
+		"aura": _plano_aura(W, H, k)
+		"alzar": _plano_alzar(W, H, k)
+		"deidad": _plano_deidad(W, H, k)
+		"mirada": _plano_mirada(W, H, k)
+		"juicio": _plano_juicio(W, H, k)
+		"grieta": _plano_grieta(W, H, k)
+		"desvanece": _plano_desvanece(W, H, k)
+		"amanecer": _plano_amanecer(W, H, k)
 	draw_set_transform(Vector2.ZERO)
 	# franjas negras de cine
 	draw_rect(Rect2(0, 0, W, 34), Color.BLACK)
@@ -244,3 +279,129 @@ func _figura(tex: Texture2D, pie: Vector2, esc: float, voltear: bool, mod: Color
 
 func _off() -> Vector2:
 	return off_actual
+
+## Sonidos y sacudidas al empezar cada plano
+func _al_entrar(nombre: String) -> void:
+	match nombre:
+		"zoom": Sonido.tocar("aire", 0.7)
+		"golpe": Sonido.tocar("magia", 0.6)
+		"aura": Sonido.tocar("poder", 1.3)
+		"deidad": Sonido.tocar("poder", 0.7)
+		"juicio":
+			Sonido.tocar("golpe", 0.5)
+			sacudida = 0.5
+		"grieta":
+			Sonido.tocar("dano", 0.6)
+			sacudida = 0.4
+		"desvanece": Sonido.tocar("ko", 0.5)
+		"amanecer": Sonido.tocar("logro", 0.9)
+
+# ---------------- Segunda Piel ----------------
+## El cuerpo se llena de luz desde los pies, con anillos y chispas que suben
+func _plano_aura(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.85))
+	var suelo := H * 0.78
+	var esc := 6.0
+	# anillos que salen de los pies
+	for i in 3:
+		var q := fmod(k * 1.5 + i / 3.0, 1.0)
+		draw_arc(Vector2(W / 2, suelo), 20 + q * W * 0.45, PI, TAU, 40, Color(color, 1.0 - q), 3)
+	# el héroe se va llenando de color de abajo hacia arriba
+	_figura(tex_heroe, Vector2(W / 2, suelo), esc, false, Color.WHITE)
+	# el cuerpo se va tiñendo del color de la magia
+	_figura(tex_heroe, Vector2(W / 2, suelo), esc, false, Color(color.lightened(0.4), k * 0.85))
+	# chispas que suben
+	for i in 26:
+		var x := W / 2 + sin(i * 12.9) * 120
+		var y := suelo - fmod(k * 300 + i * 37.0, 260.0)
+		draw_rect(Rect2(x, y, 4, 4), color.lightened(0.5))
+
+# ---------------- Coronación ----------------
+## El héroe alza la varita y el cielo se oscurece
+func _plano_alzar(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#283050").lerp(Color("#08060f"), k))
+	draw_rect(Rect2(0, H * 0.75, W, H), Color("#1a1626"))
+	_figura(tex_golpe, Vector2(W * 0.4, H * 0.75), 5.0, false, Color.WHITE)
+	# una estrella crece en la punta de la varita
+	_estrella(Vector2(W * 0.4 + 40, H * 0.75 - 120), 6 + k * 30, color.lightened(0.5))
+	draw_line(Vector2(W * 0.4 + 40, H * 0.75 - 120), Vector2(W * 0.4 + 40, 0), Color(color, k), 4)
+
+## La deidad baja del cielo, enorme, detrás del héroe
+func _plano_deidad(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#08060f"))
+	_rayos(Vector2(W / 2, H * 0.3), t * 0.8, Color(color, 0.35), Color(color, 0.12), W)
+	var esc := 4.2
+	var s := tex_deidad.get_size() * esc
+	var y := lerpf(-s.y, H * 0.86 - s.y, ease(k, 0.3))
+	draw_texture_rect(tex_deidad, Rect2(W / 2 - s.x / 2, y, s.x, s.y), false)
+	# el héroe pequeño, de espaldas a la luz
+	_figura(tex_heroe, Vector2(W / 2, H * 0.92), 3.0, false, Color(0.05, 0.03, 0.1))
+
+## Primer plano de la cara de la deidad: se le encienden los ojos
+func _plano_mirada(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.8))
+	var esc := 14.0
+	# la cabeza está en (32, 20) dentro del dibujo de la deidad
+	var pos := Vector2(W / 2 - 32 * esc, H / 2 - 20 * esc)
+	draw_texture_rect(tex_deidad, Rect2(pos, tex_deidad.get_size() * esc), false)
+	for ox in [29, 35]:
+		_estrella(pos + Vector2(ox, 20) * esc, 8 + k * 50, Color(1, 1, 1, 0.9))
+
+## Lluvia de luz sobre los enemigos y destello final
+func _plano_juicio(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#0c0818"))
+	var suelo := H * 0.8
+	draw_rect(Rect2(0, suelo, W, H), Color("#1a1626"))
+	for i in 5:
+		_figura(tex_rival if tex_rival else tex_heroe, Vector2(W * (0.2 + i * 0.15), suelo), 2.5, true, Color(0.08, 0.04, 0.12))
+	for i in 14:
+		var x := fmod(i * 97.0, W)
+		var largo: float = clamp(k * 3.0 - i * 0.12, 0.0, 1.0) * suelo
+		draw_rect(Rect2(x - 5, 0, 10, largo), Color(color, 0.8))
+		draw_rect(Rect2(x - 2, 0, 4, largo), Color.WHITE)
+	if k > 0.65:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (k - 0.65) / 0.35))
+
+# ---------------- Villano ----------------
+## El villano, enorme, se agrieta con luz
+func _plano_grieta(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#2a0610"))
+	var esc := 7.0
+	_figura(tex_rival, Vector2(W / 2, H * 0.5 + 20.0 * esc), esc, true, Color.WHITE)
+	# grietas de luz que crecen desde el centro del pecho
+	var c := Vector2(W / 2, H * 0.45)
+	for i in 7:
+		var a := i * TAU / 7 + 0.4
+		var p := c
+		var pasos := int(k * 7)
+		for j in pasos:
+			var q := p + Vector2.from_angle(a + sin(i * 3.1 + j) * 0.6) * 18
+			draw_line(p, q, color.lightened(0.6), 4)
+			draw_line(p, q, Color.WHITE, 2)
+			p = q
+
+## Se deshace en píxeles que salen volando hacia arriba
+func _plano_desvanece(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#2a0610").lerp(Color("#140c24"), k))
+	var esc := 7.0
+	if tex_rival == null:
+		return
+	var s := tex_rival.get_size() * esc
+	var base := Vector2(W / 2 - s.x / 2, H * 0.5 + 20.0 * esc - s.y)
+	for px in pixeles_rival:
+		var arranque: float = px[2] * 0.5
+		var q: float = clamp((k - arranque) / 0.5, 0.0, 1.0)
+		# volteado (mira a la izquierda)
+		var x0: float = base.x + (tex_rival.get_size().x - 1 - px[0].x) * esc
+		var p := Vector2(x0, base.y + px[0].y * esc) + Vector2(sin(px[2] * 40) * 80, -260) * q * q
+		var col: Color = px[1].lerp(color.lightened(0.5), q)
+		col.a = 1.0 - q
+		draw_rect(Rect2(p, Vector2(esc, esc) * (1.0 - q * 0.5)), col)
+
+## Amanece: el héroe queda de pie y la luz vuelve
+func _plano_amanecer(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#140c24").lerp(Color("#f0a860"), k * 0.8))
+	draw_circle(Vector2(W * 0.7, H * 0.78), 40 + k * 40, Color("#fff0b0"))
+	_rayos(Vector2(W * 0.7, H * 0.78), t * 0.3, Color(1, 0.95, 0.7, 0.25 * k), Color(1, 1, 1, 0), W)
+	draw_rect(Rect2(0, H * 0.78, W, H), Color("#3a2a3a"))
+	_figura(tex_heroe, Vector2(W * 0.4, H * 0.78), 5.0, false, Color(1, 1, 1).lerp(Color(0.15, 0.1, 0.2), 0.6 - k * 0.6))

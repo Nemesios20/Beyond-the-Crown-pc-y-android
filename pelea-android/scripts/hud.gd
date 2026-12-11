@@ -38,14 +38,14 @@ func _draw() -> void:
 	var esp: String = h.especial_listo()
 	var col_linea := Color("#ffd23a") if esp == "" else (Color.WHITE if int(pelea.tiempo * 6) % 2 == 0 else Color("#ffd23a"))
 	_barra(Vector2(70, 52), 120, 5, h.linea / 100.0, col_linea)
-	var nombre_esp := {"escuela": "GOLPE DE ESCUELA", "segunda": "¡SEGUNDA PIEL!", "coronacion": "¡CORONACIÓN!"}
+	var nombre_esp := {"escuela": "GOLPE DE ESCUELA", "segunda": "¡SEGUNDA PIEL!", "coronacion": "¡DESPERTAR! (Coronación)"}
 	if esp != "":
 		_texto(Vector2(198, 59), nombre_esp[esp], 12, col_linea)
 	if h.piel_t > 0:
 		var sp: Array = Mundo.SEGUNDA_PIEL[Juego.heroe["magia"]]
-		_texto(Vector2(70, 76), "%s  %ds" % [sp[0], ceil(h.piel_t)], 12, Color(h.magia_info[3]).lightened(0.3))
+		_texto(Vector2(10, 94), "%s  %ds" % [sp[0], ceil(h.piel_t)], 12, Color(h.magia_info[3]).lightened(0.3))
 	if pelea.escudo_t > 0:
-		_texto(Vector2(70, 90), "Escudo divino %ds" % ceil(pelea.escudo_t), 12, Color("#fff3b0"))
+		_texto(Vector2(10, 108), "Escudo divino %ds" % ceil(pelea.escudo_t), 12, Color("#fff3b0"))
 	# Aliado
 	if pelea.aliado != null and is_instance_valid(pelea.aliado):
 		_texto(Vector2(10, 78), "Aliado: %s" % pelea.aliado.nombre, 12, Mundo.ESCUELAS[pelea.aliado.ap["escuela"]]["claro"])

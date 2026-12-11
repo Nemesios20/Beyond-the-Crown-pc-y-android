@@ -36,7 +36,15 @@ static func f(t: String) -> String:
 	return t
 
 static func L(q: String, t: String, op: Array = []) -> Dictionary:
-	return {"q": q, "t": f(t), "op": op}
+	return {"q": q, "t": f(t), "op": _ops(op)}
+
+## También cambia los nombres ({F}, {V}...) dentro de las opciones
+static func _ops(op: Array) -> Array:
+	return op.map(func(o): return [f(o[0]), o[1]])
+
+## Línea con acciones para la escena animada (ver escena_animada.gd)
+static func LA(q: String, t: String, acc: Array, op: Array = []) -> Dictionary:
+	return {"q": q, "t": f(t), "op": _ops(op), "acc": acc}
 
 static func prologo() -> Array:
 	var h: Dictionary = Juego.heroe
@@ -105,25 +113,33 @@ static func escena2() -> Array:
 	return r
 
 static func escena3() -> Array:
+	# Escena animada: la llegada del villano al estadio del torneo
 	var h: Dictionary = Juego.heroe
 	var v: Dictionary = h["villano"]
 	var r := []
+	var colocar := [["poner", "mentor", "mentor", 60], ["poner", "amigo2", "amigo2", 120], ["poner", "amigo", "amigo", 170],
+		["poner", "heroe", "heroe", 250], ["poner", "rival", "rival", 390, -1, "dolor"]]
 	if Juego.partida.get("reto", false):
-		r.append(L("rival", "Me... ganaste. Acepté tu reto y perdí. No lo olvidaré, {H}."))
+		r.append(LA("rival", "Me... ganaste. Acepté tu reto y perdí. No lo olvidaré, {H}.", colocar))
 	else:
-		r.append(L("rival", "Suerte. Fue pura suerte. La próxima vez no será igual."))
-	r.append(L("narrador", "De pronto, el cielo del estadio se vuelve rojo. Una figura con capa aparece sobre la torre de {ESC}."))
+		r.append(LA("rival", "Suerte. Fue pura suerte. La próxima vez no será igual.", colocar))
+	r.append(LA("narrador", "De pronto, el cielo del estadio se vuelve rojo. Una figura con capa aparece sobre la torre de {ESC}.",
+		[["cielo", "#a0102899", 1.2], ["temblor", 0.6], ["aparece", "villano", "villano", 500, -70],
+		 ["mirar", "heroe", 1], ["mirar", "amigo", 1], ["pose", "rival", "quieto"], ["mirar", "rival", 1], ["zoom_a", "villano", 1.5, 1.4]]))
 	if v.get("previo", false):
 		r.append(L("narrador", "Ese rostro... es {V}. Hace años fue protagonista de otra historia, en esta misma academia. Algo l{OV} cambió para siempre."))
-	r.append(L("villano", "Soy {V}, de {REINO}. Vine a {MOTIVO}. Y empezaré llevándome a alguien que te importa."))
-	r.append(L("heroe", "(¿Qué haces?)", [["\"¿Por qué haces esto? Hablemos.\"", "hablar"], ["\"¡Suelta a {F}!\"", "gritar"]]))
-	r.append(L("narrador", "{V} atrapa a {F} con cadenas de sombra y desaparece hacia las ruinas de {REINO}."))
+	r.append(LA("villano", "Soy {V}, de {REINO}. Vine a {MOTIVO}. Y empezaré llevándome a alguien que te importa.",
+		[["zoom_a", "villano", 2.0, 0.8]]))
+	r.append(LA("heroe", "(¿Qué haces?)", [["zoom", 1.0, 320, 0.8]],
+		[["\"¿Por qué haces esto? Hablemos.\"", "hablar"], ["\"¡Suelta a {F}!\"", "gritar"]]))
+	r.append(LA("narrador", "{V} atrapa a {F} con cadenas de sombra y desaparece hacia las ruinas de {REINO}.",
+		[["cadenas", "villano", "amigo"], ["pose", "amigo", "dolor"], ["llevarse", "villano", "amigo"], ["destello", "#c02848"], ["temblor", 0.5]]))
 	if Juego.partida.get("promesa", false):
-		r.append(L("heroe", "Le hice una promesa a {F}. Voy a buscarl{OF}."))
+		r.append(LA("heroe", "Le hice una promesa a {F}. Voy a buscarl{OF}.", [["cielo", "#a0102800", 1.5], ["mover", "heroe", 340, 1.0], ["zoom_a", "heroe", 1.5, 1.0]]))
 	else:
-		r.append(L("heroe", "No puedo quedarme aquí mirando."))
-	r.append(L("amigo2", "No irás sol{O}. ¡{F2ESC} también pelea! Te acompaño."))
-	r.append(L("mentor", "Los demás Visionarios tardarán en llegar. Si vas, no mueras. Es una orden."))
+		r.append(LA("heroe", "No puedo quedarme aquí mirando.", [["cielo", "#a0102800", 1.5], ["mover", "heroe", 340, 1.0], ["zoom_a", "heroe", 1.5, 1.0]]))
+	r.append(LA("amigo2", "No irás sol{O}. ¡{F2ESC} también pelea! Te acompaño.", [["zoom", 1.0, 320, 0.7], ["mover", "amigo2", 300, 1.1]]))
+	r.append(LA("mentor", "Los demás Visionarios tardarán en llegar. Si vas, no mueras. Es una orden.", [["mover", "mentor", 230, 1.0]]))
 	return r
 
 static func despertar() -> Array:

@@ -4,6 +4,8 @@ extends Control
 signal terminado
 
 const Historia := preload("res://scripts/historia.gd")
+const EscenaAnimada := preload("res://scripts/escena_animada.gd")
+var escena = null  # escena animada (si alguna línea trae acciones)
 
 var lineas: Array = []
 var i := -1
@@ -51,6 +53,8 @@ static func paginar_lineas(l: Array) -> Array:
 			nueva["t"] = pags[k]
 			if k < pags.size() - 1:
 				nueva["op"] = []  # las opciones van en la última página
+			if k > 0:
+				nueva["acc"] = []  # las acciones van solo en la primera página
 			out.append(nueva)
 	return out
 
@@ -58,13 +62,18 @@ func configurar(l: Array, etapa_fondo: int = -1) -> void:
 	lineas = paginar_lineas(l)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if etapa_fondo >= 0:
+	var animada := lineas.any(func(x): return not x.get("acc", []).is_empty())
+	if animada:
+		escena = EscenaAnimada.new()
+		escena.configurar(max(etapa_fondo, 0))
+		add_child(escena)
+	elif etapa_fondo >= 0:
 		var fo = preload("res://scripts/fondo.gd").new()
 		fo.etapa = etapa_fondo
 		fo.scale = Vector2(2, 2)
 		add_child(fo)
 	var velo := ColorRect.new()
-	velo.color = Color(0.03, 0.02, 0.06, 0.55 if etapa_fondo >= 0 else 0.6)
+	velo.color = Color(0.03, 0.02, 0.06, 0.0 if animada else (0.55 if etapa_fondo >= 0 else 0.6))
 	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(velo)
@@ -198,6 +207,11 @@ func _siguiente() -> void:
 		retrato_izq.modulate = Color.WHITE
 	else:
 		retrato_der.modulate = Color.WHITE
+	if escena != null:
+		# en la escena animada se ven los personajes: los retratos sobran
+		retrato_izq.texture = null
+		retrato_der.texture = null
+		escena.ejecutar(l.get("acc", []))
 	texto_lbl.visible_characters = 0
 	visibles = 0
 	escribiendo = true
