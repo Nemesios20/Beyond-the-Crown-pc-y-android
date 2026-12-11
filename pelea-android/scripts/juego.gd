@@ -12,6 +12,15 @@ const LOGROS := [
 	["combo", "Uno, dos, ¡tres!", "Haz un combo completo de tres golpes.", false],
 	["patada", "Patada voladora", "Derriba a un enemigo con una patada en el aire.", false],
 	["chispa", "Chispa", "Lanza tu primer hechizo.", false],
+	["voltereta", "¡Rueda!", "Haz tu primera voltereta.", false],
+	["mejora", "Más poder", "Elige tu primera mejora de magia.", false],
+	["mejoras5", "Varita legendaria", "Elige 5 mejoras de magia en una historia.", false],
+	["esquiva", "Ni me tocaste", "Esquiva un ataque rodando.", false],
+	["giro", "Tornado", "Acierta una patada giratoria.", false],
+	["cielo", "Directo al cielo", "Lanza a un enemigo por los aires con una patada alta.", false],
+	["mixto", "Puños y patadas", "Mezcla puños y patadas en un mismo combo.", false],
+	["embestida", "Embestida", "Golpea justo después de rodar.", false],
+	["pisoton", "Pisotón", "Cae desde el aire con GOLPE + abajo.", false],
 	["ko10", "Calentando motores", "Derrota a 10 enemigos.", false],
 	["ko100", "Leyenda del patio", "Derrota a 100 enemigos en total.", false],
 	["ko500", "Imparable", "Derrota a 500 enemigos en total.", false],
@@ -63,7 +72,7 @@ func _crear_controles() -> void:
 	var teclas := {
 		"izq": [KEY_LEFT, KEY_A], "der": [KEY_RIGHT, KEY_D], "arr": [KEY_UP, KEY_W], "aba": [KEY_DOWN, KEY_S],
 		"golpe": [KEY_J, KEY_Z], "salto": [KEY_K, KEY_SPACE], "magia": [KEY_L, KEY_X], "especial": [KEY_I, KEY_C],
-		"pausa": [KEY_ESCAPE, KEY_P],
+		"pausa": [KEY_ESCAPE, KEY_P], "esquive": [KEY_U, KEY_SHIFT],
 	}
 	for accion in teclas:
 		if not InputMap.has_action(accion):
@@ -98,6 +107,10 @@ func borrar_logros() -> void:
 
 func tiene(id: String) -> bool:
 	return datos["logros"].has(id)
+
+## Cuántas veces elegiste una mejora de magia en esta historia
+func mejora(id: String) -> int:
+	return int(partida.get("mejoras", {}).get(id, 0))
 
 func logro(id: String) -> void:
 	if tiene(id):

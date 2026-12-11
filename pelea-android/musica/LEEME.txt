@@ -1,0 +1,22 @@
+CARPETA DE MÚSICA
+=================
+
+Pon aquí tus canciones (por ejemplo, hechas en BeepBox: beepbox.co).
+El juego busca un archivo con estos nombres exactos:
+
+  titulo   -> pantalla de título
+  bosque   -> Etapa 1: Bosque de las Linternas
+  torneo   -> Etapa 2: el torneo
+  ruinas   -> Etapa 3: las ruinas
+  jefe     -> cuando aparece un jefe
+  final    -> pantalla del final de la historia
+  caida    -> cuando caes en combate
+
+Formatos que sirven: .mp3, .ogg o .wav  (ejemplo: bosque.mp3)
+Recomendado: .mp3 o .ogg, porque pesan mucho menos que .wav.
+
+En BeepBox: menú "File" -> "Export Song" -> elige .wav o .mp3.
+La canción se repite sola, así que hazla para que suene bien en bucle.
+
+Si falta un archivo, el juego usa una melodía propia hecha con código.
+Después de poner canciones nuevas hay que volver a exportar el juego (APK o web).

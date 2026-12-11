@@ -13,21 +13,31 @@ func _ready() -> void:
 	fuente = ThemeDB.fallback_font
 	activo = Juego.datos.get("tactil", DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"))
 
+## Botones en arco alrededor del pulgar derecho: [acción, texto, centro, radio, color]
 func _botones() -> Array:
 	var t := get_viewport_rect().size
-	var esp: String = ""
-	if pelea and pelea.heroe and is_instance_valid(pelea.heroe):
-		esp = pelea.heroe.especial_listo()
 	return [
-		["golpe", "GOLPE", Vector2(t.x - 86, t.y - 78), 42.0, Color("#e04848")],
-		["salto", "SALTO", Vector2(t.x - 186, t.y - 52), 33.0, Color("#58b0e0")],
-		["magia", "MAGIA", Vector2(t.x - 70, t.y - 180), 33.0, Color("#9a60e0")],
-		["especial", "ESPECIAL", Vector2(t.x - 172, t.y - 146), 33.0, Color("#ffd23a") if esp != "" else Color("#6a6050")],
-		["pausa", "II", Vector2(t.x - 32, 30), 22.0, Color("#40385a")],
+		["golpe", "GOLPE", Vector2(t.x - 72, t.y - 66), 32.0, Color("#e04848")],
+		["salto", "SALTO", Vector2(t.x - 146, t.y - 44), 25.0, Color("#58b0e0")],
+		["esquive", "ESQUIVA", Vector2(t.x - 152, t.y - 112), 23.0, Color("#5ad08a")],
+		["magia", "", Vector2(t.x - 96, t.y - 150), 29.0, _color_magia()],
+		["especial", "ESPECIAL", Vector2(t.x - 32, t.y - 140), 25.0, Color("#ffd23a")],
+		["pausa", "II", Vector2(t.x - 26, 26), 17.0, Color("#40385a")],
 	]
 
+func _heroe():
+	if pelea and pelea.heroe and is_instance_valid(pelea.heroe):
+		return pelea.heroe
+	return null
+
+func _color_magia() -> Color:
+	var h = _heroe()
+	if h != null and not h.magia_info.is_empty():
+		return Color(h.magia_info[3])
+	return Color("#9a60e0")
+
 func _joy_base() -> Vector2:
-	return Vector2(110, get_viewport_rect().size.y - 100)
+	return Vector2(92, get_viewport_rect().size.y - 84)
 
 func _process(_d: float) -> void:
 	queue_redraw()
@@ -36,16 +46,71 @@ func _draw() -> void:
 	if not activo:
 		return
 	var base := joy_origen if joy_idx >= 0 else _joy_base()
-	draw_circle(base, 58, Color(1, 1, 1, 0.12))
-	draw_arc(base, 58, 0, TAU, 40, Color(1, 1, 1, 0.35), 3)
-	draw_circle(base + joy_vec * 40, 26, Color(1, 1, 1, 0.4))
+	draw_circle(base, 46, Color(1, 1, 1, 0.07))
+	draw_arc(base, 46, 0, TAU, 40, Color(1, 1, 1, 0.25), 2)
+	for k in 4:  # flechitas guía
+		var ang := k * PI / 2
+		var punta := base + Vector2.from_angle(ang) * 38
+		draw_colored_polygon([punta, punta + Vector2.from_angle(ang + 2.5) * 6, punta + Vector2.from_angle(ang - 2.5) * 6], Color(1, 1, 1, 0.22))
+	draw_circle(base + joy_vec * 30, 19, Color(1, 1, 1, 0.28))
+	draw_arc(base + joy_vec * 30, 19, 0, TAU, 24, Color(1, 1, 1, 0.4), 1.5)
+	var h = _heroe()
+	var t := Time.get_ticks_msec() / 1000.0
 	for b in _botones():
 		var pulsado: bool = b[0] in toques.values()
 		var c: Color = b[4]
-		draw_circle(b[2], b[3], Color(c, 0.75 if pulsado else 0.45))
-		draw_arc(b[2], b[3], 0, TAU, 32, Color(1, 1, 1, 0.6), 2)
-		var tam := 13 if b[1].length() > 5 else 15
-		draw_string(fuente, b[2] + Vector2(-b[3], 5), b[1], HORIZONTAL_ALIGNMENT_CENTER, b[3] * 2, tam, Color.WHITE)
+		var centro: Vector2 = b[2]
+		var r: float = b[3] * (0.92 if pulsado else 1.0)
+		if b[0] == "magia":
+			_dibujar_magia(centro, r, c, h, pulsado, t)
+			continue
+		var listo := true
+		var progreso := 1.0
+		if h != null and b[0] == "esquive":
+			progreso = 1.0 - h.cd_rueda / 0.9
+			listo = h.cd_rueda <= 0
+		if h != null and b[0] == "especial":
+			var meta := 50.0 if Juego.heroe["lineas"] == 1 else 100.0
+			progreso = clamp(h.linea / meta, 0.0, 1.0)
+			listo = h.especial_listo() != ""
+		var alfa := 0.5 if pulsado else (0.26 if listo else 0.12)
+		draw_circle(centro, r, Color(c.darkened(0.2), alfa))
+		draw_arc(centro, r, 0, TAU, 32, Color(1, 1, 1, 0.35 if listo else 0.18), 1.5)
+		if progreso < 1.0 or b[0] == "especial":
+			draw_arc(centro, r - 2.5, -PI / 2, -PI / 2 + TAU * progreso, 32, Color(c.lightened(0.3), 0.8), 3)
+		if listo and b[0] == "especial":
+			draw_arc(centro, r + 3 + sin(t * 6) * 1.5, 0, TAU, 32, Color(c, 0.6), 2)
+		var tam := 9 if b[1].length() > 6 else (10 if b[1].length() > 5 else 12)
+		draw_string(fuente, centro + Vector2(-r, 4), b[1], HORIZONTAL_ALIGNMENT_CENTER, r * 2, tam, Color(1, 1, 1, 0.85 if listo else 0.45))
+
+## Botón de magia: runa del color de tu magia, se llena con el maná y brilla cuando está listo
+func _dibujar_magia(c: Vector2, r: float, col: Color, h, pulsado: bool, t: float) -> void:
+	var mana: float = h.mana if h != null else 100.0
+	var coste: float = h.coste_magia() if h != null else 25.0
+	var listo := mana >= coste
+	draw_circle(c, r, Color(0.06, 0.04, 0.12, 0.35))
+	# relleno según el maná que falta para el próximo hechizo
+	var lleno: float = clamp(mana / coste, 0.0, 1.0)
+	draw_circle(c, r * lleno, Color(col, 0.18 if not pulsado else 0.4))
+	# anillo exterior con marcas
+	draw_arc(c, r, 0, TAU, 40, Color(col.lightened(0.3), 0.75 if listo else 0.3), 2)
+	for k in 8:
+		var a := k * TAU / 8 + t * 0.6
+		draw_line(c + Vector2.from_angle(a) * (r - 4), c + Vector2.from_angle(a) * (r + 1), Color(col.lightened(0.4), 0.5 if listo else 0.2), 1.5)
+	# runa: rombo con estrella interior
+	var giro := t * (1.5 if listo else 0.3)
+	var pts: PackedVector2Array = []
+	for k in 8:
+		var rr := r * (0.55 if k % 2 == 0 else 0.22)
+		pts.append(c + Vector2.from_angle(giro + k * TAU / 8) * rr)
+	draw_colored_polygon(pts, Color(col.lightened(0.5), 0.85 if listo else 0.3))
+	draw_circle(c, r * 0.12, Color(1, 1, 1, 0.9 if listo else 0.3))
+	if listo:
+		draw_arc(c, r + 3 + sin(t * 5) * 1.5, 0, TAU, 40, Color(col, 0.5), 2)
+	# cuántos hechizos tienes
+	var cargas := int(mana / coste)
+	for k in cargas:
+		draw_circle(c + Vector2(-r * 0.5 + k * 7, r + 7), 2.2, Color(col.lightened(0.4), 0.9))
 
 func _input(ev: InputEvent) -> void:
 	if not activo or pelea == null or pelea.pausado:

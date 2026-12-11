@@ -62,6 +62,24 @@ func _captura(que: String) -> void:
 		"opciones":
 			var l := Historia.escena3()
 			dialogo(l.slice(l.size() - 6), 1, titulo)
+		"magia1", "magia2", "magia3":
+			Juego.heroe["lineas"] = int(que[-1])
+			Juego.heroe["magia"] = ["Fuego", "Escarcha", "Trueno"][int(que[-1]) - 1]
+			if int(que[-1]) < 3:
+				Juego.heroe["vara"] = -1
+			pelear(0)
+			for k in 200:
+				await get_tree().create_timer(0.25).timeout
+				if pantalla == null or not is_instance_valid(pantalla) or pantalla.heroe == null:
+					return
+				pantalla.heroe.mana = 100
+				pantalla.heroe.dir = 1
+				if pantalla.heroe.estado in ["quieto", "camina"]:
+					pantalla.heroe._intentar_magia()
+		"mejoras":
+			pelear(0)
+			await get_tree().create_timer(1.0).timeout
+			pantalla.mostrar_mejoras()
 		"pelea", "pausa", "caida", "aliado":
 			pelear(2 if que == "aliado" else 0)
 			await get_tree().create_timer(1.0).timeout
@@ -157,6 +175,7 @@ func _contorno(l: Label, tam: int = 8) -> void:
 # TÍTULO
 # =========================================================
 func titulo() -> void:
+	Sonido.musica("titulo")
 	var c := _pantalla_base(0, 0.25)
 	var f = c.get_meta("fondo")
 	var tw := c.create_tween().set_loops()
@@ -203,9 +222,11 @@ func como_jugar() -> void:
 	var c := _pantalla_base(1, 0.7)
 	var vb := _columna(c)
 	_label(vb, "Cómo jugar", 28, Color("#ffe38a"))
-	_label(vb, "Celular: palanca a la izquierda para moverte (también arriba y abajo). Botones a la derecha: GOLPE, SALTO, MAGIA y ESPECIAL.", 15)
-	_label(vb, "PC: flechas o WASD para moverte · J golpe · K salto · L magia · I especial · Esc pausa.", 15)
-	_label(vb, "Pulsa GOLPE tres veces seguidas para un combo; el tercer golpe derriba. En el aire, GOLPE es una patada voladora.", 15)
+	_label(vb, "Celular: palanca a la izquierda para moverte (también arriba y abajo). Botones a la derecha: GOLPE, SALTO, ESQUIVA, MAGIA (la runa) y ESPECIAL.", 15)
+	_label(vb, "PC: flechas o WASD para moverte · J golpe · K salto · U o Shift esquiva · L magia · I especial · Esc pausa.", 15)
+	_label(vb, "COMBOS: GOLPE varias veces = puños (directo, directo, gancho y patada giratoria). GOLPE mientras empujas hacia adelante = patadas (frontal, rodillazo y patada alta que lanza por los aires). Puedes mezclarlos.", 15)
+	_label(vb, "MAGIA: sale de tu varita. Su fuerza depende de tus líneas: con 1 línea es débil, con 2 normal y con 3 muy fuerte (más grande, más daño y atraviesa a más enemigos).", 15)
+	_label(vb, "ESQUIVA: una voltereta rápida; mientras ruedas no te pueden golpear. Pulsa GOLPE justo después para una embestida. En el aire: GOLPE = patada voladora, GOLPE + abajo = pisotón.", 15)
 	_label(vb, "La barra dorada es tu LÍNEA: se llena al pegar y al recibir golpes. Con 1 línea usas el golpe de tu escuela. Con 2 líneas o más te transformas con tu SEGUNDA PIEL. Con 3 líneas, ya transformado y con la barra llena otra vez, invocas a la deidad de tu vara: la CORONACIÓN.", 15)
 	_boton(_barra(c), "Volver", titulo)
 
@@ -360,6 +381,7 @@ func destino() -> void:
 # HISTORIA
 # =========================================================
 func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
+	Sonido.musica("titulo")
 	var d = Dialogo.new()
 	d.configurar(lineas, fondo)
 	_cambiar(d)
@@ -473,6 +495,7 @@ func final() -> void:
 	if Juego.prueba:
 		_registrar_prueba(fin)
 		return
+	Sonido.musica("final")
 	var c := _pantalla_base(2, 0.7)
 	var vb := _columna(c)
 	_label(vb, "Fin de la historia", 15, Color("#b8acd8"))
@@ -485,6 +508,13 @@ func final() -> void:
 		lineas_txt += " (¡despertaste la tercera en batalla!)"
 	_label(vb, "%s %s · %s · %s líneas · magia %s" % [h["nombre"], h["apellido"], e["n"], lineas_txt, h["magia"]], 14, e["claro"])
 	_label(vb, "Enemigos derrotados: %d · Caídas: %d" % [Juego.partida.get("kos", 0), Juego.partida.get("caidas", 0)], 14, Color("#d8cfee"))
+	var mej: Dictionary = Juego.partida.get("mejoras", {})
+	if not mej.is_empty():
+		var partes := []
+		for m in Mundo.MEJORAS:
+			if mej.has(m[0]):
+				partes.append("%s x%d" % [m[1], mej[m[0]]])
+		_label(vb, "Mejoras de magia: " + ", ".join(partes), 14, Color("#b49cff"))
 	if not nuevos_logros.is_empty():
 		_label(vb, "Logros nuevos en esta historia:", 15, Color("#ffd23a"))
 		for id in nuevos_logros:
@@ -591,6 +621,11 @@ func _registrar_prueba(fin: Array) -> void:
 			atascos += x["atascos"]
 			dmax = max(dmax, x["aliado_dist_max"])
 		print("RESUMEN: historias=%d caidas_promedio=%.2f logros_totales=%d tiempo_real=%ds" % [informe.size(), float(caidas) / informe.size(), Juego.datos["logros"].size(), (Time.get_ticks_msec() - t_prueba) / 1000])
+		var faltan := []
+		for l in Juego.LOGROS:
+			if not Juego.tiene(l[0]):
+				faltan.append(l[0])
+		print("LOGROS SIN CONSEGUIR: ", faltan)
 		print("PRUEBA JEFES: %d jefes revisados, %d fallos, %d atascos -> %s" % [jefes, fallos, atascos, "OK" if fallos == 0 and atascos == 0 and jefes > 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()

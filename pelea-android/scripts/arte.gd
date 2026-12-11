@@ -70,7 +70,17 @@ func personaje(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: i
 	var clave := "pj|%s|%s|%s|%s|%d|%s" % [_k(ap), ropa.to_html(), adorno.to_html(), pose, fase, str(extra)]
 	if cache.has(clave):
 		return cache[clave]
-	var img := _cuerpo(ap, ropa, adorno, pose, fase, extra)
+	var img := _cuerpo(ap, ropa, adorno, "salto" if pose == "rueda" else pose, fase, extra)
+	if pose == "rueda":
+		# voltereta: el cuerpo encogido gira en 4 pasos
+		var bola := img.get_region(Rect2i(4, 2, 18, 28))
+		bola.resize(18, 20, Image.INTERPOLATE_NEAREST)
+		match fase % 4:
+			1: bola.rotate_90(CLOCKWISE)
+			2: bola.rotate_180()
+			3: bola.rotate_90(COUNTERCLOCKWISE)
+		img = _img(24, 24)
+		img.blit_rect(bola, Rect2i(0, 0, bola.get_width(), bola.get_height()), Vector2i((24 - bola.get_width()) / 2, 24 - bola.get_height()))
 	if pose == "suelo":
 		img.rotate_90(COUNTERCLOCKWISE)
 		var img2 := _img(32, 32)
@@ -94,8 +104,12 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	var dy := 0      # subir/bajar (respirar, saltar)
 	if pose == "quieto" and fase % 2 == 1:
 		dy = 1
-	if pose in ["golpe1", "golpe2", "magia"]:
+	if pose in ["golpe1", "golpe2", "magia", "gancho", "rodilla"]:
 		dx = 1
+	if pose == "embestida":
+		dx = 2
+	if pose in ["frontal", "alta"]:
+		dx = -1
 	if pose == "dolor":
 		dx = -1
 	if pose == "victoria":
@@ -146,11 +160,39 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			_r(img, 9, 26, 3, 2, bota)
 			_r(img, 14, 21, 7, 3, pantalon)
 			_r(img, 21, 20, 3, 4, bota)
-		"golpe3":
+		"golpe3", "frontal":
 			_r(img, 8, 23, 3, 6, pantalon)
 			_r(img, 8, 29, 3, 2, bota)
 			_r(img, 14, 21, 7, 3, pantalon)
 			_r(img, 21, 20, 3, 4, bota)
+		"giro":
+			_r(img, 9, 23, 3, 6, pantalon)
+			_r(img, 9, 29, 3, 2, bota)
+			_r(img, 14, 17, 7, 3, pantalon)
+			_r(img, 21, 16, 3, 4, bota)
+		"alta":
+			_r(img, 9, 23, 3, 6, pantalon)
+			_r(img, 9, 29, 3, 2, bota)
+			_r(img, 14, 17, 3, 4, pantalon)
+			_r(img, 16, 13, 3, 4, pantalon)
+			_r(img, 18, 9, 3, 4, pantalon)
+			_r(img, 20, 6, 3, 4, bota)
+		"rodilla":
+			_r(img, 9, 23, 3, 6, pantalon)
+			_r(img, 9, 29, 3, 2, bota)
+			_r(img, 14, 19, 6, 3, pantalon)
+			_r(img, 17, 22, 3, 4, pantalon)
+			_r(img, 17, 26, 3, 2, bota)
+		"embestida":
+			_r(img, 6, 24, 3, 5, pantalon.darkened(0.15))
+			_r(img, 5, 29, 3, 2, bota)
+			_r(img, 15, 23, 3, 6, pantalon)
+			_r(img, 16, 29, 3, 2, bota)
+		"pisoton":
+			_r(img, 10, 22, 3, 7, pantalon.darkened(0.15))
+			_r(img, 13, 22, 3, 7, pantalon)
+			_r(img, 10, 29, 3, 2, bota)
+			_r(img, 13, 29, 3, 2, bota)
 		_:
 			var a := 0
 			var b := 0
@@ -220,9 +262,22 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 		"golpe2":
 			_r(img, 13 + dx, 13 + dy, 2, 5, ropa.lightened(0.1))
 			_r(img, 13 + dx, 18 + dy, 2, 2, piel)
-		"golpe3", "patada":
+		"golpe3", "patada", "frontal", "giro", "rodilla":
 			_r(img, 12, 13, 2, 4, ropa.lightened(0.1))
 			_r(img, 10, 15, 3, 2, piel)
+		"alta":
+			_r(img, 11 + dx, 13 + dy, 2, 3, ropa.lightened(0.1))
+			_r(img, 8 + dx, 14 + dy, 4, 2, ropa.lightened(0.1))
+			_r(img, 6 + dx, 14 + dy, 2, 2, piel)
+		"gancho":
+			_r(img, 15 + dx, 9 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 15 + dx, 6 + dy, 3, 3, piel)
+		"embestida":
+			_r(img, 14 + dx, 13 + dy, 3, 5, ropa.lightened(0.1))
+			_r(img, 16 + dx, 15 + dy, 2, 2, piel)
+		"pisoton":
+			_r(img, 15 + dx, 7 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 15 + dx, 5 + dy, 2, 2, piel)
 		"magia":
 			_r(img, 14 + dx, 14 + dy, 6, 2, ropa.lightened(0.1))
 			_r(img, 20 + dx, 13 + dy, 2, 3, piel)
@@ -241,16 +296,48 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 				sw2 = [-1, 0, 1, 0][fase % 4]
 			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, ropa.lightened(0.1))
 			_r(img, 13 + dx + sw2, 19 + dy, 2, 2, piel)
-	if extra.has("vara"):
-		var vc: Color = extra["vara"]
-		var hand := Vector2i(14 + dx, 20 + dy)
-		if pose in ["golpe1", "magia"]:
-			hand = Vector2i(21 + dx, 14 + dy)
-		elif pose == "victoria":
-			hand = Vector2i(14 + dx, 3 + dy)
-		_r(img, hand.x + 1, hand.y - 6, 1, 9, Color("#6a4a2a"))
-		_r(img, hand.x, hand.y - 8, 3, 3, vc)
+	# Varita de escuela o Magic Cane, en la mano de delante
+	if extra.has("vara") or extra.has("varita"):
+		var mano := _mano(pose, dx, dy, fase)
+		var es_cane := extra.has("vara")
+		var vc: Color = extra["vara"] if es_cane else extra["varita"]
+		var palo := Color("#5a3a22") if es_cane else Color("#7a5236")
+		if pose == "magia":
+			# apunta hacia delante y la punta brilla
+			var largo := 7 if es_cane else 5
+			_r(img, mano.x + 1, mano.y, largo, 1, palo)
+			var px := mano.x + 1 + largo
+			_r(img, px, mano.y - 1, 2, 3, vc)
+			_p(img, px + 2, mano.y, Color.WHITE)
+			_p(img, px + 1, mano.y - 2, Color(vc.lightened(0.5), 0.8))
+			_p(img, px + 1, mano.y + 2, Color(vc.lightened(0.5), 0.8))
+		else:
+			var largo2 := 9 if es_cane else 6
+			_r(img, mano.x, mano.y - largo2 + 2, 1, largo2, palo)
+			if es_cane:
+				_r(img, mano.x - 1, mano.y - largo2, 3, 3, vc)
+				_p(img, mano.x, mano.y - largo2 + 1, Color.WHITE)
+			else:
+				_r(img, mano.x, mano.y - largo2, 1, 2, vc)
+				_p(img, mano.x, mano.y - largo2 - 1, Color(vc.lightened(0.5), 0.7))
 	return img
+
+## Dónde queda la mano de delante en cada pose (para poner la varita)
+func _mano(pose: String, dx: int, dy: int, fase: int) -> Vector2i:
+	match pose:
+		"golpe1": return Vector2i(22 + dx, 14 + dy)
+		"magia": return Vector2i(20 + dx, 14 + dy)
+		"golpe2": return Vector2i(14 + dx, 19 + dy)
+		"golpe3", "patada", "frontal", "giro", "rodilla": return Vector2i(11, 16)
+		"alta": return Vector2i(7 + dx, 15 + dy)
+		"gancho": return Vector2i(16 + dx, 7 + dy)
+		"embestida": return Vector2i(17 + dx, 16 + dy)
+		"pisoton": return Vector2i(16 + dx, 6 + dy)
+		"victoria": return Vector2i(15 + dx, 4 + dy)
+		"dolor": return Vector2i(15 + dx, 9 + dy)
+		"salto": return Vector2i(18, 11 + dy)
+	var sw: int = [-1, 0, 1, 0][fase % 4] if pose == "camina" else 0
+	return Vector2i(14 + dx + sw, 20 + dy)
 
 ## Retrato grande (48 x 48) para los diálogos
 func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {}) -> ImageTexture:
@@ -636,3 +723,175 @@ func fondo(etapa: int) -> Dictionary:
 	var res := {"cielo": _tex(cielo), "lejos": _tex(lejos), "medio": _tex(medio), "suelo": _tex(suelo)}
 	cache[clave] = res
 	return res
+
+# ---------------------------------------------------------
+# Proyectiles de magia: cada magia tiene su forma
+# ---------------------------------------------------------
+const FORMA_MAGIA := {
+	"Escarcha": "cristal", "Raíces": "espina", "Sombra": "bruma", "Trueno": "rayo",
+	"Fuego": "llama", "Viento": "media_luna", "Arena": "granos", "Marea": "gota",
+	"Luz": "haz", "Piedra": "roca", "Espejo": "rombo", "Gravedad": "nucleo",
+	"Veneno": "burbuja", "Sueños": "estrella", "Metal": "hoja", "Tiempo": "anillo",
+	"Vacío": "nucleo", "Sangre": "media_luna", "Almas": "bruma",
+	"Nacimiento de Estrellas": "estrella", "Voz del Origen": "anillo", "Reloj del Mundo": "anillo",
+}
+## Formas que giran mientras vuelan
+const FORMAS_GIRAN := ["rombo", "estrella", "granos", "roca", "anillo"]
+
+func forma_de(magia: String) -> String:
+	return FORMA_MAGIA.get(magia, "orbe")
+
+func _rombo(img: Image, cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
+	for j in range(int(cy - ry) - 1, int(cy + ry) + 2):
+		for i in range(int(cx - rx) - 1, int(cx + rx) + 2):
+			if abs(i + 0.5 - cx) / rx + abs(j + 0.5 - cy) / ry <= 1.0:
+				_p(img, i, j, c)
+
+func _linea(img: Image, a: Vector2, b: Vector2, c: Color, grosor: int = 1) -> void:
+	var n := int(max(abs(b.x - a.x), abs(b.y - a.y))) + 1
+	for k in n + 1:
+		var q := a.lerp(b, float(k) / n)
+		_r(img, int(q.x), int(q.y), grosor, grosor, c)
+
+## Dibuja el proyectil mirando a la derecha. u = tamaño base, fase = cuadro de animación (0-3)
+func proyectil(forma: String, color: Color, u: int, fase: int) -> ImageTexture:
+	var clave := "pr|%s|%s|%d|%d" % [forma, color.to_html(), u, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var w := u * 4
+	var h := u * 2 + 2
+	var img := _img(w, h)
+	var cy := h / 2.0
+	var cl := color.lightened(0.5)
+	var cd := color.darkened(0.4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = fase * 31 + u
+	match forma:
+		"cristal":
+			_rombo(img, w * 0.62, cy, w * 0.38, cy - 1, color)
+			_rombo(img, w * 0.66, cy - 1, w * 0.2, cy * 0.45, cl)
+			_p(img, int(w * 0.75), int(cy) - 2, Color.WHITE)
+			for k in 3:
+				_p(img, int(w * 0.1) + k * 3 + fase % 2, int(cy) + (k % 2) * 3 - 1, Color(cl, 0.8))
+		"espina":
+			_linea(img, Vector2(0, cy), Vector2(w - u, cy), cd, 2)
+			for k in range(1, 4):
+				var x := k * w / 4.0 - fase % 2
+				_p(img, int(x), int(cy) - 2, color)
+				_p(img, int(x) + 2, int(cy) + 2, color)
+			_elipse(img, w - u, cy, u * 0.9, u * 0.6, color)
+			_elipse(img, w - u + 1, cy - 1, u * 0.4, u * 0.25, cl)
+		"bruma":
+			for k in 4:
+				var x := w * (0.25 + k * 0.17)
+				var oy := sin((fase + k) * 1.6) * 2.0
+				_elipse(img, x, cy + oy, u * (0.5 + k * 0.15), u * (0.5 + k * 0.12), Color(color, 0.35 + k * 0.12))
+			_elipse(img, w * 0.78, cy, u * 0.45, u * 0.45, cd.darkened(0.3))
+			_p(img, int(w * 0.8), int(cy) - 1, cl)
+		"rayo":
+			var pts: Array = [Vector2(0, cy)]
+			for k in range(1, 5):
+				pts.append(Vector2(k * w / 5.0, cy + rng.randf_range(-cy + 2, cy - 2)))
+			pts.append(Vector2(w - 2, cy))
+			for k in pts.size() - 1:
+				_linea(img, pts[k], pts[k + 1], color, 2)
+				_linea(img, pts[k], pts[k + 1], Color.WHITE, 1)
+			_elipse(img, w - 3, cy, 3, 3, cl)
+		"llama":
+			for k in 4:
+				var x := w * (0.15 + k * 0.17)
+				var oy := sin((fase * 2 + k) * 1.3) * 1.5
+				_elipse(img, x, cy + oy, u * (0.25 + k * 0.12), u * (0.25 + k * 0.1), Color(color.darkened(0.2 - k * 0.05), 0.4 + k * 0.15))
+			_elipse(img, w * 0.74, cy, u * 0.95, u * 0.85, color)
+			_elipse(img, w * 0.77, cy, u * 0.6, u * 0.5, Color("#ffd23a"))
+			_elipse(img, w * 0.8, cy, u * 0.28, u * 0.25, Color.WHITE)
+		"media_luna":
+			_elipse(img, w * 0.6, cy, u * 1.1, cy - 0.5, color)
+			_elipse(img, w * 0.6 - u * 0.6, cy, u * 1.0, cy - 1.5, Color(0, 0, 0, 0))
+			_elipse(img, w * 0.6 + u * 0.75, cy, u * 0.25, cy * 0.5, cl)
+			for k in 3:
+				_p(img, int(w * 0.2) + k * 3, int(cy) + ((k + fase) % 3) - 1, Color(color, 0.6))
+		"granos":
+			for k in 14:
+				var x := rng.randf_range(w * 0.2, w - 2)
+				var y := rng.randf_range(2, h - 2)
+				_r(img, int(x), int(y), 2 if k % 3 == 0 else 1, 2 if k % 3 == 0 else 1, color if k % 2 == 0 else cd)
+			_elipse(img, w * 0.7, cy, u * 0.5, u * 0.5, color)
+		"gota":
+			_elipse(img, w * 0.68, cy, u * 0.95, u * 0.9, color)
+			for k in int(w * 0.5):
+				var hh := (k / (w * 0.5)) * u * 0.9
+				_r(img, int(w * 0.18) + k, int(cy - hh), 1, int(hh * 2) + 1, color)
+			_elipse(img, w * 0.74, cy - 2, u * 0.3, u * 0.25, cl)
+			_p(img, int(w * 0.1) - fase % 2, int(cy) + 2, Color(cl, 0.8))
+		"haz":
+			for x in w:
+				var a := float(x) / w
+				_r(img, x, int(cy - u * 0.45), 1, int(u * 0.9) + 1, Color(color, a))
+				_r(img, x, int(cy - 1), 1, 2, Color(Color.WHITE, a))
+			_elipse(img, w - 3, cy, 3, u * 0.6, Color.WHITE)
+		"roca":
+			_elipse(img, w * 0.6, cy, u * 1.1, u * 0.95, cd)
+			_elipse(img, w * 0.58, cy - 1, u * 0.85, u * 0.7, color)
+			_r(img, int(w * 0.5), int(cy - u * 0.6), 3, 1, cl)
+			_p(img, int(w * 0.66), int(cy + 1), cd)
+		"rombo":
+			_rombo(img, w * 0.55, cy, u * 1.2, cy - 0.5, color)
+			_rombo(img, w * 0.55, cy, u * 0.6, cy * 0.5, cl)
+			if fase % 2 == 0:
+				_r(img, int(w * 0.55) - 1, 0, 2, h, Color(1, 1, 1, 0.8))
+		"nucleo":
+			_elipse(img, w * 0.6, cy, u * 1.1, u * 1.0, Color(color, 0.45))
+			_elipse(img, w * 0.6, cy, u * 0.85, u * 0.8, color)
+			_elipse(img, w * 0.6, cy, u * 0.55, u * 0.5, Color("#0a0612"))
+			_p(img, int(w * 0.6) + [1, 0, -1, 0][fase], int(cy) - u + 1, Color.WHITE)
+		"burbuja":
+			_elipse(img, w * 0.68, cy, u, u, color)
+			_elipse(img, w * 0.68, cy, u - 1.5, u - 1.5, Color(color.lightened(0.2), 0.45))
+			_r(img, int(w * 0.68) - 2, int(cy) - 3, 2, 2, Color.WHITE)
+			_elipse(img, w * 0.3, cy + (fase % 2) * 2 - 1, u * 0.35, u * 0.35, Color(color, 0.7))
+			_elipse(img, w * 0.12, cy, u * 0.2, u * 0.2, Color(color, 0.5))
+		"estrella":
+			_rombo(img, w * 0.55, cy, u * 1.3, u * 0.35, color)
+			_rombo(img, w * 0.55, cy, u * 0.35, cy - 0.5, color)
+			_rombo(img, w * 0.55, cy, u * 0.7, u * 0.7, cl)
+			_p(img, int(w * 0.55), int(cy), Color.WHITE)
+		"hoja":
+			for k in int(w * 0.8):
+				var hh: float = (1.0 - float(k) / (w * 0.8)) * u * 0.7
+				_r(img, int(w * 0.15) + k, int(cy - hh), 1, int(hh * 2) + 1, color)
+			_linea(img, Vector2(w * 0.15, cy - 1), Vector2(w * 0.95, cy - 1), cl)
+			_r(img, int(w * 0.05), int(cy - u * 0.5), 2, int(u) + 1, cd)
+		"anillo":
+			_elipse(img, w * 0.55, cy, u * 1.15, cy - 0.5, color)
+			_elipse(img, w * 0.55, cy, u * 0.75, cy - 2.5, Color(0, 0, 0, 0))
+			for k in 4:
+				var a := k * PI / 2 + fase * PI / 8
+				_r(img, int(w * 0.55 + cos(a) * u * 0.95), int(cy + sin(a) * (cy - 1.5)), 2, 2, cl)
+			_p(img, int(w * 0.55), int(cy), Color.WHITE)
+		_:
+			_elipse(img, w * 0.6, cy, u, u, Color(color, 0.35))
+			_elipse(img, w * 0.6, cy, u * 0.7, u * 0.7, color)
+			_elipse(img, w * 0.6 - 1, cy - 1, u * 0.3, u * 0.3, Color.WHITE)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Círculo mágico que aparece al lanzar un hechizo
+func circulo_magico(color: Color) -> ImageTexture:
+	var clave := "circ|%s" % color.to_html()
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(32, 32)
+	var cl := color.lightened(0.4)
+	_elipse(img, 16, 16, 15, 15, Color(color, 0.85))
+	_elipse(img, 16, 16, 13, 13, Color(0, 0, 0, 0))
+	_elipse(img, 16, 16, 9, 9, Color(cl, 0.8))
+	_elipse(img, 16, 16, 7.5, 7.5, Color(0, 0, 0, 0))
+	for k in 6:
+		var a := k * TAU / 6
+		_linea(img, Vector2(16 + cos(a) * 8, 16 + sin(a) * 8), Vector2(16 + cos(a + 2.1) * 8, 16 + sin(a + 2.1) * 8), Color(cl, 0.9))
+		_r(img, int(16 + cos(a) * 14) - 1, int(16 + sin(a) * 14) - 1, 2, 2, Color.WHITE)
+	var t := _tex(img)
+	cache[clave] = t
+	return t

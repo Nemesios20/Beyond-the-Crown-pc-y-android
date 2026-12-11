@@ -34,6 +34,18 @@ const MAGIAS := [
 ]
 const RANGOS := ["común", "rara", "épica", "mítica"]
 
+## Mejoras de magia que se eligen cada dos oleadas: [id, nombre, descripción, máximo de veces]
+const MEJORAS := [
+	["potencia", "Chispa intensa", "Tu magia hace +25% de daño.", 4],
+	["doble", "Eco gemelo", "Lanzas un hechizo extra en cada disparo.", 2],
+	["ahorro", "Varita ligera", "Cada hechizo gasta 20% menos maná.", 3],
+	["duracion", "Hechizo persistente", "Congelar, quemar y aturdir duran +40%.", 3],
+	["estalla", "Impacto estallante", "Tus hechizos explotan al chocar y dañan alrededor.", 1],
+	["vampiro", "Magia que cura", "Cada hechizo que acierta te cura un poco.", 3],
+	["rapido", "Vuelo veloz", "Tus hechizos vuelan más rápido y más lejos.", 2],
+	["recarga", "Fuente interior", "Recuperas maná un 35% más rápido.", 3],
+]
+
 ## Segunda Piel (nuestra versión del "Secondth"): una transformación avanzada
 ## que solo alcanza quien tiene 2 líneas o más. Una por magia.
 ## efectos: fuerza (más daño), coraza (menos daño recibido), prisa (más velocidad),

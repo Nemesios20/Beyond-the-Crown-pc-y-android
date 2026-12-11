@@ -67,6 +67,26 @@ var piel_t := 0.0
 var piel := []
 var combo_paso := 0
 var cola := false
+var cola_adelante := false
+var golpe_actual := ""   # el movimiento del combo que se está haciendo
+var combo_tipos := {}    # para el logro de combo mixto (puños y patadas)
+var cd_rueda := 0.0      # tiempo de espera de la voltereta
+var t_tras_rueda := 0.0  # ventana para la embestida después de rodar
+
+## Movimientos del combo. GOLPE solo = puños; GOLPE + adelante = patadas.
+## dur: cuánto dura · en: cuándo golpea · mult: daño · ret: empuje · alc: alcance extra
+const MOVIMIENTOS := {
+	"jab": {"dur": 0.20, "en": 0.06, "mult": 1.0, "ret": 22, "alc": 0, "tipo": "puno"},
+	"jab2": {"dur": 0.22, "en": 0.07, "mult": 1.1, "ret": 26, "alc": 0, "tipo": "puno"},
+	"gancho": {"dur": 0.28, "en": 0.10, "mult": 1.3, "ret": 30, "alc": 0, "tipo": "puno", "lanza": 150.0},
+	"giro": {"dur": 0.40, "en": 0.15, "mult": 1.7, "ret": 120, "alc": 8, "tipo": "patada", "derriba": true, "dos_lados": true},
+	"frontal": {"dur": 0.26, "en": 0.09, "mult": 1.2, "ret": 60, "alc": 6, "tipo": "patada"},
+	"rodilla": {"dur": 0.24, "en": 0.07, "mult": 1.3, "ret": 18, "alc": -3, "tipo": "patada"},
+	"alta": {"dur": 0.36, "en": 0.12, "mult": 1.6, "ret": 50, "alc": 4, "tipo": "patada", "derriba": true, "lanza": 230.0},
+	"embestida": {"dur": 0.32, "en": 0.04, "mult": 1.4, "ret": 110, "alc": 4, "tipo": "puno", "derriba": true},
+}
+const CADENA_PUNOS := ["jab", "jab2", "gancho", "giro"]
+const CADENA_PATADAS := ["frontal", "rodilla", "alta"]
 var racha := 0
 var uso_magia := false
 var recibio_dano := false
@@ -108,12 +128,13 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = ap["nombre"]
 			ropa = Mundo.ESCUELAS[ap["escuela"]]["color"]
 			adorno = Mundo.ESCUELAS[ap["escuela"]]["claro"]
+			extra = {"varita": adorno}
 		"rival":
 			ap = Juego.heroe["rival"]
 			nombre = ap["nombre"]
 			ropa = Mundo.ESCUELAS[ap["escuela"]]["color"]
 			adorno = Mundo.ESCUELAS[ap["escuela"]]["claro"]
-			extra = {"enfadado": true}
+			extra = {"enfadado": true, "varita": adorno}
 			if Juego.partida.get("reto", false):
 				vida_max += 60
 				dano += 2
@@ -142,6 +163,10 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 func _poner_vara() -> void:
 	if Juego.heroe.get("vara", -1) >= 0:
 		extra["vara"] = Color(Mundo.VARAS[Juego.heroe["vara"]][6])
+		extra.erase("varita")
+	else:
+		# todos llevan la varita de su escuela; la punta tiene el color de su magia
+		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
 	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno"]
@@ -211,7 +236,11 @@ func actualizar(delta: float) -> void:
 	actualizar_sprite()
 
 func _aterrizar() -> void:
-	if estado in ["salto", "patada"]:
+	if estado == "pisoton":
+		pelea.pisoton(self)
+		Juego.logro("pisoton")
+		_estado("quieto")
+	elif estado in ["salto", "patada"]:
 		_estado("quieto")
 	elif estado == "volando":
 		_estado("caido")
@@ -230,7 +259,7 @@ func _vel_mult() -> float:
 # ---------------------------------------------------------
 func _control_heroe(delta: float) -> void:
 	var dur_mult := 1.0 / _vel_mult()
-	mana = min(100.0, mana + 9.0 * delta)
+	mana = min(100.0, mana + 9.0 * (1.0 + 0.35 * Juego.mejora("recarga")) * delta)
 	if piel_t > 0:
 		piel_t -= delta
 		if "vida" in piel:
@@ -244,6 +273,9 @@ func _control_heroe(delta: float) -> void:
 	elif Juego.heroe["escuela"] == "E":
 		vida = min(vida_max, vida + 0.8 * delta)
 	var mov := Input.get_vector("izq", "der", "arr", "aba")
+	cd_rueda = max(0.0, cd_rueda - delta)
+	t_tras_rueda = max(0.0, t_tras_rueda - delta)
+	var adelante: bool = mov.x * dir > 0.3
 	match estado:
 		"quieto", "camina":
 			if mov.length() > 0.15:
@@ -256,9 +288,16 @@ func _control_heroe(delta: float) -> void:
 			elif estado != "quieto":
 				_estado("quieto")
 			if Input.is_action_just_pressed("golpe"):
-				combo_paso = 1
-				_estado("golpe1")
-				Sonido.tocar("aire")
+				combo_paso = 0
+				combo_tipos.clear()
+				if abs(mov.x) > 0.3:
+					dir = 1 if mov.x > 0 else -1
+				if t_tras_rueda > 0:
+					_empezar_golpe("embestida")
+				else:
+					_siguiente_golpe(abs(mov.x) > 0.3)
+			elif Input.is_action_just_pressed("esquive"):
+				_rodar(mov)
 			elif Input.is_action_just_pressed("salto"):
 				vz = 190
 				z = 0.1
@@ -273,43 +312,58 @@ func _control_heroe(delta: float) -> void:
 			if abs(mov.x) > 0.2:
 				dir = 1 if mov.x > 0 else -1
 			if Input.is_action_just_pressed("golpe"):
-				_estado("patada")
+				if mov.y > 0.5:
+					# en el aire + abajo = pisotón
+					vz = -320
+					_estado("pisoton")
+				else:
+					_estado("patada")
 				Sonido.tocar("aire")
 		"patada":
 			p.x += dir * vel * 1.2 * delta
 			_golpe_activo(18, dano * 1.4, 110, true, "patada")
-		"golpe1", "golpe2", "golpe3":
-			var n := int(estado[-1])
-			var dur: float = [0.0, 0.2, 0.22, 0.34][n] * dur_mult
-			var golpe_en: float = [0.0, 0.06, 0.07, 0.12][n] * dur_mult
+		"pisoton":
+			pass  # cae rápido; el golpe se da al aterrizar
+		"rueda":
+			p.x += dir * vel * 2.6 * _vel_mult() * delta * (1.0 - t_estado / 0.42)
+			p.y += mov.y * vel * 0.5 * delta
+			if t_estado >= 0.38:
+				t_tras_rueda = 0.3
+				_estado("quieto")
+		"golpe":
+			var m: Dictionary = MOVIMIENTOS[golpe_actual]
+			var dur: float = m["dur"] * dur_mult
 			if Input.is_action_just_pressed("golpe"):
 				cola = true
-			if t_estado >= golpe_en and not ya_golpeo:
+				cola_adelante = abs(mov.x) > 0.3
+				if cola_adelante:
+					dir = 1 if mov.x > 0 else -1
+			if golpe_actual == "embestida" and t_estado < 0.2:
+				p.x += dir * vel * 2.2 * delta
+				_golpe_activo(alcance + m["alc"], dano * m["mult"], m["ret"], true, "embestida")
+			elif t_estado >= m["en"] * dur_mult and not ya_golpeo:
 				ya_golpeo = true
-				var mult: float = [0.0, 1.0, 1.1, 1.6][n]
-				if "fuerza" in piel and piel_t > 0:
-					mult *= 1.6
-				var hits: Array = pelea.golpear(self, alcance + (6 if n == 3 else 0), dano * mult, [0, 22, 28, 110][n], n == 3)
-				if not hits.is_empty():
-					Juego.logro("primer_golpe")
-					if n == 3:
-						Juego.logro("combo")
-				if "eco" in piel and piel_t > 0:
-					pelea.disparar(self, Color(magia_info[3]), dano * 0.6, "atraviesa", 6)
+				_dar_golpe(m)
 			if t_estado >= dur:
-				if cola and n < 3:
-					cola = false
-					_estado("golpe%d" % (n + 1))
-					Sonido.tocar("aire", 1.0 + n * 0.1)
+				if cola and _siguiente_golpe(cola_adelante):
+					pass
 				else:
-					cola = false
+					combo_paso = 0
 					_estado("quieto")
+				cola = false
 		"magia":
 			if t_estado >= 0.12 and not ya_golpeo:
 				ya_golpeo = true
 				var efecto: String = magia_info[4]
-				pelea.disparar(self, Color(magia_info[3]), dano * 1.5, efecto, 10)
-				Sonido.tocar("magia")
+				var pot := potencia_magia()
+				var dmg := dano * 1.5 * pot * (1.0 + 0.25 * Juego.mejora("potencia"))
+				pelea.lanzamiento(self, Color(magia_info[3]))
+				pelea.disparar(self, Color(magia_info[3]), dmg, efecto, 10, 0.0, magia_info[0], pot)
+				var extra_tiros: int = Juego.mejora("doble")
+				for k in extra_tiros:
+					var oy := -6.0 if k == 0 else 6.0
+					pelea.disparar(self, Color(magia_info[3]), dmg * 0.7, efecto, 8, oy, magia_info[0], pot)
+				Sonido.tocar("magia", 1.15 - pot * 0.15)
 			if t_estado >= 0.32 * dur_mult:
 				_estado("quieto")
 		"dolor":
@@ -325,6 +379,62 @@ func _control_heroe(delta: float) -> void:
 		"victoria":
 			pass
 
+## Elige el siguiente golpe del combo según si se pulsa hacia adelante
+func _siguiente_golpe(adelante: bool) -> bool:
+	var cadena: Array = CADENA_PATADAS if adelante else CADENA_PUNOS
+	if combo_paso >= cadena.size():
+		return false
+	_empezar_golpe(cadena[combo_paso])
+	combo_paso += 1
+	return true
+
+func _empezar_golpe(nombre_mov: String) -> void:
+	golpe_actual = nombre_mov
+	cola = false
+	_estado("golpe")
+	var m: Dictionary = MOVIMIENTOS[nombre_mov]
+	combo_tipos[m["tipo"]] = true
+	Sonido.tocar("aire", 0.9 + combo_paso * 0.08)
+
+func _dar_golpe(m: Dictionary) -> void:
+	var mult: float = m["mult"]
+	if "fuerza" in piel and piel_t > 0:
+		mult *= 1.6
+	var derriba: bool = m.get("derriba", false)
+	var hits: Array = pelea.golpear(self, alcance + m["alc"], dano * mult, m["ret"], derriba)
+	if m.get("dos_lados", false):
+		dir = -dir
+		hits.append_array(pelea.golpear(self, alcance + m["alc"], dano * mult, m["ret"], derriba))
+		dir = -dir
+	for h in hits:
+		if m.has("lanza") and is_instance_valid(h) and h.estado == "volando":
+			h.vz = m["lanza"]
+	if not hits.is_empty():
+		Juego.logro("primer_golpe")
+		if combo_paso >= 3:
+			Juego.logro("combo")
+		if golpe_actual == "giro":
+			Juego.logro("giro")
+		if golpe_actual == "alta":
+			Juego.logro("cielo")
+		if combo_tipos.size() >= 2:
+			Juego.logro("mixto")
+	if "eco" in piel and piel_t > 0:
+		pelea.disparar(self, Color(magia_info[3]), dano * 0.6, "atraviesa", 6, 0.0, magia_info[0], 0.8)
+
+## Voltereta: rápida, breve invulnerabilidad y tiempo de espera
+func _rodar(mov: Vector2) -> void:
+	if cd_rueda > 0:
+		Sonido.tocar("boton", 0.6)
+		return
+	if abs(mov.x) > 0.2:
+		dir = 1 if mov.x > 0 else -1
+	cd_rueda = 0.9
+	invuln = max(invuln, 0.3)
+	_estado("rueda")
+	Sonido.tocar("rueda")
+	Juego.logro("voltereta")
+
 func _golpe_activo(alc: float, d: float, ret: float, der: bool, _tag: String) -> void:
 	var hits: Array = pelea.golpear(self, alc, d, ret, der, golpeados)
 	for h in hits:
@@ -332,10 +442,19 @@ func _golpe_activo(alc: float, d: float, ret: float, der: bool, _tag: String) ->
 		Juego.logro("primer_golpe")
 		if _tag == "patada":
 			Juego.logro("patada")
+		if _tag == "embestida":
+			Juego.logro("embestida")
+
+## Fuerza de la magia según las líneas: 1 débil, 2 normal, 3 muy fuerte
+func potencia_magia() -> float:
+	return [0.6, 0.6, 1.0, 1.6][clamp(int(Juego.heroe.get("lineas", 1)), 1, 3)]
+
+func coste_magia() -> float:
+	return max(10.0, 25.0 * (1.0 - 0.2 * Juego.mejora("ahorro")))
 
 func _intentar_magia() -> void:
-	if mana >= 25:
-		mana -= 25
+	if mana >= coste_magia():
+		mana -= coste_magia()
 		uso_magia = true
 		Juego.logro("chispa")
 		_estado("magia")
@@ -410,6 +529,7 @@ func _ia(delta: float) -> void:
 			if t_estado >= 0.3 and not ya_golpeo:
 				ya_golpeo = true
 				var c := Color("#c02848") if tipo == "villano" else Color(adorno)
+				pelea.lanzamiento(self, c)
 				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo == "rival" else "quema", 8)
 				if tipo == "villano" and vida < vida_max * 0.5:
 					pelea.disparar(self, c, dano, "quema", 8, -10)
@@ -506,6 +626,9 @@ func _ia_ataque() -> void:
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
 		var derriba := tipo in ["golem", "villano"] or (tipo == "rival" and randf() < 0.3)
+		var h = pelea.heroe
+		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
+			Juego.logro("esquiva")
 		pelea.golpear(self, alcance, dano, 90 if derriba else 30, derriba)
 		Sonido.tocar("aire", 0.8)
 	if t_estado >= preparar + 0.3:
@@ -588,6 +711,8 @@ func actualizar_sprite() -> void:
 	z_index = int(p.y)
 	sombra.position = Vector2(0, 0)
 	sprite.flip_h = dir < 0
+	if estado == "golpe" and golpe_actual == "giro" and t_estado > 0.08 and t_estado < 0.2:
+		sprite.flip_h = not sprite.flip_h
 	var tex: Texture2D = _textura()
 	sprite.texture = tex
 	var w := tex.get_width()
@@ -610,9 +735,13 @@ func _pose() -> String:
 	match estado:
 		"quieto", "levanta": return "quieto"
 		"camina": return "camina"
-		"golpe1": return "golpe1"
-		"golpe2": return "golpe2"
-		"golpe3": return "golpe3"
+		"golpe":
+			match golpe_actual:
+				"jab": return "golpe1"
+				"jab2": return "golpe2"
+				_: return golpe_actual
+		"rueda": return "rueda"
+		"pisoton": return "pisoton"
 		"patada": return "patada"
 		"salto": return "salto"
 		"magia": return "magia"
@@ -625,6 +754,8 @@ func _pose() -> String:
 
 func _textura() -> Texture2D:
 	var fase := int(anim_t * (10 if estado == "camina" else 3))
+	if estado == "rueda":
+		fase = int(t_estado * 20)
 	match tipo:
 		"gelatina":
 			return Arte.gelatina(ropa, fase if estado != "dolor" else 2)

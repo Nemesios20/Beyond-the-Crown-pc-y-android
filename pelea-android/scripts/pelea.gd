@@ -64,14 +64,17 @@ func _ready() -> void:
 	olas = _olas(etapa)
 	largo = olas[-1]["x"] + ancho_vista() + 4
 	cam_max = olas[0]["x"]
-	heroe = _crear("heroe", 0, Vector2(50, 140))
+	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
 	if etapa == 2:
-		aliado = _crear("aliado", 0, Vector2(30, 160))
+		aliado = _crear("aliado", 0, Vector2(120, 160))
 	_crear_ui()
 	var titulo: String = NOMBRES_ETAPA[etapa]
 	if etapa == 2:
 		titulo = titulo % Juego.heroe["villano"]["reino"]
 	anunciar("ETAPA %d" % (etapa + 1), titulo, Color("#f4eedd"), 2.2)
+	Sonido.musica(["bosque", "torneo", "ruinas"][etapa])
+	if Juego.partida.get("mejora_pendiente", false):
+		get_tree().create_timer(0.4 if not Juego.prueba else 0.01).timeout.connect(mostrar_mejoras)
 
 func ancho_vista() -> float:
 	return get_viewport_rect().size.x / 2.0
@@ -252,11 +255,62 @@ func _oleadas(delta: float) -> void:
 			vivos = _enemigos_vivos()
 			var jefe_vivo: bool = jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto
 			if cola_spawn.is_empty() and vivos.is_empty() and not jefe_vivo:
+				_contar_oleada()
 				if ola + 1 >= olas.size():
 					_victoria()
 				else:
 					estado = "avanzar"
 					cam_max = olas[ola + 1]["x"]
+
+## Cuenta las oleadas superadas (sin repetir si reintentas) y cada dos ofrece una mejora
+func _contar_oleada() -> void:
+	var hechas: Dictionary = Juego.partida.get("olas_hechas", {})
+	if ola + 1 <= int(hechas.get(etapa, 0)):
+		return
+	hechas[etapa] = ola + 1
+	Juego.partida["olas_hechas"] = hechas
+	var total := 0
+	for k in hechas:
+		total += int(hechas[k])
+	if total % 2 == 0:
+		if ola + 1 >= olas.size():
+			Juego.partida["mejora_pendiente"] = true  # se ofrece al empezar la siguiente etapa
+		else:
+			call_deferred("mostrar_mejoras")
+
+## Pantalla para elegir una de tres mejoras de magia
+func mostrar_mejoras() -> void:
+	Juego.partida["mejora_pendiente"] = false
+	var opciones: Array = Mundo.MEJORAS.filter(func(m): return Juego.mejora(m[0]) < m[3])
+	opciones.shuffle()
+	opciones = opciones.slice(0, 3)
+	if opciones.is_empty():
+		return
+	Sonido.tocar("poder")
+	var botones := []
+	for m in opciones:
+		var id: String = m[0]
+		var nivel := Juego.mejora(id)
+		var txt := "%s%s\n%s" % [m[1], "" if nivel == 0 else " (nivel %d)" % (nivel + 1), m[2]]
+		botones.append([txt, func(): _elegir_mejora(id)])
+	_panel("¡Tu magia crece!", "Elige una mejora para el resto de la historia", botones)
+	if Juego.prueba:
+		_elegir_mejora(opciones[randi() % opciones.size()][0])
+
+func _elegir_mejora(id: String) -> void:
+	var m: Dictionary = Juego.partida.get("mejoras", {})
+	m[id] = int(m.get(id, 0)) + 1
+	Juego.partida["mejoras"] = m
+	Juego.logro("mejora")
+	var total := 0
+	for k in m:
+		total += int(m[k])
+	if total >= 5:
+		Juego.logro("mejoras5")
+	Sonido.tocar("logro")
+	_cerrar_panel()
+	if is_instance_valid(heroe):
+		destello(heroe, Color(heroe.magia_info[3]))
 
 ## Prueba automática: ningún jefe puede terminar la etapa sin recibir daño
 func _revisar_jefes() -> void:
@@ -287,6 +341,7 @@ func _entrada_jefe(t: String) -> void:
 	elif t == "villano":
 		nombre = Juego.heroe["villano"]["nombre"] + " de " + Juego.heroe["villano"]["reino"]
 	anunciar("¡JEFE!", nombre, Color("#ff6080"), 1.6)
+	Sonido.musica("jefe")
 	shake = 0.4
 
 func continue_jefe(t: String) -> void:
@@ -313,6 +368,7 @@ func _victoria() -> void:
 	if etapa == 0 and tiempo < 120:
 		Juego.logro("rapido")
 	anunciar("¡ETAPA SUPERADA!", "", Color("#ffe14a"), 1.8)
+	Sonido.parar_musica()
 	Sonido.tocar("logro")
 	get_tree().create_timer(2.6 if not Juego.prueba else 0.1).timeout.connect(func(): terminada.emit("ganada"))
 
@@ -385,14 +441,40 @@ func turno_ataque(a) -> bool:
 		return true
 	return false
 
-func disparar(a, color: Color, dano: float, efecto: String, tam: int, oy: float = 0.0) -> void:
+## Lanza un hechizo desde la punta de la varita.
+## magia: nombre de la magia (decide la forma) · pot: fuerza (1 línea 0.6, 2 líneas 1.0, 3 líneas 1.6)
+func disparar(a, color: Color, dano: float, efecto: String, tam: int, oy: float = 0.0, magia: String = "", pot: float = 1.0) -> void:
 	var s := Sprite2D.new()
-	s.texture = Arte.orbe(color, max(4, tam / 2))
+	var forma: String = Arte.forma_de(magia)
+	var u := int(round(max(4, tam / 2) * (0.8 + pot * 0.3)))
+	s.texture = Arte.proyectil(forma, color, u, 0)
+	s.flip_h = a.dir < 0
 	mundo.add_child(s)
-	var pr := {"s": s, "p": Vector2(a.p.x + a.dir * 12, a.p.y), "z": 14.0, "vx": a.dir * 200.0,
-		"vy": oy * 3.0, "dano": dano, "efecto": efecto, "equipo": a.equipo, "vida": 1.6,
-		"golpeados": [], "dueno": weakref(a), "color": color, "perfora": 3 if efecto == "rebota" else (99 if efecto == "atraviesa" else 1)}
+	var perfora := 3 if efecto == "rebota" else (99 if efecto == "atraviesa" else 1)
+	if pot >= 1.5:
+		perfora += 1
+	var es_heroe: bool = a == heroe
+	var veloz: float = 1.0 + (0.3 * Juego.mejora("rapido") if es_heroe else 0.0)
+	var pr := {"s": s, "p": Vector2(a.p.x + a.dir * 22, a.p.y), "z": 24.0, "vx": a.dir * (180.0 + pot * 30.0) * veloz,
+		"vy": oy * 3.0, "dano": dano, "efecto": efecto, "equipo": a.equipo, "vida": 1.6 * veloz, "heroe": es_heroe,
+		"golpeados": [], "dueno": weakref(a), "color": color, "perfora": perfora,
+		"forma": forma, "u": u, "pot": pot, "t": 0.0}
 	proyectiles.append(pr)
+
+## Destello en la varita y círculo mágico al lanzar
+func lanzamiento(a, color: Color) -> void:
+	var punta := Vector2(a.p.x + a.dir * 24, a.p.y - a.z - 27)
+	var c := Sprite2D.new()
+	c.texture = Arte.circulo_magico(color)
+	c.position = punta
+	c.z_index = 401
+	c.scale = Vector2(0.3, 0.3)
+	mundo.add_child(c)
+	efectos.append({"s": c, "t": 0.0, "tipo": "circulo"})
+	for k in 6:
+		var ang := k * TAU / 6.0
+		_chispa(punta + Vector2(cos(ang), sin(ang)) * 7, color.lightened(0.3), 0.6)
+	destellar(color, 0.12)
 
 func _actualizar_proyectiles(delta: float) -> void:
 	for pr in proyectiles.duplicate():
@@ -402,9 +484,13 @@ func _actualizar_proyectiles(delta: float) -> void:
 		var s: Sprite2D = pr["s"]
 		s.position = Vector2(pr["p"].x, pr["p"].y - pr["z"])
 		s.z_index = int(pr["p"].y) + 1
-		s.rotation += delta * 8
-		if randf() < 0.5:
-			_chispa(s.position, pr["color"], 0.5)
+		pr["t"] += delta
+		if pr["forma"] in Arte.FORMAS_GIRAN:
+			s.rotation += delta * 8 * sign(pr["vx"])
+		s.texture = Arte.proyectil(pr["forma"], pr["color"], pr["u"], int(pr["t"] / 0.08) % 4)
+		if randf() < 0.35 + pr["pot"] * 0.2:
+			var atras := Vector2(-sign(pr["vx"]) * pr["u"] * 1.5, randf_range(-3, 3))
+			_chispa(s.position + atras, pr["color"].lightened(randf() * 0.4), 0.35 + pr["pot"] * 0.15)
 		for o in actores:
 			if not is_instance_valid(o) or o.equipo == pr["equipo"] or not o.puede_ser_golpeado() or o in pr["golpeados"]:
 				continue
@@ -424,11 +510,21 @@ func _impacto(pr: Dictionary, o) -> void:
 	o.recibir(pr["dano"], dir, 40 if pr["efecto"] != "empuja" else 140, pr["efecto"] == "empuja", dueno)
 	_chispa(Vector2(o.p.x, o.p.y - 16), pr["color"])
 	Sonido.tocar("golpe", 1.3)
+	var pot: float = pr.get("pot", 1.0)
+	if pr.get("heroe", false):
+		pot *= 1.0 + 0.4 * Juego.mejora("duracion")
+		if Juego.mejora("vampiro") > 0 and is_instance_valid(heroe):
+			heroe.vida = min(heroe.vida_max, heroe.vida + 2.0 * Juego.mejora("vampiro"))
+		if Juego.mejora("estalla") > 0 and pr["efecto"] != "estalla":
+			for x in cerca(o, 30, 14):
+				if x != o:
+					x.recibir(pr["dano"] * 0.5, dir, 60, false, dueno)
+			_estallido(o.p, pr["color"])
 	match pr["efecto"]:
-		"congela": o.congelado = 1.6
-		"atrapa": o.congelado = 1.0
-		"aturde": o.aturdido = 1.2
-		"quema": o.quemado = 3.0
+		"congela": o.congelado = 1.6 * pot
+		"atrapa": o.congelado = 1.0 * pot
+		"aturde": o.aturdido = 1.2 * pot
+		"quema": o.quemado = 3.0 * pot
 		"roba":
 			if dueno != null and is_instance_valid(dueno):
 				dueno.vida = min(dueno.vida_max, dueno.vida + pr["dano"] * 0.4)
@@ -441,6 +537,14 @@ func _impacto(pr: Dictionary, o) -> void:
 # ---------------------------------------------------------
 # Poderes
 # ---------------------------------------------------------
+## Pisotón: golpe al caer desde el aire que derriba a los de alrededor
+func pisoton(h) -> void:
+	shake = 0.2
+	Sonido.tocar("golpe", 0.7)
+	for x in cerca(h, 28, 12):
+		x.recibir(h.dano * 1.5, sign(x.p.x - h.p.x), 90, true, h)
+	_estallido(h.p, Color("#e8d9a8"))
+
 func golpe_escuela(h) -> void:
 	var e: String = Juego.heroe["escuela"]
 	Sonido.tocar("poder")
@@ -608,6 +712,15 @@ func _estallido(pos: Vector2, color: Color) -> void:
 func _actualizar_efectos(delta: float) -> void:
 	for e in efectos.duplicate():
 		e["t"] += delta
+		if e.get("tipo", "") == "circulo":
+			var k: float = e["t"] / 0.35
+			e["s"].scale = Vector2.ONE * (0.3 + k * 0.9)
+			e["s"].rotation += delta * 5
+			e["s"].modulate.a = 1.0 - k
+			if k >= 1.0:
+				e["s"].queue_free()
+				efectos.erase(e)
+			continue
 		var fase := int(e["t"] / 0.05)
 		if fase > 3:
 			e["s"].queue_free()
@@ -672,7 +785,7 @@ func _panel(titulo: String, texto: String, botones: Array) -> void:
 	for b in botones:
 		var bt := Button.new()
 		bt.text = b[0]
-		bt.custom_minimum_size = Vector2(300, 44)
+		bt.custom_minimum_size = Vector2(360, 54 if "\n" in b[0] else 44)
 		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bt.pressed.connect(b[1])
 		vb.add_child(bt)
@@ -685,12 +798,20 @@ func _cerrar_panel() -> void:
 
 func mostrar_pausa() -> void:
 	var tactil_txt := "Controles táctiles: %s" % ("SÍ" if controles.activo else "NO")
-	_panel("Pausa", "Teclado: flechas/WASD mover · J golpe · K salto\nL magia · I especial · Esc pausa", [
+	_panel("Pausa", "Teclado: flechas/WASD mover · J golpe · K salto\nU esquiva · L magia · I especial · Esc pausa", [
 		["Continuar", _cerrar_panel],
 		[tactil_txt, func():
 			controles.activo = not controles.activo
 			Juego.datos["tactil"] = controles.activo
 			Juego.guardar()
+			mostrar_pausa()],
+		["Música: %s" % ("SÍ" if Juego.datos.get("musica", true) else "NO"), func():
+			Juego.datos["musica"] = not Juego.datos.get("musica", true)
+			Juego.guardar()
+			if Juego.datos["musica"]:
+				Sonido.musica(["bosque", "torneo", "ruinas"][etapa] if jefe_activo == null else "jefe")
+			else:
+				Sonido.parar_musica()
 			mostrar_pausa()],
 		["Volver al título", func(): terminada.emit("titulo")],
 	])
@@ -699,6 +820,7 @@ func _mostrar_caida() -> void:
 	if Juego.prueba:
 		terminada.emit("reintentar")
 		return
+	Sonido.musica("caida")
 	_panel("Has caído", "Pero las leyendas siempre se levantan.", [
 		["Levantarte y reintentar", func(): terminada.emit("reintentar")],
 		["Volver al título", func(): terminada.emit("titulo")],
@@ -708,7 +830,7 @@ func _mostrar_caida() -> void:
 # Jugador automático para las pruebas
 # ---------------------------------------------------------
 func _bot() -> void:
-	for a in ["izq", "der", "arr", "aba", "golpe", "salto", "magia", "especial"]:
+	for a in ["izq", "der", "arr", "aba", "golpe", "salto", "magia", "especial", "esquive"]:
 		Input.action_release(a)
 	if heroe == null or not is_instance_valid(heroe) or pausado:
 		return
@@ -734,3 +856,12 @@ func _bot() -> void:
 		Input.action_press("especial")
 	if f % 97 == 0:
 		Input.action_press("salto")
+	# el bot también prueba patadas, voltereta y pisotón
+	if abs(dx) < 24 and abs(dy) < 7 and f % 6 == 3 and f % 36 < 18:
+		Input.action_press("golpe")
+		Input.action_press("der" if dx > 0 else "izq")
+	if f % 131 == 0:
+		Input.action_press("esquive")
+	if heroe.estado == "salto" and heroe.vz < 0 and f % 2 == 0:
+		Input.action_press("aba")
+		Input.action_press("golpe")

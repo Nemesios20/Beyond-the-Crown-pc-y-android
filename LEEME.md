@@ -1,4 +1,4 @@
-# Beyond the Crown: Línea de Batalla (versión 0.1)
+# Beyond the Crown: Línea de Batalla (versión 0.2)
 
 Juego de pelea de lado (beat 'em up) en pixel art, hecho con **Godot 4.4.1**.
 Todo el dibujo y los sonidos se generan con código: no hay imágenes ni músicas copiadas.
@@ -24,8 +24,15 @@ Todo el dibujo y los sonidos se generan con código: no hay imágenes ni música
 
 ## Controles
 
-- Celular: palanca a la izquierda, botones GOLPE, SALTO, MAGIA y ESPECIAL a la derecha, II para pausa.
-- PC: flechas o WASD para moverte, J golpe, K salto, L magia, I especial, Esc pausa.
+- Celular: palanca a la izquierda; a la derecha GOLPE, SALTO, ESQUIVA, MAGIA (la runa) y ESPECIAL; II para pausa.
+- PC: flechas o WASD para moverte, J golpe, K salto, U o Shift esquiva, L magia, I especial, Esc pausa.
+- Combos: GOLPE varias veces = puños; GOLPE + adelante = patadas. En el aire, GOLPE + abajo = pisotón.
+
+## Música
+
+Pon tus canciones (por ejemplo de BeepBox) en `pelea-android/musica/` con estos nombres:
+`titulo`, `bosque`, `torneo`, `ruinas`, `jefe`, `final`, `caida` (.mp3, .ogg o .wav).
+Si falta una, suena una melodía hecha con código. Lee `musica/LEEME.txt`.
 
 ## Prueba automática
 
@@ -34,6 +41,15 @@ Desde una terminal, en la carpeta `pelea-android`:
     godot --headless --path . --fixed-fps 60 -- --prueba --historias=16
 
 Un jugador automático juega 16 historias completas y avisa si algo falla.
+Al final escribe tres revisiones: que ningún jefe termine la etapa sin recibir daño
+(PRUEBA JEFES), que el compañero te siga (PRUEBA ALIADO) y qué logros no se consiguieron.
+
+## Capturas de pantallas
+
+    godot --path . -- --captura=pausa
+
+Abre directamente una pantalla para revisarla: titulo, creador, destino, logros, como,
+examen, dialogo, opciones, pelea, pausa, caida, aliado, mejoras, magia1, magia2, magia3, final.
 
 ## Segunda Piel y Coronación
 
