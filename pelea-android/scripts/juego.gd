@@ -63,6 +63,8 @@ const LOGROS := [
 	["familia", "Mi lugar está aquí", "Quédate con tu familia a los 12 años.", false],
 	["marcas", "Piel de leyenda", "Nace con 3 marcas en la piel.", false],
 	["maldito", "Contra todo", "Nace con una maldición y sigue adelante.", true],
+	["pasillo", "Pelea de pasillo", "Gánale a tu rival en el pasillo de la academia.", false],
+	["pendenciero", "Nunca digo que no", "Gana 3 peleas que hayas elegido en los diálogos.", false],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],

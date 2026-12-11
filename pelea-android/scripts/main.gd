@@ -5,6 +5,8 @@ const Dialogo := preload("res://scripts/dialogo.gd")
 const Historia := preload("res://scripts/historia.gd")
 const Pelea := preload("res://scripts/pelea.gd")
 const Fondo := preload("res://scripts/fondo.gd")
+const Menu := preload("res://scripts/menu.gd")
+const Intro := preload("res://scripts/intro.gd")
 
 var pantalla: Node = null
 var capa_toast: CanvasLayer
@@ -55,6 +57,13 @@ func _captura(que: String) -> void:
 	Juego.crear_personajes()
 	match que:
 		"titulo": titulo()
+		"intro": intro(titulo)
+		"duelo":
+			var p = Pelea.new()
+			p.mini = Historia.pelea_de("pelear_rival")
+			_cambiar(p)
+		"opciones_pelea":
+			dialogo([Historia.L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Pelear con {R} aquí mismo.", "pelear_rival"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]])], 4, titulo)
 		"creador": creador()
 		"destino": destino()
 		"logros": logros()
@@ -340,50 +349,58 @@ func _empezar_prueba() -> void:
 
 func titulo() -> void:
 	Sonido.musica("titulo")
-	var c := _pantalla_base(0, 0.25)
-	var f = c.get_meta("fondo")
-	var tw := c.create_tween().set_loops()
-	tw.tween_method(func(v): f.cam = v, 0.0, 640.0, 40.0)
-	# los tres alumnos de las escuelas
-	var fila := HBoxContainer.new()
-	fila.anchor_left = 1; fila.anchor_right = 1; fila.anchor_top = 1; fila.anchor_bottom = 1
-	fila.offset_left = -300; fila.offset_right = -24; fila.offset_top = -150; fila.offset_bottom = -22
-	fila.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila.add_theme_constant_override("separation", 10)
-	c.add_child(fila)
-	var aps := [{"genero": "F", "pelo": 4, "peinado": 2, "ojos": 2, "piel": 1}, {"genero": "M", "pelo": 1, "peinado": 3, "ojos": 0, "piel": 2}, {"genero": "M", "pelo": 2, "peinado": 1, "ojos": 1, "piel": 0}]
-	var esc := ["E", "W", "S"]
-	for k in 3:
-		var tr := TextureRect.new()
-		tr.texture = Arte.personaje(aps[k], Mundo.ESCUELAS[esc[k]]["color"], Mundo.ESCUELAS[esc[k]]["claro"], "victoria" if k == 1 else "quieto")
-		tr.custom_minimum_size = Vector2(72, 96)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-		tr.flip_h = k == 2
-		fila.add_child(tr)
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.offset_left = 30
-	vb.offset_top = 22
-	vb.add_theme_constant_override("separation", 8)
-	c.add_child(vb)
-	var t := _label(vb, "BEYOND THE CROWN", 44, Color("#ffe38a"))
+	var c := Control.new()
+	_cambiar(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.size = get_viewport().get_visible_rect().size
+	c.add_child(Menu.new())
+	# título y subtítulo, centrados arriba (la corona la dibuja el menú)
+	var t := _label(c, "BEYOND THE CROWN", 38, Color("#ffe38a"), true)
+	t.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	t.offset_top = 30
+	t.offset_bottom = 74
 	_contorno(t, 10)
-	var s := _label(vb, "Línea de Batalla", 22, Color("#f4eedd"))
-	_contorno(s)
-	var caja := VBoxContainer.new()
-	caja.custom_minimum_size = Vector2(250, 0)
-	caja.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	caja.add_theme_constant_override("separation", 8)
-	vb.add_child(caja)
-	_boton(caja, "Nueva historia", creador)
-	_boton(caja, "Logros (%d/%d)" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros)
-	_boton(caja, "Cómo jugar", como_jugar)
+	var s := _label(c, "Línea de Batalla  ·  Easton  ·  Walkis  ·  Saint Ars", 14, Color("#d8cfee"), true)
+	s.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	s.offset_top = 72
+	s.offset_bottom = 92
+	_contorno(s, 6)
+	# botones abajo: uno grande y una fila de pequeños
+	var vb := VBoxContainer.new()
+	vb.anchor_left = 0.5; vb.anchor_right = 0.5; vb.anchor_top = 1; vb.anchor_bottom = 1
+	vb.offset_left = -300; vb.offset_right = 300; vb.offset_top = -112; vb.offset_bottom = -8
+	vb.add_theme_constant_override("separation", 6)
+	vb.alignment = BoxContainer.ALIGNMENT_END
+	c.add_child(vb)
+	var fila1 := HBoxContainer.new()
+	fila1.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(fila1)
+	var bn := _boton(fila1, "Nueva historia", func(): intro(creador), 40)
+	bn.custom_minimum_size.x = 230
+	bn.add_theme_font_size_override("font_size", 18)
+	var fila2 := HBoxContainer.new()
+	fila2.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila2.add_theme_constant_override("separation", 6)
+	vb.add_child(fila2)
+	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
 	if OS.has_feature("web"):
-		var bp := _boton(caja, "Probar una etapa", selector_prueba, 34)
-		bp.add_theme_color_override("font_color", Color("#9ad8ff"))
-	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 13, Color("#d8cfee"))
+		chicos.append(["Probar una etapa", selector_prueba])
+	for ch in chicos:
+		var b := _boton(fila2, ch[0], ch[1], 30)
+		b.custom_minimum_size.x = 112
+		b.add_theme_font_size_override("font_size", 13)
+		if ch[0] == "Probar una etapa":
+			b.add_theme_color_override("font_color", Color("#9ad8ff"))
+	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 11, Color("#b8acd8"), true)
 	_contorno(pie, 6)
+
+## La introducción animada: cómo se creó el mundo y de qué trata el juego
+func intro(despues: Callable) -> void:
+	var it = Intro.new()
+	_cambiar(it)
+	it.termino.connect(func():
+		pantalla = null
+		despues.call())
 
 func como_jugar() -> void:
 	var c := _pantalla_base(1, 0.7)
@@ -394,6 +411,7 @@ func como_jugar() -> void:
 	_label(vb, "COMBOS: GOLPE varias veces = puños (directo, directo, gancho y patada giratoria). GOLPE mientras empujas hacia adelante = patadas (frontal, rodillazo y patada alta que lanza por los aires). Puedes mezclarlos.", 15)
 	_label(vb, "MAGIA: sale de tu varita. Su fuerza depende de tus líneas: con 1 línea es débil, con 2 normal y con 3 muy fuerte (más grande, más daño y atraviesa a más enemigos).", 15)
 	_label(vb, "ESQUIVA: una voltereta rápida; mientras ruedas no te pueden golpear. Pulsa GOLPE justo después para una embestida. En el aire: GOLPE = patada voladora, GOLPE + abajo = pisotón.", 15)
+	_label(vb, "HISTORIA: en los diálogos, las opciones en rojo con [PELEA] te llevan a una pelea corta. Si ganas pasa lo bueno; si pierdes, lo malo, pero la historia sigue. Las demás opciones dependen de la suerte.", 15)
 	_label(vb, "La barra dorada es tu LÍNEA: se llena al pegar y al recibir golpes. Con 1 línea usas el golpe de tu escuela. Con 2 líneas o más te transformas con tu SEGUNDA PIEL. Con 3 líneas, ya transformado y con la barra llena otra vez, invocas a la deidad de tu vara: la CORONACIÓN.", 15)
 	_boton(_barra(c), "Volver", titulo)
 
@@ -563,6 +581,26 @@ func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
 	d.terminado.connect(func():
 		pantalla = null
 		siguiente.call())
+	d.pelea_pedida.connect(func(datos, efecto): _pelea_corta(d, datos, efecto))
+
+## Una opción de pelea del diálogo: el diálogo se esconde, peleas, y vuelve
+func _pelea_corta(d: Node, datos: Dictionary, efecto: String) -> void:
+	d.visible = false
+	d.process_mode = Node.PROCESS_MODE_DISABLED
+	var p = Pelea.new()
+	p.mini = datos
+	add_child(p)
+	p.terminada.connect(func(r):
+		p.queue_free()
+		if r == "titulo":
+			titulo()
+			return
+		if not is_instance_valid(d):
+			return
+		d.visible = true
+		d.process_mode = Node.PROCESS_MODE_INHERIT
+		Sonido.musica("titulo")
+		d.tras_pelea(efecto, r == "ganada"))
 
 ## Pantalla de título de cada capítulo (se toca para seguir)
 func capitulo(n: int, siguiente: Callable) -> void:
@@ -840,7 +878,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -874,6 +912,12 @@ func _registrar_prueba(fin: Array) -> void:
 			remates += x["remates"]
 			rayo += x["rayo"]
 		print("PRUEBA REMATES: %d escenas de remate vistas, el rayo golpeó %d veces -> %s" % [remates, rayo, "OK" if remates >= jefes and jefes > 0 and rayo > 0 else "FALLO"])
+		var duelos := 0
+		var ganados := 0
+		for x in informe:
+			duelos += x["duelos"]
+			ganados += x["duelos_ganados"]
+		print("PRUEBA PELEAS DE DIÁLOGO: %d peleas elegidas, %d ganadas, %d perdidas (la historia siguió) -> %s" % [duelos, ganados, duelos - ganados, "OK" if duelos > 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()
 		return

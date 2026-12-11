@@ -2,6 +2,8 @@ extends Control
 ## Caja de diálogo con retratos, texto que se escribe solo y opciones.
 
 signal terminado
+## Una opción de pelea pide una pelea corta; al terminarla se llama a tras_pelea()
+signal pelea_pedida(datos: Dictionary, efecto: String)
 
 const Historia := preload("res://scripts/historia.gd")
 const EscenaAnimada := preload("res://scripts/escena_animada.gd")
@@ -19,6 +21,7 @@ var texto_lbl: Label
 var opciones_box: VBoxContainer
 var aviso: Label
 var esperando_opcion := false
+var en_pelea := false
 var t_auto := 0.0
 
 const MAX_LETRAS := 190  # una página de diálogo cabe en 4 líneas
@@ -235,7 +238,7 @@ func _ajustar_retratos() -> void:
 func _process(delta: float) -> void:
 	if caja != null:
 		_ajustar_retratos()
-	if i < 0 or i >= lineas.size():
+	if i < 0 or i >= lineas.size() or en_pelea:
 		return
 	if escribiendo:
 		var antes := int(visibles)
@@ -251,7 +254,12 @@ func _process(delta: float) -> void:
 			t_auto = 0
 			if esperando_opcion:
 				var op: Array = lineas[i]["op"]
-				_elegir(op[randi() % op.size()][1])
+				# la prueba prefiere las opciones de pelea, para probarlas más
+				var de_pelea := op.filter(func(o): return not Historia.pelea_de(o[1]).is_empty())
+				if not de_pelea.is_empty() and randf() < 0.7:
+					_elegir(de_pelea[randi() % de_pelea.size()][1])
+				else:
+					_elegir(op[randi() % op.size()][1])
 			else:
 				_tocar()
 
@@ -269,12 +277,31 @@ func _fin_escritura() -> void:
 		b.custom_minimum_size = Vector2(0, 40)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ef: String = o[1]
+		if not Historia.pelea_de(ef).is_empty():
+			# las opciones de pelea se ven en rojo
+			b.text = "[PELEA] " + o[0]
+			b.add_theme_color_override("font_color", Color("#ff9d8a"))
 		b.pressed.connect(func(): _elegir(ef))
 		opciones_box.add_child(b)
 
 func _elegir(efecto: String) -> void:
 	Sonido.tocar("boton")
-	var resp := Historia.aplicar(efecto)
+	var pel := Historia.pelea_de(efecto)
+	if not pel.is_empty():
+		esperando_opcion = false
+		en_pelea = true
+		for c in opciones_box.get_children():
+			c.queue_free()
+		pelea_pedida.emit(pel, efecto)
+		return
+	_respuesta(Historia.aplicar(efecto))
+
+## Vuelve de la pelea corta: si ganaste sale lo bueno, si perdiste lo malo
+func tras_pelea(efecto: String, gano: bool) -> void:
+	en_pelea = false
+	_respuesta(Historia.aplicar(efecto, 1 if gano else 0))
+
+func _respuesta(resp: String) -> void:
 	if resp != "":
 		var pags := paginar(resp)
 		for k in pags.size():
@@ -298,11 +325,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _saltar() -> void:
-	# Las opciones que no elegiste se resuelven con la primera
-	while i < lineas.size():
-		var op: Array = lineas[i].get("op", [])
-		if not op.is_empty():
-			Historia.aplicar(op[-1][1])
-		i += 1
-	terminado.emit()
-	queue_free()
+	# Salta el texto hasta la siguiente pregunta: las decisiones las tomas tú
+	if en_pelea:
+		return
+	if esperando_opcion:
+		return
+	var j := i + 1
+	while j < lineas.size() and lineas[j].get("op", []).is_empty():
+		j += 1
+	if j >= lineas.size():
+		terminado.emit()
+		queue_free()
+		return
+	i = j - 1
+	_siguiente()
+	_fin_escritura()

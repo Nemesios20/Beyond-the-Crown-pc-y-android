@@ -1060,3 +1060,122 @@ func muneco(fase: int, golpeado: bool) -> ImageTexture:
 	var t := _tex(img)
 	cache[clave] = t
 	return t
+
+# =========================================================
+# EMBLEMAS DE LAS ESCUELAS, ESTANDARTES Y LA CORONA (menú e introducción)
+# =========================================================
+const EMBLEMAS := {
+	# Easton: un águila con las alas abiertas
+	"E": [
+		"XX..............XX",
+		"XXX............XXX",
+		".XXX....YY....XXX.",
+		".XXXX..YYYY..XXXX.",
+		"..XXXX.YYOY.XXXX..",
+		"..XXXXXXYYXXXXXX..",
+		"...XXXXXXXXXXXX...",
+		"....XXXXXXXXXX....",
+		".....XXXXXXXX.....",
+		"......XXXXXX......",
+		".....XX.XX.XX.....",
+		"....X..........X..",
+	],
+	# Walkis: la cabeza de un lobo
+	"W": [
+		"X..........X",
+		"XX........XX",
+		"XXX......XXX",
+		"XXXXXXXXXXXX",
+		"XXOXXXXXXOXX",
+		"XXXXXXXXXXXX",
+		".XXXXYYXXXX.",
+		"..XXYYYYXX..",
+		"...XYKKYX...",
+		"....YYYY....",
+		".....YY.....",
+	],
+	# Saint Ars: una orca saltando
+	"S": [
+		".......X..........",
+		"......XXX.........",
+		".....XXXX.........",
+		"...XXXXXXXXXXX....",
+		"..XXOXXXXXXXXXXX.X",
+		".XXYYXXXXXXXXXXXXX",
+		".XYYYYYXXXYYXXXX.X",
+		"..YYYYYYYYYXXX....",
+		"....YYYYYY........",
+	],
+}
+
+## El animal de cada escuela, en su color claro y con borde oscuro
+func emblema(esc: String, escala: int = 3) -> ImageTexture:
+	var clave := "emblema|%s|%d" % [esc, escala]
+	if cache.has(clave):
+		return cache[clave]
+	var e: Dictionary = Mundo.ESCUELAS[esc]
+	var pal := {"X": e["claro"], "Y": Color("#fff8e8"), "O": BORDE, "K": BORDE}
+	var base := _matriz(EMBLEMAS[esc], pal, 1)
+	var img := _img(base.get_width() + 2, base.get_height() + 2)
+	img.blit_rect(base, Rect2i(0, 0, base.get_width(), base.get_height()), Vector2i(1, 1))
+	_contorno(img)
+	img.resize(img.get_width() * escala, img.get_height() * escala, Image.INTERPOLATE_NEAREST)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Un estandarte colgante (tela con picos abajo) del color de la escuela
+func estandarte(esc: String) -> ImageTexture:
+	var clave := "estandarte|" + esc
+	if cache.has(clave):
+		return cache[clave]
+	var e: Dictionary = Mundo.ESCUELAS[esc]
+	var col: Color = e["color"]
+	var w := 46
+	var h := 64
+	var img := _img(w, h)
+	for j in h:
+		for i in w:
+			# tres picos abajo
+			var pico: float = 52 + 10 * (1.0 - abs(fposmod(i, w / 3.0) - w / 6.0) / (w / 6.0))
+			if j > pico:
+				continue
+			var c := col
+			if i < 3 or i >= w - 3:
+				c = col.darkened(0.35)
+			elif i < 5 or i >= w - 5:
+				c = e["claro"]
+			elif (i + j) % 7 == 0:
+				c = col.lightened(0.08)
+			_p(img, i, j, c)
+	# barra de madera arriba
+	_r(img, 0, 0, w, 3, Color("#6a4a2a"))
+	_r(img, 0, 3, w, 1, Color("#3a2618"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## La corona del título
+func corona(escala: int = 3) -> ImageTexture:
+	var clave := "corona|%d" % escala
+	if cache.has(clave):
+		return cache[clave]
+	var filas := [
+		"..A.....A.....A..",
+		".AAA...AAA...AAA.",
+		"..O.....R.....O..",
+		"..OO...OOO...OO..",
+		"..OOO.OOOOO.OOO..",
+		"..OOOOOOOOOOOOO..",
+		"..OOBOOOROOOBOO..",
+		"..LLLLLLLLLLLLL..",
+		"..OOOOOOOOOOOOO..",
+	]
+	var pal := {"A": Color("#fff2a8"), "O": Color("#f0b428"), "L": Color("#fff2a8"), "R": Color("#e0304a"), "B": Color("#3a7aff")}
+	var base := _matriz(filas, pal, 1)
+	_contorno(base)
+	base.resize(base.get_width() * escala, base.get_height() * escala, Image.INTERPOLATE_NEAREST)
+	var t := _tex(base)
+	cache[clave] = t
+	return t

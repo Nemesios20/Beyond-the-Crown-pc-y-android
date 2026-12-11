@@ -97,9 +97,7 @@ static func escena_texto(tabla: String, i: int) -> Array:
 static func infancia() -> Array:
 	var h: Dictionary = Juego.heroe
 	var r := []
-	for t in PROLOGO_ORIGINAL:
-		r.append(L("narrador", t))
-	r.append(L("narrador", Mundo.LINEAS_TEXTO))
+	# el principio del mundo y las líneas se cuentan en la introducción animada
 	var m: Array = Mundo.magia(h["magia"])
 	if h["clase"] == "Noble":
 		r.append(L("narrador", "Naciste como {H} {AP}, de la familia noble {AP}: %s." % h["noble"][1]))
@@ -166,7 +164,7 @@ static func academia() -> Array:
 		burla = "Tú eres quien carga con la %s, ¿no? Aléjate de mí." % h["maldicion"]
 	r.append(L("narrador", "— El rival —\n{R} te bloquea el pasillo y te mide de arriba a abajo."))
 	r.append(L("rival", burla))
-	r.append(L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]]))
+	r.append(L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Pelear con {R} aquí mismo.", "pelear_rival"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]]))
 	r.append_array(escena_texto("PRIMER_ANO_EXTRA", randi() % Mundo.PRIMER_ANO_EXTRA.size()))
 	r.append(L("narrador", "Al final de la semana llega la Práctica del Patio: los de último año ponen a prueba a los nuevos con muñecos encantados. Y el prefecto no tiene fama de ser amable."))
 	r.append(L("amigo", "Dicen que el prefecto nunca ha perdido contra uno de primero. ¡Vamos a cambiar eso!"))
@@ -276,7 +274,34 @@ static func escena_final() -> Array:
 	return r
 
 ## Lo que pasa al elegir una opción
-static func aplicar(efecto: String) -> String:
+## Opciones que son una pelea: al elegirlas empieza una pelea corta.
+## Si ganas pasa lo bueno; si pierdes, lo malo.
+const PELEA_CLASE := {"titulo": "Clase de combate", "e": ["alumno"], "vida": 1.5, "fondo": 4}
+const PELEA_RIVAL := {"titulo": "{R} en el pasillo", "e": ["rival"], "jefe": "rival", "vida": 0.3, "fondo": 4}
+const PELEAS := {
+	"Retarle a un duelo amistoso": PELEA_RIVAL,
+	"Atacar con todo": PELEA_CLASE,
+	"Defender y esperar": PELEA_CLASE,
+	"Hablarle mientras peleas": PELEA_CLASE,
+	"pelear_rival": PELEA_RIVAL,
+}
+
+## Devuelve la pelea de una opción, o {} si la opción no es de pelea
+static func pelea_de(efecto: String) -> Dictionary:
+	var clave := efecto
+	if efecto.begins_with("esc|"):
+		var partes := efecto.split("|")
+		clave = Mundo.tabla(partes[1])[int(partes[2])][2][int(partes[3])][0]
+	if not PELEAS.has(clave):
+		return {}
+	var d: Dictionary = PELEAS[clave]
+	var ola := {"x": 0, "e": d["e"]}
+	if d.has("jefe"):
+		ola["jefe"] = d["jefe"]
+	return {"olas": [ola], "fondo": d["fondo"], "titulo": d["titulo"], "vida": d["vida"]}
+
+## gano: -1 = la suerte decide, 1 = ganaste la pelea, 0 = la perdiste
+static func aplicar(efecto: String, gano: int = -1) -> String:
 	var p: Dictionary = Juego.partida
 	# escenas del juego de texto: "esc|TABLA|escena|opción"
 	if efecto.begins_with("esc|"):
@@ -287,10 +312,12 @@ static func aplicar(efecto: String) -> String:
 			"m": prob += 0.08 * (int(Juego.heroe["lineas"]) - 1)
 			"s": prob += 0.15 if Juego.heroe["clase"] == "Noble" else -0.1
 			"r": prob += 0.05
-		var bien := randf() < prob
+		var bien := randf() < prob if gano < 0 else gano == 1
 		if partes[1] == "HOGAR":
 			p["hogar_bien"] = p.get("hogar_bien", 0) + (1 if bien else 0)
 			p["hogar_total"] = p.get("hogar_total", 0) + 1
+		if gano >= 0:
+			return f(("¡Ganaste la pelea! " + o[2]) if bien else ("Perdiste la pelea. " + o[3]))
 		return f(("Salió bien. " + o[2]) if bien else ("Salió mal. " + o[3]))
 	match efecto:
 		"quedarse":
@@ -308,6 +335,12 @@ static func aplicar(efecto: String) -> String:
 			Juego.logro("familia")
 			return "Cierras la puerta. Te quedas, y esa decisión te hará crecer cerca de los tuyos."
 		"ignorar": return f("{R} se ríe: \"Huyes. Lo sabía.\"")
+		"pelear_rival":
+			if gano == 0 or (gano < 0 and randf() < 0.5):
+				p["reto"] = true
+				return f("{R} te deja en el suelo delante de todo el pasillo. \"Lo sabía. No eres nada.\" (En el torneo, {R} será más fuerte.)")
+			Juego.logro("pasillo")
+			return f("{R} cae de espaldas delante de todo el pasillo. Se levanta rojo de rabia: \"Esto no termina aquí. En el torneo te aplastaré.\"")
 		"retar":
 			p["reto"] = true
 			return f("{R} sonríe con desprecio: \"Te estaré esperando.\" (En el torneo, {R} será más fuerte.)")

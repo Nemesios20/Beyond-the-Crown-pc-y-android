@@ -5,6 +5,7 @@ Pon aquí tus canciones (por ejemplo, hechas en BeepBox: beepbox.co).
 El juego busca un archivo con estos nombres exactos:
 
   titulo   -> pantalla de título y diálogos
+  intro    -> introducción animada (cómo se creó el mundo)
   pueblo   -> Capítulo 1: el pueblo de tu infancia
   patio    -> Capítulo 2: el patio de la academia
   bosque   -> Capítulo 3: Bosque de las Linternas

@@ -55,10 +55,14 @@ var flash: ColorRect
 var overlay: Control = null
 var bot := {}
 var cine = null  # remate cinematográfico en curso (la pelea se detiene)
+## Pelea corta que sale de una opción del diálogo (un duelo, una pelea en el pasillo...).
+## {"olas": [...], "fondo": etapa del fondo, "titulo": texto, "vida": multiplicador de vida enemiga}
+## Si caes no hay que reintentar: la historia sigue con el resultado malo.
+var mini: Dictionary = {}
 var aviso_despertar := false
 
 func _ready() -> void:
-	etapa = Juego.etapa
+	etapa = Juego.etapa if mini.is_empty() else int(mini.get("fondo", 4))
 	fondo = Fondo.new()
 	fondo.etapa = etapa
 	fondo.scale = Vector2(2, 2)
@@ -68,14 +72,25 @@ func _ready() -> void:
 	add_child(mundo)
 	actores_nodo = Node2D.new()
 	mundo.add_child(actores_nodo)
-	olas = _olas(etapa)
+	olas = _olas(etapa) if mini.is_empty() else mini["olas"]
 	largo = olas[-1]["x"] + ancho_vista() + 4
 	cam_max = olas[0]["x"]
 	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
-	if etapa == 2:
+	if etapa == 2 and mini.is_empty():
 		aliado = _crear("aliado", 0, Vector2(120, 160))
-	_poner_objetos()
+	if mini.is_empty():
+		_poner_objetos()
 	_crear_ui()
+	if not mini.is_empty():
+		anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
+		Juego.partida["duelos"] = Juego.partida.get("duelos", 0) + 1
+		if Juego.prueba and Juego.partida["duelos"] % 2 == 0:
+			# la prueba pierde una de cada dos peleas a propósito, para ver que la historia sigue
+			get_tree().create_timer(0.5).timeout.connect(func():
+				if is_instance_valid(heroe) and estado != "victoria":
+					heroe.vida = 1
+					heroe.recibir(9999, 1, 50, true, null))
+		return
 	var titulo: String = NOMBRES_ETAPA[etapa]
 	if etapa == 2:
 		titulo = titulo % Juego.heroe["villano"]["reino"]
@@ -282,7 +297,8 @@ func _oleadas(delta: float) -> void:
 				else:
 					var lado := 1 if randf() < 0.65 else -1
 					var x := cam + ancho_vista() + 20 if lado == 1 else cam - 20
-					_crear(t, 1, Vector2(x, randf_range(118, 168)))
+					var nuevo = _crear(t, 1, Vector2(x, randf_range(118, 168)))
+					_ajustar_mini(nuevo)
 			# Se cuentan los enemigos DESPUÉS de hacer aparecer al nuevo
 			vivos = _enemigos_vivos()
 			var jefe_vivo: bool = jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto
@@ -498,6 +514,8 @@ func _entrada_jefe(t: String) -> void:
 	elif t == "prefecto":
 		cartel = "¡MINIJEFE!"
 		nombre = "El prefecto de último año"
+	if not mini.is_empty():
+		cartel = "¡DUELO!"
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
 	Sonido.musica("jefe")
 	shake = 0.4
@@ -512,14 +530,33 @@ func _nombre_jefe(a) -> String:
 
 func continue_jefe(t: String) -> void:
 	jefe_activo = _crear(t, 1, Vector2(cam + ancho_vista() - 50, 142))
+	_ajustar_mini(jefe_activo)
 	jefe_activo.dir = -1
 	jefes_creados.append({"tipo": t, "actor": jefe_activo})
+
+## En las peleas cortas los enemigos tienen menos vida
+func _ajustar_mini(a) -> void:
+	if mini.is_empty():
+		return
+	a.vida_max *= float(mini.get("vida", 1.0))
+	a.vida = a.vida_max
 
 func _victoria() -> void:
 	if estado == "victoria":
 		return
 	estado = "victoria"
 	cola_spawn.clear()
+	if not mini.is_empty():
+		heroe.piel_t = min(heroe.piel_t, 0.01)
+		if heroe.vida > 0:
+			heroe._estado("victoria")
+		Juego.partida["duelos_ganados"] = Juego.partida.get("duelos_ganados", 0) + 1
+		if Juego.partida["duelos_ganados"] >= 3:
+			Juego.logro("pendenciero")
+		anunciar("¡GANASTE!", "", Color("#ffe14a"), 1.4)
+		Sonido.tocar("logro")
+		get_tree().create_timer(1.8 if not Juego.prueba else 0.1).timeout.connect(func(): terminada.emit("ganada"))
+		return
 	if Juego.prueba:
 		_revisar_jefes()
 	heroe.piel_t = min(heroe.piel_t, 0.01)
@@ -902,7 +939,7 @@ func enemigo_vencido(a) -> void:
 		Juego.datos["munecos"] = Juego.datos.get("munecos", 0) + 1
 		if Juego.datos["munecos"] >= 10:
 			Juego.logro("muneco10")
-	if a.jefe:
+	if a.jefe and mini.is_empty():
 		match a.tipo:
 			"golem": Juego.logro("golem")
 			"rival": Juego.logro("rival")
@@ -922,6 +959,12 @@ func heroe_caido() -> void:
 	if estado == "caido" or estado == "victoria":
 		return
 	estado = "caido"
+	if not mini.is_empty():
+		# perder una pelea corta no te obliga a repetirla: la historia sigue
+		Sonido.tocar("ko", 0.6)
+		anunciar("PERDISTE", "La historia sigue...", Color("#ff8080"), 1.6)
+		get_tree().create_timer(2.0 if not Juego.prueba else 0.05).timeout.connect(func(): terminada.emit("perdida"))
+		return
 	Juego.partida["caidas"] = Juego.partida.get("caidas", 0) + 1
 	if Juego.partida["caidas"] >= 5:
 		Juego.logro("terco")
