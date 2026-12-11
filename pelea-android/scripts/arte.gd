@@ -626,6 +626,10 @@ func deidad(color: Color) -> ImageTexture:
 # =========================================================
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
+	# el patio lleva los colores de tu escuela
+	var col_escuela: Color = Mundo.ESCUELAS.get(Juego.heroe.get("escuela", "E"), Mundo.ESCUELAS["E"])["color"]
+	if etapa == 4:
+		clave += col_escuela.to_html()
 	if cache.has(clave):
 		return cache[clave]
 	var r := RandomNumberGenerator.new()
@@ -642,6 +646,14 @@ func fondo(etapa: int) -> Dictionary:
 		1:
 			cielo_a = Color("#3a7ae0"); cielo_b = Color("#bfe6ff")
 			lejos_c = Color("#6a8ab0"); suelo_a = Color("#9a96a0"); suelo_b = Color("#c8c0b4")
+		3:
+			# el pueblo de noche, con el resplandor de las antorchas
+			cielo_a = Color("#0e0a28"); cielo_b = Color("#a04830")
+			lejos_c = Color("#2a2040"); suelo_a = Color("#6a5038"); suelo_b = Color("#8a6a48")
+		4:
+			# el patio de la academia, de día
+			cielo_a = Color("#58a8f0"); cielo_b = Color("#e8f6ff")
+			lejos_c = Color("#7aa070"); suelo_a = Color("#4a8a3a"); suelo_b = Color("#6aa850")
 		_:
 			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
 			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
@@ -658,7 +670,7 @@ func fondo(etapa: int) -> Dictionary:
 		var hh := hgt + sin(i / 320.0 * TAU) * 6
 		_r(lejos, i, int(110 - hh), 1, int(hh), lejos_c)
 		_p(lejos, i, int(110 - hh), lejos_c.lightened(0.15))
-	if etapa == 0:
+	if etapa in [0, 3]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
 	# capa media
@@ -693,6 +705,50 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, tx + 9, 26, 16, 22, colores[k])
 				_r(medio, tx + 9, 46, 8, 4, colores[k])
 				_r(medio, tx + 15, 32, 4, 4, Color.WHITE)
+		3:
+			# casas del pueblo con ventanas encendidas y humo
+			for k in 6:
+				var x := k * 54 + r.randi() % 10
+				var alto := r.randi_range(40, 60)
+				var ancho := r.randi_range(34, 42)
+				var pared: Color = [Color("#7a5a40"), Color("#8a6a4a"), Color("#6a5040")][k % 3]
+				_r(medio, x, 130 - alto, ancho, alto, pared)
+				_r(medio, x, 130 - alto, 3, alto, pared.darkened(0.2))
+				# tejado triangular
+				for j in 16:
+					_r(medio, x - 3 + j, 130 - alto - 16 + j, ancho + 6 - j * 2, 1, Color("#5a2a24"))
+				# ventanas con luz y puerta
+				_r(medio, x + 6, 130 - alto + 10, 7, 7, Color("#ffcf60"))
+				_r(medio, x + ancho - 13, 130 - alto + 10, 7, 7, Color("#ffcf60") if k % 2 == 0 else Color("#3a2a30"))
+				_r(medio, x + ancho / 2 - 4, 130 - 16, 8, 16, Color("#3a2418"))
+				# humo
+				for j in 5:
+					_elipse(medio, x + ancho - 6 + j * 2, 130 - alto - 20 - j * 9, 4 + j, 3 + j, Color(0.25, 0.22, 0.28, 0.6))
+			# campanario
+			_r(medio, 150, 10, 20, 120, Color("#9a8a70"))
+			_r(medio, 155, 22, 10, 12, Color("#2a2030"))
+			_r(medio, 158, 26, 4, 6, Color("#e8c050"))
+			for j in 12:
+				_r(medio, 147 + j, 10 - j, 26 - j * 2, 1, Color("#5a2a24"))
+		4:
+			# muro de la academia con arcos y estandartes de tu escuela
+			_r(medio, 0, 50, 320, 80, Color("#d8d0c0"))
+			_r(medio, 0, 50, 320, 4, Color("#b8b0a0"))
+			for k in 8:
+				var ax := k * 40 + 8
+				_r(medio, ax, 80, 24, 50, Color("#5a6a5a"))
+				_elipse(medio, ax + 12, 80, 12, 8, Color("#5a6a5a"))
+				_r(medio, ax - 2, 54, 2, 76, Color("#c0b8a8"))
+				if k % 2 == 0:
+					_r(medio, ax + 6, 56, 12, 18, col_escuela)
+					_r(medio, ax + 6, 74, 6, 3, col_escuela)
+					_r(medio, ax + 10, 61, 4, 4, Color.WHITE)
+			# torre central
+			_r(medio, 130, 8, 60, 50, Color("#e0d8c8"))
+			for m in 7:
+				_r(medio, 130 + m * 9, 2, 6, 6, Color("#e0d8c8"))
+			_elipse(medio, 160, 30, 9, 9, Color("#f0e8a0"))
+			_elipse(medio, 160, 30, 7, 7, Color("#c0a040"))
 		_:
 			for k in 7:
 				var x := k * 46 + r.randi() % 14
@@ -710,12 +766,15 @@ func fondo(etapa: int) -> Dictionary:
 			var c := suelo_a.lerp(suelo_b, j / 69.0 * 0.5)
 			if etapa == 1 and (i % 16 == 0 or j % 12 == 0):
 				c = c.darkened(0.15)
+			elif etapa == 4 and j >= 22 and j < 40:
+				# camino de piedra en el patio
+				c = Color("#b0a898") if (i + (j / 6) * 5) % 12 != 0 and j % 6 != 0 else Color("#8a8478")
 			elif r.randf() < 0.06:
 				c = c.lightened(0.08)
 			elif r.randf() < 0.05:
 				c = c.darkened(0.1)
 			suelo.set_pixel(i, j, c)
-	if etapa == 0:
+	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:
 			_p(suelo, r.randi() % 32, 26 + r.randi() % 18, suelo_b.darkened(0.15))
@@ -963,6 +1022,40 @@ func recogible(tipo: String) -> ImageTexture:
 		_rombo(img, 6, 6, 4, 5.5, Color("#4ab0ff"))
 		_rombo(img, 6, 5, 2, 3, Color("#b8e8ff"))
 		_p(img, 5, 3, Color.WHITE)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+# ---------------------------------------------------------
+# Muñeco de práctica encantado (patio de la academia)
+# ---------------------------------------------------------
+func muneco(fase: int, golpeado: bool) -> ImageTexture:
+	var clave := "muneco|%d|%s" % [fase % 2, golpeado]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(22, 34)
+	var madera := Color("#a0703a")
+	var paja := Color("#e8c860")
+	if golpeado:
+		madera = madera.lightened(0.3)
+	var salto := fase % 2
+	# poste y base
+	_r(img, 9, 14 - salto, 4, 18, madera)
+	_r(img, 5, 30, 12, 3, madera.darkened(0.25))
+	# brazos (travesaño)
+	_r(img, 2, 16 - salto, 18, 3, madera.darkened(0.1))
+	_r(img, 1, 15 - salto, 3, 5, paja)
+	_r(img, 18, 15 - salto, 3, 5, paja)
+	# cuerpo de saco con diana
+	_r(img, 5, 18 - salto, 12, 10, Color("#d8c8a0"))
+	_elipse(img, 11, 23 - salto, 4, 4, Color("#c03030"))
+	_elipse(img, 11, 23 - salto, 2, 2, Color("#f0e8d8"))
+	# cabeza de paja con ojos brillantes (está encantado)
+	_elipse(img, 11, 8 - salto, 6, 6, paja)
+	_r(img, 5, 3 - salto, 12, 2, paja.darkened(0.15))
+	_r(img, 8, 7 - salto, 2, 2, Color("#60e0ff"))
+	_r(img, 13, 7 - salto, 2, 2, Color("#60e0ff"))
 	_contorno(img)
 	var t := _tex(img)
 	cache[clave] = t

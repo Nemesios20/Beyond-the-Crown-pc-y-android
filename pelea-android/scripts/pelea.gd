@@ -11,7 +11,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
-const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s"]
+const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s"]
 const NOMBRES_JEFE := {"golem": "Gólem de Musgo"}
 
 var etapa := 0
@@ -79,8 +79,10 @@ func _ready() -> void:
 	var titulo: String = NOMBRES_ETAPA[etapa]
 	if etapa == 2:
 		titulo = titulo % Juego.heroe["villano"]["reino"]
-	anunciar("ETAPA %d" % (etapa + 1), titulo, Color("#f4eedd"), 2.2)
-	Sonido.musica(["bosque", "torneo", "ruinas"][etapa])
+	elif etapa == 4:
+		titulo = titulo % Mundo.ESCUELAS[Juego.heroe["escuela"]]["corto"]
+	anunciar("CAPÍTULO %d" % Juego.capitulo_de(etapa), titulo, Color("#f4eedd"), 2.2)
+	Sonido.musica(Juego.MUSICA_ETAPA[etapa])
 	if Juego.partida.get("mejora_pendiente", false):
 		get_tree().create_timer(0.4 if not Juego.prueba else 0.01).timeout.connect(mostrar_mejoras)
 
@@ -89,6 +91,24 @@ func ancho_vista() -> float:
 
 func _olas(e: int) -> Array:
 	match e:
+		3:
+			# el pueblo: saqueadores y diablillos, y su capitán
+			return [
+				{"x": 100, "e": ["saqueador", "saqueador"]},
+				{"x": 380, "e": ["saqueador", "diablillo", "saqueador"]},
+				{"x": 680, "e": ["saqueador", "saqueador", "diablillo", "saqueador"]},
+				{"x": 980, "e": ["diablillo", "saqueador", "saqueador", "diablillo", "saqueador"]},
+				{"x": 1280, "e": ["capitan", "saqueador"], "jefe": "capitan"},
+			]
+		4:
+			# el patio: muñecos encantados, alumnos mayores y el prefecto
+			return [
+				{"x": 100, "e": ["muneco", "muneco", "muneco"]},
+				{"x": 380, "e": ["muneco", "alumno", "muneco"]},
+				{"x": 680, "e": ["alumno", "muneco", "alumno", "muneco"]},
+				{"x": 980, "e": ["muneco", "muneco", "alumno", "alumno", "muneco"]},
+				{"x": 1280, "e": ["prefecto", "muneco"], "jefe": "prefecto"},
+			]
 		0:
 			return [
 				{"x": 100, "e": ["gelatina", "gelatina", "gelatina"]},
@@ -257,7 +277,7 @@ func _oleadas(delta: float) -> void:
 			if not cola_spawn.is_empty() and t_spawn <= 0 and vivos.size() < 4:
 				t_spawn = 0.7
 				var t: String = cola_spawn.pop_front()
-				if t in ["golem", "rival", "villano"]:
+				if t in Actor.JEFES:
 					continue_jefe(t)
 				else:
 					var lado := 1 if randf() < 0.65 else -1
@@ -279,7 +299,7 @@ func _oleadas(delta: float) -> void:
 # ---------------------------------------------------------
 ## Qué objetos hay en cada etapa (tipo y lugar), repartidos por el camino
 func _poner_objetos() -> void:
-	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"]][etapa]
+	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"], ["barril", "farol"], ["caja", "barril"]][etapa]
 	var xs := []
 	for o in olas:
 		xs.append(o["x"] + 120)
@@ -448,7 +468,7 @@ func _revisar_jefes() -> void:
 	var esperados := 0
 	for o in olas:
 		for t in o["e"]:
-			if t in ["golem", "rival", "villano"]:
+			if t in Actor.JEFES:
 				esperados += 1
 	Juego.partida["jefes_revisados"] = Juego.partida.get("jefes_revisados", 0) + jefes_creados.size()
 	if jefes_creados.size() != esperados:
@@ -471,7 +491,14 @@ func _entrada_jefe(t: String) -> void:
 		nombre = Juego.heroe["rival"]["nombre"] + " · tu rival"
 	elif t == "villano":
 		nombre = Juego.heroe["villano"]["nombre"] + " de " + Juego.heroe["villano"]["reino"]
-	anunciar("¡JEFE!", nombre, Color("#ff6080"), 1.6)
+	var cartel := "¡JEFE!"
+	if t == "capitan":
+		cartel = "¡MINIJEFE!"
+		nombre = "El Capitán de los Saqueadores"
+	elif t == "prefecto":
+		cartel = "¡MINIJEFE!"
+		nombre = "El prefecto de último año"
+	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
 	Sonido.musica("jefe")
 	shake = 0.4
 
@@ -479,6 +506,8 @@ func _nombre_jefe(a) -> String:
 	match a.tipo:
 		"rival": return Juego.heroe["rival"]["nombre"]
 		"villano": return Juego.heroe["villano"]["nombre"]
+	if a.nombre != "":
+		return a.nombre
 	return NOMBRES_JEFE.get(a.tipo, "El jefe")
 
 func continue_jefe(t: String) -> void:
@@ -692,6 +721,11 @@ func golpe_escuela(h) -> void:
 	var e: String = Juego.heroe["escuela"]
 	Sonido.tocar("poder")
 	match e:
+		"":
+			anunciar("PUÑO DEL PUEBLO", "Todo lo que aprendiste en las calles, en un solo golpe.", Mundo.ESCUELAS[""]["claro"], 1.2)
+			for o in cerca(h, 70, 30):
+				o.recibir(h.dano * 1.6, sign(o.p.x - h.p.x), 140, true, h)
+				_chispa(Vector2(o.p.x, o.p.y - 20), Mundo.ESCUELAS[""]["claro"])
 		"E":
 			anunciar("ALA DE EASTON", "Te curas y empujas a todos con una ráfaga de plumas.", Mundo.ESCUELAS["E"]["claro"], 1.2)
 			h.vida = min(h.vida_max, h.vida + 25)
@@ -779,11 +813,12 @@ func destello(a, color: Color) -> void:
 	for k in 5:
 		_chispa(a.p + Vector2(randf_range(-10, 10), randf_range(-30, 0)), color)
 
-func invocar_secuaces(v) -> void:
-	anunciar("", "¡%s llama a sus secuaces!" % v.nombre, Color("#ff6080"), 1.2)
+func invocar_secuaces(v, tipo_secuaz: String = "maton") -> void:
+	var quien: String = v.nombre if v.nombre != "" else "El jefe"
+	anunciar("", "¡%s llama a sus secuaces!" % quien, Color("#ff6080"), 1.2)
 	for k in 2:
 		var x := cam + ancho_vista() + 20 if k == 0 else cam - 20
-		_crear("maton", 1, Vector2(x, randf_range(120, 166)))
+		_crear(tipo_secuaz, 1, Vector2(x, randf_range(120, 166)))
 
 ## Remate cinematográfico: detiene la pelea, muestra la escena y al
 ## terminar (o al saltarla) ejecuta "despues".
@@ -863,11 +898,17 @@ func enemigo_vencido(a) -> void:
 	if not a.jefe and randf() < 0.12:
 		soltar("comida" if randf() < 0.5 else "cristal", a.p)
 	Juego.registrar_ko()
+	if a.tipo == "muneco":
+		Juego.datos["munecos"] = Juego.datos.get("munecos", 0) + 1
+		if Juego.datos["munecos"] >= 10:
+			Juego.logro("muneco10")
 	if a.jefe:
 		match a.tipo:
 			"golem": Juego.logro("golem")
 			"rival": Juego.logro("rival")
 			"villano": Juego.logro("villano")
+			"capitan": Juego.logro("capitan")
+			"prefecto": Juego.logro("prefecto")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:
@@ -1027,7 +1068,7 @@ func mostrar_pausa() -> void:
 			Juego.datos["musica"] = not Juego.datos.get("musica", true)
 			Juego.guardar()
 			if Juego.datos["musica"]:
-				Sonido.musica(["bosque", "torneo", "ruinas"][etapa] if jefe_activo == null else "jefe")
+				Sonido.musica(Juego.MUSICA_ETAPA[etapa] if jefe_activo == null else "jefe")
 			else:
 				Sonido.parar_musica()
 			mostrar_pausa()],

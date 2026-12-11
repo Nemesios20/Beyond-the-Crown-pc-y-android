@@ -67,6 +67,20 @@ func _captura(que: String) -> void:
 			dialogo(l.slice(l.size() - 6), 1, titulo)
 		"selector":
 			selector_prueba()
+		"pueblo", "patio":
+			pelear(3 if que == "pueblo" else 4)
+			await get_tree().create_timer(2.5).timeout
+			var hp = pantalla.heroe
+			var tipos_cap := ["saqueador", "capitan", "saqueador"] if que == "pueblo" else ["muneco", "prefecto", "muneco"]
+			for k in 3:
+				var en = pantalla._crear(tipos_cap[k], 1, hp.p + Vector2(70 + k * 40, (k - 1) * 18))
+				en.dir = -1
+		"capitulo":
+			capitulo(2, titulo)
+		"infancia":
+			Juego.heroe["maldicion"] = "Maldición del Eco"
+			Juego.heroe["marcas"] = 2
+			dialogo(Historia.infancia(), 3, titulo)
 		"escena3":
 			# la escena animada avanza sola para poder grabarla
 			dialogo(Historia.escena3(), 1, titulo)
@@ -244,7 +258,7 @@ func selector_prueba() -> void:
 	_label(col, "Elige la etapa y tu personaje de prueba. Al terminar vuelves aquí.", 12, Color("#d8cfee"))
 	var escuelas := ["E", "W", "S"]
 	var filas := [
-		["Etapa", "etapa", ["1 · Bosque", "2 · Torneo", "3 · Ruinas"]],
+		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Torneo", "5 · Ruinas"]],
 		["Escuela", "escuela", escuelas.map(func(e): return Mundo.ESCUELAS[e]["corto"])],
 		["Líneas", "lineas", ["1 línea", "2 líneas", "3 líneas"]],
 		["Magia", "magia", Mundo.MAGIAS.map(func(m): return m[0])],
@@ -322,7 +336,7 @@ func _empezar_prueba() -> void:
 	Juego.crear_personajes()
 	modo_prueba = true
 	reintentos = 0
-	pelear(sel["etapa"])
+	pelear(Juego.CAPITULOS[sel["etapa"]][0])
 
 func titulo() -> void:
 	Sonido.musica("titulo")
@@ -516,6 +530,14 @@ func destino() -> void:
 		datos.append(["Magic Cane", "%s (%s)" % [v[0], v[1]], Color(v[6])])
 		datos.append(["Coronación", "%s: %s" % [v[3], v[4]], Color(v[6])])
 		Juego.logro("vara")
+	# lo que venía en el juego de texto: giro de prestigio, marcas y maldición
+	datos.append(["Prestigio", h.get("prestigio", ""), Color("#d8cfee")])
+	var marcas: int = h.get("marcas", 0)
+	datos.append(["Marcas", "Ninguna" if marcas == 0 else "%d en la piel" % marcas, Color("#9ad8ff")])
+	if h.get("maldicion", "") != "":
+		datos.append(["Maldición", h["maldicion"], Color("#ff7080")])
+	if marcas == 3:
+		Juego.logro("marcas")
 	if m[2] == 3:
 		Juego.logro("mitica")
 	if h["clase"] == "Noble":
@@ -542,8 +564,56 @@ func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
 		pantalla = null
 		siguiente.call())
 
+## Pantalla de título de cada capítulo (se toca para seguir)
+func capitulo(n: int, siguiente: Callable) -> void:
+	if Juego.prueba:
+		siguiente.call()
+		return
+	var cap: Array = Juego.CAPITULOS[n - 1]
+	var c := _pantalla_base(cap[0], 0.75)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	c.add_child(vb)
+	_label(vb, "CAPÍTULO %d" % n, 18, Color("#b8acd8"), true)
+	_label(vb, Historia.f(cap[1]), 32, Color("#ffe38a"), true)
+	_label(vb, cap[2], 15, Color("#f4eedd"), true)
+	var aviso := _label(vb, "Toca para seguir", 12, Color(1, 1, 1, 0.5), true)
+	aviso.modulate.a = 0
+	create_tween().tween_property(aviso, "modulate:a", 1.0, 0.8).set_delay(1.0)
+	Sonido.tocar("logro", 0.7)
+	var hecho := [false]
+	var seguir := func():
+		if hecho[0] or pantalla != c:
+			return
+		hecho[0] = true
+		siguiente.call()
+	var boton := Button.new()
+	boton.flat = true
+	boton.set_anchors_preset(Control.PRESET_FULL_RECT)
+	boton.pressed.connect(seguir)
+	c.add_child(boton)
+	get_tree().create_timer(4.0).timeout.connect(seguir)
+
+## Capítulo 1: la infancia
 func _prologo() -> void:
-	dialogo(Historia.prologo(), 0, func():
+	capitulo(1, func(): dialogo(Historia.infancia(), 3, _tras_infancia))
+
+func _tras_infancia() -> void:
+	if Juego.partida.get("reiniciar", false):
+		# el jugador eligió empezar otra vida: el destino vuelve a tirar
+		Juego.nuevo_heroe(aspecto)
+		if Juego.prueba:
+			_prologo()
+		else:
+			destino()
+		return
+	pelear(3)
+
+## Capítulo 2: el examen y la academia
+func _capitulo_academia() -> void:
+	capitulo(2, func():
 		if Juego.heroe["clase"] == "Noble":
 			dialogo(Historia.examen_noble(), 1, _tras_examen)
 		else:
@@ -615,7 +685,7 @@ func _tras_examen() -> void:
 	var e: String = Juego.heroe["escuela"]
 	if Juego.heroe["villano"].get("previo", false):
 		Juego.logro("conocido")
-	dialogo(Historia.escena1(), 1 if e != "" else 0, func(): pelear(0))
+	dialogo(Historia.academia(), 4, func(): pelear(4))
 
 func pelear(etapa: int) -> void:
 	Juego.etapa = etapa
@@ -641,8 +711,14 @@ func _fin_pelea(etapa: int, r: String) -> void:
 		"ganada":
 			reintentos = 0
 			match etapa:
-				0: dialogo(Historia.escena2(), 0, func(): pelear(1))
-				1: dialogo(Historia.escena3(), 1, func(): pelear(2))
+				3:
+					Juego.logro("capitulo1")
+					if Juego.partida.get("hogar_total", 0) >= 2 and Juego.partida.get("hogar_bien", 0) == Juego.partida.get("hogar_total", 0):
+						Juego.logro("hogar")
+					dialogo(Historia.tras_pueblo(), 3, _capitulo_academia)
+				4: dialogo(Historia.tras_patio(), 4, func(): capitulo(3, func(): pelear(0)))
+				0: dialogo(Historia.escena2(), 0, func(): capitulo(4, func(): pelear(1)))
+				1: dialogo(Historia.escena3(), 1, func(): capitulo(5, func(): pelear(2)))
 				_: dialogo(Historia.escena_final(), 2, final)
 
 func final() -> void:
@@ -740,7 +816,7 @@ func _toast(id: String) -> void:
 	pc.reset_size()
 	var orden := capa_toast.get_child_count() - 1
 	var tw := pc.create_tween()
-	tw.tween_property(pc, "position:y", 10.0 + orden * 6, 0.3)
+	tw.tween_property(pc, "position:y", 10.0 + orden * 50, 0.3)
 	tw.tween_interval(2.4)
 	tw.tween_property(pc, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(pc.queue_free)

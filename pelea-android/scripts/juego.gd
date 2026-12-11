@@ -54,6 +54,15 @@ const LOGROS := [
 	["mitica", "Magia de leyenda", "Nace con una magia mítica.", false],
 	["promesa", "Palabra de amigo", "Cumple la promesa que le hiciste a tu amigo.", false],
 	["sin_caer", "De pie hasta el final", "Termina una historia sin caer ni una vez.", false],
+	["capitulo1", "Hijo del pueblo", "Termina el capítulo de la infancia.", false],
+	["capitan", "Fuera de mi pueblo", "Derrota al Capitán de los Saqueadores.", false],
+	["prefecto", "Novato con dientes", "Derrota al prefecto de último año en el patio.", false],
+	["muneco10", "Astillas", "Rompe 10 muñecos de práctica.", false],
+	["hogar", "Infancia feliz", "Haz que todas tus escenas de infancia salgan bien.", false],
+	["desconocido", "Rumbo a lo desconocido", "Vete con el viajero encapuchado.", false],
+	["familia", "Mi lugar está aquí", "Quédate con tu familia a los 12 años.", false],
+	["marcas", "Piel de leyenda", "Nace con 3 marcas en la piel.", false],
+	["maldito", "Contra todo", "Nace con una maldición y sigue adelante.", true],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],
@@ -62,7 +71,26 @@ const LOGROS := [
 
 var datos := {"logros": {}, "kos": 0, "historias": 0, "ultimo": {}}
 var heroe := {}
-var etapa := 0          # 0 bosque, 1 torneo, 2 ruinas
+var etapa := 0          # 0 bosque, 1 torneo, 2 ruinas, 3 pueblo, 4 patio
+
+## Orden de la historia: cada capítulo termina con una etapa de pelea
+## [etapa, título del capítulo, edad]
+const CAPITULOS := [
+	[3, "La infancia", "De los 5 a los 12 años"],
+	[4, "La academia", "13 años"],
+	[0, "El Bosque de las Linternas", "14 años"],
+	[1, "El Torneo de las Tres Escuelas", "15 años"],
+	[2, "Las Ruinas de {REINO}", "El final"],
+]
+## Música de cada etapa (nombre del archivo en la carpeta musica/)
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio"]
+
+## Número de capítulo (1, 2...) de una etapa
+func capitulo_de(e: int) -> int:
+	for k in CAPITULOS.size():
+		if CAPITULOS[k][0] == e:
+			return k + 1
+	return 0
 var partida := {}       # contadores de esta historia
 var prueba := false     # modo de prueba automática (sin pantalla)
 var rng := RandomNumberGenerator.new()
@@ -196,6 +224,11 @@ func nuevo_heroe(apariencia: Dictionary) -> void:
 	h["destino3"] = h["lineas"] == 2 and rng.randf() < 0.35
 	h["vara"] = rng.randi() % Mundo.VARAS.size() if h["lineas"] == 3 else -1
 	h["escuela"] = "S" if h["clase"] == "Noble" else ""
+	# lo mismo que en el juego de texto: giro de prestigio, marcas y maldición
+	h["prestigio"] = elegir_peso(Mundo.PRESTIGIO, 1)[0]
+	var rm := rng.randf()
+	h["marcas"] = 0 if rm < 0.40 else (1 if rm < 0.75 else (2 if rm < 0.95 else 3))
+	h["maldicion"] = Mundo.MALDICIONES[rng.randi() % Mundo.MALDICIONES.size()] if rng.randf() < 0.15 else ""
 	heroe = h
 	partida = {"caidas": 0, "kos": 0, "promesa": false, "reto": false, "ayudo": false, "inicio": Time.get_ticks_msec()}
 	etapa = 0

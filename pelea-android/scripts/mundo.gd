@@ -12,6 +12,9 @@ const ESCUELAS := {
 	"S": {"n": "Saint Ars School", "corto": "Saint Ars", "color": Color("#e8b000"), "claro": Color("#ffe38a"), "animal": "orca",
 		"d": "Nobles estrategas. Entran sin examen.",
 		"bono": "Tu medidor de línea se llena más rápido."},
+	# antes del examen todavía no tienes escuela: ropa de pueblo
+	"": {"n": "Sin escuela", "corto": "Pueblo", "color": Color("#8a6a48"), "claro": Color("#e0c890"), "animal": "",
+		"d": "Todavía no tienes escuela.", "bono": ""},
 }
 
 const CLASES := [["Pueblerino", 40], ["Clase normal", 45], ["Noble", 15]]
@@ -138,3 +141,104 @@ func magia(nombre: String) -> Array:
 		if m[0] == nombre:
 			return m
 	return MAGIAS[0]
+
+# =========================================================
+# Escenas del juego de texto original (Beyond the Crown)
+# Cada escena: [título, texto, [[opción, tipo, si sale bien, si sale mal], ...]]
+# tipo: m magia, r relaciones, e esfuerzo, s estatus
+# {MM} = "tu magia de ...", {F} amigo, {F2} amigo de otra escuela, {R} rival
+# =========================================================
+const HOGAR := [
+	["El perro del vecino", "El perro más grande del pueblo te gruñe cada vez que pasas por su casa.", [
+			["Acercarte despacio con la mano abierta", "r", "El perro se calma y desde hoy te sigue a todas partes.", "El perro ladra y sales corriendo."],
+			["Mirarlo fijo sin moverte", "e", "El perro entiende que no le temes y se aparta.", "El perro te ladra más fuerte y te asustas."],
+			["Asustarlo con un destello de {MM}", "m", "El perro huye y tu familia se sorprende de tu poder.", "{MM} se descontrola y el perro te persigue."]]],
+	["La feria del pueblo", "Llegan los feriantes con juegos de fuerza, ingenio y labia.", [
+			["Probar el juego de fuerza", "e", "Ganas un premio y todos te aplauden.", "Pierdes frente a un chico mayor."],
+			["Resolver el concurso de acertijos", "e", "Resuelves el último acertijo y te ganas un libro raro.", "Te equivocas en el último y te ríes de ti."],
+			["Convencer al feriante de darte una ronda gratis", "r", "El feriante se ríe y te da dos rondas más.", "El feriante te echa del puesto."]]],
+	["La tormenta de nieve", "Una nevada enorme deja al pueblo aislado por tres días.", [
+			["Ayudar a repartir leña", "r", "Los vecinos te lo agradecen y te regalan una bufanda.", "Te cansas pronto y tienes que volver."],
+			["Construir un refugio en el patio", "e", "Tu refugio resiste y se llena de niños.", "El refugio se derrumba, pero aprendes cómo hacerlo mejor."],
+			["Calentar a todos con {MM}", "m", "{MM} convierte el salón en un lugar cálido.", "{MM} se descontrola y deja todo helado."]]],
+	["El mapa del abuelo", "En un baúl encuentras un mapa dibujado a mano con una cruz roja.", [
+			["Seguir el mapa hasta el final", "e", "Encuentras un cofre con monedas viejas y una nota para ti.", "El mapa te lleva a un charco y vuelves empapado de barro."],
+			["Pedirle al abuelo que te cuente su historia", "r", "El abuelo te cuenta una aventura y te regala el mapa.", "El abuelo está cansado y te pide volver mañana."],
+			["Llevarlo al maestro del pueblo", "s", "El maestro lo guarda y habla bien de ti.", "El maestro dice que es un simple dibujo."]]],
+	["El campanario", "Los niños del pueblo retan a quien se atreva a subir al campanario.", [
+			["Subir hasta la campana", "e", "Tocas la campana y todos te vitorean.", "Te mareas a medio camino y bajas."],
+			["Subir usando tu magia", "m", "Con {MM} subes sin esfuerzo y nadie lo olvidará.", "{MM} falla y te caes sobre el heno."],
+			["Convencer a los demás de que es peligroso", "r", "Todos te hacen caso y el reto se olvida.", "Nadie te escucha y se burlan de ti."]]],
+	["El jardín prohibido", "Detrás del muro de una casa vieja hay un jardín que nadie visita.", [
+			["Saltar el muro", "e", "Encuentras flores raras y una fuente escondida.", "Te raspas las manos y te regañan."],
+			["Tocar la puerta", "r", "Una anciana te abre y te invita a tomar té.", "Nadie contesta y te vas."],
+			["Hacer crecer las plantas con {MM}", "m", "El jardín florece y la anciana te sonríe desde la ventana.", "Las plantas se secan por tu descontrol."]]],
+	["Una pelea entre amigos", "Dos de tus amigos del pueblo se pelean y te piden que elijas un bando.", [
+			["Poner a los dos de acuerdo", "r", "Les haces ver lo tonto del asunto y se abrazan.", "Terminan peleándose contigo también."],
+			["Elegir a quien tiene la razón", "s", "Tu juicio se respeta en el barrio.", "El otro amigo se molesta contigo."],
+			["Distraerlos con un truco de {MM}", "m", "Un destello los hace reír y todo se olvida.", "El truco los asusta todavía más."]]],
+	["El mercado de noche", "Una vez al año el pueblo se llena de puestos con luces y objetos extraños.", [
+			["Comprar un objeto raro", "s", "Tu objeto raro resulta valioso y todos lo quieren ver.", "Era solo una piedra pintada."],
+			["Escuchar historias de los viajeros", "e", "Un viajero te cuenta algo que no olvidarás.", "Las historias eran inventos, pero te diviertes."],
+			["Hacer un truco de {MM} para los niños", "m", "Los niños te rodean y piden otro.", "{MM} falla y casi quemas un puesto."]]],
+	["El maestro del pueblo", "El maestro del pueblo ofrece lecciones extra a un solo alumno.", [
+			["Pedirle que te elija", "e", "Te elige por tu insistencia y aprendes cosas valiosas.", "Elige a otro alumno, pero te da un consejo."],
+			["Impresionarlo con tu magia", "m", "{MM} lo deja sin palabras y te acepta.", "{MM} se descontrola y sale mal."],
+			["Ayudarlo con sus tareas del día", "r", "Su gratitud te abre la puerta de su biblioteca.", "Se confunde y te agradece sin darte nada."]]],
+	["La carrera del río", "Los chicos del pueblo organizan una carrera junto al río.", [
+			["Correr con todas tus fuerzas", "e", "Llegas primero y te sientes invencible.", "Tropiezas y quedas último."],
+			["Tomar un atajo", "e", "El atajo funciona y todos lo comentan.", "El atajo termina en un barranco."],
+			["Animar a los demás", "r", "Tu entusiasmo contagia a todos y la carrera se vuelve fiesta.", "Nadie te escucha entre los gritos."]]],
+]
+
+const PRIMER_ANO := [
+	["Primer día en {ESC}", "Cruzas las puertas. Un estudiante se sienta a tu lado.", [
+			["Presentarte con calma", "r", "{F} sonríe: desde hoy son amigos.", "Dices algo torpe y {F} se aleja, aunque quizá aún haya tiempo."],
+			["Observar en silencio", "e", "Notas detalles que otros no ven y un maestro te menciona.", "Pasas desapercibido."],
+			["Presumir tu poder", "m", "Todos hablan de ti, y {F} no deja de mirarte con asombro.", "Tu poder se te escapa y haces el ridículo."]]],
+	["Un amigo de otra escuela", "En el mercado conoces a alguien de otra academia, con otros colores y otras reglas.", [
+			["Invitarle algo de comer", "r", "{F2} acepta y quedan en verse otra vez. Tienes un amigo de otra escuela.", "{F2} tiene prisa y se va."],
+			["Retarle a un juego", "m", "{F2} se ríe y te acepta como amigo tras perder contra ti.", "{F2} gana y se burla, aunque con cariño."],
+			["Preguntarle por su escuela", "e", "Aprendes cosas que no salen en los libros y {F2} te acepta.", "{F2} desconfía de tus preguntas."]]],
+	["El rival", "{R} te bloquea el pasillo y te mide de arriba a abajo.", [
+			["Retarle a un duelo amistoso", "m", "Ganas el duelo y {R} te respeta a la fuerza.", "{R} gana y todos lo ven."],
+			["Ignorarle con elegancia", "s", "Tu calma deja a {R} sin palabras.", "{R} te empuja y no sabes qué hacer."],
+			["Buscar su punto débil", "e", "Descubres algo de {R} que podrás usar después.", "No encuentras nada, solo pierdes tiempo."]]],
+]
+
+const PRIMER_ANO_EXTRA := [
+	["Clase de combate", "El maestro te pone a practicar contra un compañero que no conoces.", [
+			["Atacar con todo", "m", "Ganas con un golpe limpio y el maestro asiente.", "Te pasas de fuerza y pierdes el control."],
+			["Defender y esperar", "e", "Cansas a tu rival y ganas por paciencia.", "Te quedas sin energía antes de tiempo."],
+			["Hablarle mientras peleas", "r", "Se vuelven amigos aunque pierdas.", "No logras desconcentrarlo."]]],
+	["Examen sorpresa", "Un maestro anuncia una prueba de teoría mágica sin avisar.", [
+			["Responder con lo que sabes", "e", "Aciertas casi todo y destacas.", "Dejas varias en blanco."],
+			["Copiar de un compañero", "r", "Nadie se da cuenta y ganas un aliado.", "El maestro te descubre."],
+			["Usar tu magia para ordenar tus ideas", "m", "{MM} te ayuda a recordar todo.", "{MM} se descontrola y dañas el pupitre."]]],
+	["Fiesta de bienvenida", "Las tres escuelas se reúnen en una fiesta en la plaza, con música, comida y miradas curiosas.", [
+			["Bailar con todos", "r", "Haces amigos de todos los colores.", "Pisas a todo el mundo y se ríen de ti."],
+			["Hablar con los nobles", "s", "Un noble te promete una recomendación.", "Te miran con desprecio."],
+			["Retar a alguien a un duelo de bromas", "m", "Tu magia hace reír a toda la plaza.", "Tu broma sale mal y alguien se ofende."]]],
+]
+
+## Historias que cuenta el mentor (Visionario) sobre su pasado
+const HISTORIAS_MENTOR := ["Fui un pueblerino sin apellido y me burlaron durante años, hasta que un derrumbe me obligó a proteger una aldea entera.", "Perdí a mi equipo en una misión por confiar demasiado. Por eso hoy vigilo cada detalle.", "Era el peor alumno de mi generación. Entrené el doble que todos y aun así tardé diez años en ser reconocido.", "Nací noble y lo tuve todo, hasta que descubrí que un apellido no vale nada frente a un monstruo.", "Fui un rebelde expulsado de tres escuelas, hasta que un Visionario me dio una segunda oportunidad.", "Mi poder despertó tarde, cuando ya nadie creía en mí."]
+
+## Giro de prestigio al nacer: [texto, peso]
+const PRESTIGIO := [["Tu apellido tuvo un pasado glorioso, pero ya nadie lo recuerda", 20], ["El pueblo cree que estás destinado a algo grande", 20], ["Un pariente lejano esconde un secreto de linaje", 12], ["Creciste con mucho menos que los demás", 18], ["Un benefactor misterioso pagó tu educación", 18], ["Nada especial: una infancia tranquila", 12]]
+
+const MALDICIONES := ["Maldición del Eco", "Maldición de la Sombra Pesada", "Maldición del Nombre Perdido", "Maldición del Hambre"]
+
+## Lo que dicen algunos padres a un hijo con maldición
+const PALABRAS_DURAS := ["Nos arruinaste la vida.", "Ojalá fueras como los otros niños.", "No me mires así, me das miedo."]
+
+## Frases sueltas de cada personaje
+const FRASES := {"amigo": ["Oye, juntos nos va a ir mejor.", "No te preocupes, yo te cubro.", "Creo que vamos a hacer cosas grandes.", "Siempre me haces reír, aunque no lo notes."], "amigo2": ["En mi escuela hacemos las cosas distinto, ya verás.", "Me da igual el color de tu uniforme, mientras seas buena gente.", "Cuando quieras, nos vemos en el mercado."], "rival": ["No pienso perder contra ti.", "Mírame bien: algún día seré mejor que tú.", "Qué casualidad, siempre estás en mi camino."], "mentor": ["Todo poder tiene un precio.", "Escucha más de lo que hablas.", "Un Visionario no nace, se hace."], "villano": ["Este mundo se pudre desde su base.", "No me estorbes y no saldrás herido.", "Yo también fui como tú alguna vez."]}
+
+## Devuelve una tabla de escenas por su nombre
+func tabla(nombre: String) -> Array:
+	match nombre:
+		"HOGAR": return HOGAR
+		"PRIMER_ANO": return PRIMER_ANO
+		"PRIMER_ANO_EXTRA": return PRIMER_ANO_EXTRA
+	return []

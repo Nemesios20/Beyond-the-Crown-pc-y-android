@@ -7,12 +7,19 @@ const Y_MIN := 112.0
 const Y_MAX := 172.0
 const ESCALA := 1.5
 
+## Los jefes y minijefes (tienen barra de vida y escena de remate)
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto"]
+
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
 	"diablillo": {"vida": 22, "vel": 55, "dano": 6, "alcance": 12, "cd": 1.1},
 	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
 	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
 	"golem": {"vida": 300, "vel": 22, "dano": 18, "alcance": 26, "cd": 2.0},
+	"saqueador": {"vida": 34, "vel": 44, "dano": 8, "alcance": 15, "cd": 1.3},
+	"capitan": {"vida": 210, "vel": 34, "dano": 14, "alcance": 20, "cd": 1.5},
+	"muneco": {"vida": 26, "vel": 30, "dano": 6, "alcance": 14, "cd": 1.6},
+	"prefecto": {"vida": 230, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.0},
 	"rival": {"vida": 240, "vel": 52, "dano": 12, "alcance": 16, "cd": 0.9},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
@@ -103,7 +110,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 	alcance = d["alcance"]
 	cd_max = d["cd"]
 	cd = randf_range(0.6, 1.4) * cd_max
-	jefe = t in ["golem", "rival", "villano"]
+	jefe = t in JEFES
 	sombra = Sprite2D.new()
 	sombra.texture = Arte.sombra()
 	add_child(sombra)
@@ -144,6 +151,23 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ropa = Color("#2a2030")
 			adorno = Color("#c02848")
 			extra = {"capa": Color("#4a1030")}
+		"saqueador", "capitan":
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#6a4a30") if t == "saqueador" else Color("#7a2a22")
+			adorno = Color("#c0a060") if t == "saqueador" else Color("#e0b040")
+			extra = {"capucha": Color("#4a3020")} if t == "saqueador" else {"capa": Color("#3a1a14"), "enfadado": true}
+			if t == "capitan":
+				nombre = "Capitán de los Saqueadores"
+		"prefecto":
+			ap = Juego.apariencia_al_azar()
+			var otras_p := ["E", "W", "S"].filter(func(x): return x != Juego.heroe["escuela"])
+			var ep: String = otras_p[randi() % otras_p.size()]
+			ropa = Mundo.ESCUELAS[ep]["color"].darkened(0.2)
+			adorno = Mundo.ESCUELAS[ep]["claro"]
+			extra = {"capa": Color("#2a2040"), "varita": adorno, "enfadado": true}
+			nombre = "%s · Prefecto de %s" % [Juego.nombre_al_azar(ap["genero"]), Mundo.ESCUELAS[ep]["corto"]]
+		"muneco":
+			ropa = Color("#a0703a")
 		"maton":
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#3a3040")
@@ -557,9 +581,13 @@ func _ia(delta: float) -> void:
 	if jefe and t_habilidad <= 0:
 		t_habilidad = randf_range(4.0, 7.0)
 		match tipo:
-			"golem":
+			"golem", "capitan":
 				_estado("carga")
 				return
+			"prefecto":
+				if abs(dy) < 14:
+					_estado("magia")
+					return
 			"rival":
 				if abs(dy) < 14:
 					_estado("magia")
@@ -576,8 +604,11 @@ func _ia(delta: float) -> void:
 	if tipo == "villano" and invoco < 2 and vida < vida_max * (0.6 if invoco == 0 else 0.3):
 		invoco += 1
 		pelea.invocar_secuaces(self)
+	if tipo in ["capitan", "prefecto"] and invoco < 1 and vida < vida_max * 0.5:
+		invoco += 1
+		pelea.invocar_secuaces(self, "saqueador" if tipo == "capitan" else "muneco")
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
+	if tipo in ["alumno", "rival", "prefecto"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -613,7 +644,7 @@ func _seguir_heroe(delta: float) -> void:
 	if abs(ex) > 6 or abs(ey) > 4:
 		if estado != "camina":
 			_estado("camina")
-		var v := vel * (1.9 if lejos else 1.35)
+		var v := vel * ((2.8 if abs(ex) > 85 else 1.9) if lejos else 1.35)
 		p.x += clamp(ex / 10.0, -1, 1) * v * delta
 		p.y += clamp(ey / 6.0, -1, 1) * v * 0.6 * delta
 		dir = 1 if ex > 0 else -1
@@ -764,6 +795,8 @@ func _textura() -> Texture2D:
 			return Arte.gelatina(ropa, fase if estado != "dolor" else 2)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
+		"muneco":
+			return Arte.muneco(int(anim_t * 4), estado in ["dolor", "volando", "caido"])
 		"golem":
 			var pose := "quieto"
 			if estado == "carga":

@@ -31,8 +31,14 @@ static func f(t: String) -> String:
 	rep["{O}"] = "o" if h.get("genero", "M") == "M" else "a"
 	rep["{OF}"] = "o" if h.get("amigo", {}).get("genero", "M") == "M" else "a"
 	rep["{OV}"] = "o" if h.get("villano", {}).get("genero", "M") == "M" else "a"
+	rep["{MM}"] = "tu magia de " + str(h.get("magia", ""))
 	for k in rep:
 		t = t.replace(k, str(rep[k]))
+	# "tu magia de..." al empezar una frase va con mayúscula
+	for sep in [". ", "! ", "? ", "\n"]:
+		t = t.replace(sep + "tu magia", sep + "Tu magia")
+	if t.begins_with("tu magia"):
+		t = "T" + t.substr(1)
 	return t
 
 static func L(q: String, t: String, op: Array = []) -> Dictionary:
@@ -68,6 +74,110 @@ static func prologo() -> Array:
 	if h["lineas"] == 3:
 		r.append(L("narrador", "A los 10 años, una vara te eligió en sueños: la {VARA}, de {DEIDAD}. {PODERVARA}"))
 	r.append(L("narrador", "Ahora tienes 13 años. Hoy es el examen que decidirá tu escuela."))
+	return r
+
+# =========================================================
+# CAPÍTULO 1: LA INFANCIA (de los 5 a los 12 años)
+# Con el prólogo, el nacimiento y escenas del juego de texto original.
+# =========================================================
+const PROLOGO_ORIGINAL := [
+	"Dicen que, al principio, el dios de este mundo repartió su poder entre los humanos en forma de líneas. Nadie sabe por qué eligió a quienes eligió, ni por qué dejó a tantos con una sola.",
+	"Hoy, tres academias forman a los que quieren más: una azul, una roja y una amarilla. Ocho Visionarios Divinos sostienen el reino, aunque se murmura que no todos los puestos están ocupados y que no todos los Visionarios son lo que parecen.",
+	"Quince varas esperan a quien las merezca. Y hay otras, más oscuras, de las que nadie habla en voz alta.",
+]
+
+## Una escena con opciones del juego de texto: título y texto, y luego eliges
+static func escena_texto(tabla: String, i: int) -> Array:
+	var e: Array = Mundo.tabla(tabla)[i]
+	var ops: Array = []
+	for j in e[2].size():
+		ops.append([e[2][j][0], "esc|%s|%d|%d" % [tabla, i, j]])
+	return [L("narrador", "— %s —\n%s" % [e[0], e[1]]), L("heroe", "(¿Qué haces?)", ops)]
+
+static func infancia() -> Array:
+	var h: Dictionary = Juego.heroe
+	var r := []
+	for t in PROLOGO_ORIGINAL:
+		r.append(L("narrador", t))
+	r.append(L("narrador", Mundo.LINEAS_TEXTO))
+	var m: Array = Mundo.magia(h["magia"])
+	if h["clase"] == "Noble":
+		r.append(L("narrador", "Naciste como {H} {AP}, de la familia noble {AP}: %s." % h["noble"][1]))
+		if h["heredada"]:
+			r.append(L("narrador", "Heredaste la magia de tu familia: {MAG}."))
+		else:
+			r.append(L("narrador", "Tu familia esperaba otra magia, pero naciste con {MAG}, una magia %s." % Mundo.RANGOS[m[2]]))
+	else:
+		var origen := "en una casa humilde del pueblo" if h["clase"] == "Pueblerino" else "en una familia normal"
+		r.append(L("narrador", "Naciste como {H} {AP}, %s. Tu magia es {MAG}, una magia %s." % [origen, Mundo.RANGOS[m[2]]]))
+	r.append(L("narrador", h.get("prestigio", "Nada especial: una infancia tranquila") + "."))
+	match int(h["lineas"]):
+		1: r.append(L("narrador", "Naciste con 1 línea, como la mayoría. Pero el destino todavía no está escrito del todo."))
+		2: r.append(L("narrador", "Naciste con 2 líneas. Algo raro: un poder mayor te eligió. Algún día podrás alcanzar tu Segunda Piel."))
+		3: r.append(L("narrador", "Naciste con 3 líneas. El dios de este mundo te eligió a ti. Tu Segunda Piel y tu Coronación te esperan."))
+	var marcas: int = h.get("marcas", 0)
+	if marcas > 0:
+		r.append(L("narrador", "Tienes %s en la piel. Nadie sabe qué significa%s, pero brilla%s cuando usas tu magia." % ["una marca" if marcas == 1 else "%d marcas" % marcas, "" if marcas == 1 else "n", "" if marcas == 1 else "n"]))
+	# la maldición y la decisión de quedarte (como en el juego de texto)
+	if h.get("maldicion", "") != "":
+		r.append(L("narrador", "Pero naciste con la %s. Una sombra que nadie elige." % h["maldicion"]))
+		r.append(L("narrador", "A los 7 años, una noche, escuchas a tus padres a través de la pared: \"%s\"" % Mundo.PALABRAS_DURAS[randi() % Mundo.PALABRAS_DURAS.size()]))
+		r.append(L("heroe", "(¿Qué haces?)", [["Quedarte y seguir adelante.", "quedarse"], ["Empezar otra vida (nueva historia).", "reiniciar"]]))
+	# dos escenas de la infancia, al azar
+	var orden := range(Mundo.HOGAR.size())
+	orden.shuffle()
+	r.append(L("narrador", "Tienes %d años." % (6 + randi() % 2)))
+	r.append_array(escena_texto("HOGAR", orden[0]))
+	r.append(L("narrador", "Tienes 9 años."))
+	r.append_array(escena_texto("HOGAR", orden[1]))
+	if h["lineas"] == 3:
+		r.append(L("narrador", "A los 10 años, una vara te eligió en sueños: la {VARA}, de {DEIDAD}. {PODERVARA}"))
+	# el momento decisivo de los 12 años
+	r.append(L("narrador", "— Un desconocido a medianoche —\nA los 12 años, un viajero encapuchado llama a tu puerta. Dice que tu poder merece algo mejor que este pueblo y te ofrece llevarte consigo. Tus padres duermen."))
+	r.append(L("heroe", "(¿Qué haces?)", [["Irte con el desconocido.", "km_str"], ["Quedarte con tu familia.", "km_fam"]]))
+	r.append(L("narrador", "Esa misma noche, las campanas del pueblo suenan sin parar. Antorchas. Gritos. Unos saqueadores bajan por el camino del bosque."))
+	r.append(L("heroe", "No voy a dejar que toquen mi pueblo."))
+	return r
+
+static func tras_pueblo() -> Array:
+	var r := [L("narrador", "El capitán de los saqueadores huye cojeando hacia el bosque. Los vecinos salen de sus casas y te miran como nunca antes."),
+		L("narrador", "Esa noche, en el pueblo, todos hablan de {H}.")]
+	if Juego.partida.get("desconocido", false):
+		r.append(L("narrador", "Al amanecer, el viajero encapuchado te espera en el cruce del camino. \"Ya viste lo que puedes hacer. Ahora, vámonos.\" Viajas con él un año entero."))
+	else:
+		r.append(L("narrador", "Pasas un año más con tu familia. Tu madre cose tu primera capa y tu padre te enseña a no tenerle miedo a la noche."))
+	r.append(L("narrador", "Ahora tienes 13 años. Hoy es el examen que decidirá tu escuela."))
+	return r
+
+# =========================================================
+# CAPÍTULO 2: LA ACADEMIA (13 años)
+# =========================================================
+static func academia() -> Array:
+	var h: Dictionary = Juego.heroe
+	var r := [L("narrador", "Primer día en {ESC}. Los pasillos huelen a pergamino y a magia recién usada.")]
+	r.append_array(escena_texto("PRIMER_ANO", 0))
+	r.append(L("amigo", "¡Hola! Soy {F}. ¿También eres nuev{O}? Me tocó el cuarto al lado del tuyo. %s" % Mundo.FRASES["amigo"][randi() % Mundo.FRASES["amigo"].size()]))
+	var burla := "¿{H} {AP}? Nunca oí ese apellido. Alguien de {ESC} con {N} línea... qué ternura."
+	if h["clase"] == "Noble":
+		burla = "Un {AP}. Veremos si tu apellido sabe pelear por ti."
+	elif h["lineas"] >= 2:
+		burla = "Dicen que tienes {N} líneas. Las líneas no sirven de nada si no sabes usarlas."
+	if h.get("maldicion", "") != "":
+		burla = "Tú eres quien carga con la %s, ¿no? Aléjate de mí." % h["maldicion"]
+	r.append(L("narrador", "— El rival —\n{R} te bloquea el pasillo y te mide de arriba a abajo."))
+	r.append(L("rival", burla))
+	r.append(L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]]))
+	r.append_array(escena_texto("PRIMER_ANO_EXTRA", randi() % Mundo.PRIMER_ANO_EXTRA.size()))
+	r.append(L("narrador", "Al final de la semana llega la Práctica del Patio: los de último año ponen a prueba a los nuevos con muñecos encantados. Y el prefecto no tiene fama de ser amable."))
+	r.append(L("amigo", "Dicen que el prefecto nunca ha perdido contra uno de primero. ¡Vamos a cambiar eso!"))
+	return r
+
+static func tras_patio() -> Array:
+	var r := [L("narrador", "El prefecto se levanta del suelo, se sacude el polvo y, por primera vez, te mira con respeto.")]
+	r.append_array(escena_texto("PRIMER_ANO", 1))
+	r.append(L("amigo2", "Soy {F2}, de {F2ESC}. %s" % Mundo.FRASES["amigo2"][randi() % Mundo.FRASES["amigo2"].size()]))
+	r.append(L("narrador", "Esa tarde suena la campana de alarma: unos monstruos escaparon al Bosque de las Linternas, junto a la academia."))
+	r.append(L("amigo", "¡Los de primer año tenemos que ayudar! Tú ve delante, yo cuido tu espalda."))
 	return r
 
 static func examen_noble() -> Array:
@@ -106,8 +216,11 @@ static func escena2() -> Array:
 		r.append(L("heroe", "(¿Qué le respondes?)", [["\"Ya lo veremos.\"", "orgullo"], ["Bajar la mirada en silencio.", "callar"]]))
 	else:
 		r.append(L("mentor", "Vi tu pelea. Tienes algo. Quiero ver hasta dónde eres capaz de llegar."))
+	# el mentor cuenta su historia (del juego de texto original)
+	r.append(L("mentor", "Te diré algo de mí. %s" % Mundo.HISTORIAS_MENTOR[randi() % Mundo.HISTORIAS_MENTOR.size()]))
+	r.append(L("mentor", Mundo.FRASES["mentor"][randi() % Mundo.FRASES["mentor"].size()]))
 	r.append(L("mentor", "Mañana es el Torneo de las Tres Escuelas: Easton, Walkis y Saint Ars, frente a frente. Allí veré de qué estás hech{O}."))
-	r.append(L("amigo2", "¡Oye! Tú eres {H}, ¿no? Soy {F2}, de {F2ESC}. En el torneo seremos rivales, pero fuera de él... ¿amigos?"))
+	r.append(L("amigo2", "¡{H}! En el torneo seremos rivales, pero fuera de él seguimos siendo amigos, ¿eh?"))
 	r.append(L("amigo", "{H}, prométeme algo: si alguna vez estoy en problemas, no me dejarás atrás."))
 	r.append(L("heroe", "(¿Qué le dices a {F}?)", [["\"Te lo prometo.\"", "promesa"], ["\"No puedo prometer algo así.\"", "nopromesa"]]))
 	return r
@@ -165,7 +278,35 @@ static func escena_final() -> Array:
 ## Lo que pasa al elegir una opción
 static func aplicar(efecto: String) -> String:
 	var p: Dictionary = Juego.partida
+	# escenas del juego de texto: "esc|TABLA|escena|opción"
+	if efecto.begins_with("esc|"):
+		var partes := efecto.split("|")
+		var o: Array = Mundo.tabla(partes[1])[int(partes[2])][2][int(partes[3])]
+		var prob := 0.65
+		match o[1]:
+			"m": prob += 0.08 * (int(Juego.heroe["lineas"]) - 1)
+			"s": prob += 0.15 if Juego.heroe["clase"] == "Noble" else -0.1
+			"r": prob += 0.05
+		var bien := randf() < prob
+		if partes[1] == "HOGAR":
+			p["hogar_bien"] = p.get("hogar_bien", 0) + (1 if bien else 0)
+			p["hogar_total"] = p.get("hogar_total", 0) + 1
+		return f(("Salió bien. " + o[2]) if bien else ("Salió mal. " + o[3]))
 	match efecto:
+		"quedarse":
+			Juego.logro("maldito")
+			return f("Aprietas los puños. Esta es tu vida y vas a vivirla.")
+		"reiniciar":
+			p["reiniciar"] = true
+			return "Cierras los ojos. El destino vuelve a tirar los dados..."
+		"km_str":
+			p["desconocido"] = true
+			Juego.logro("desconocido")
+			return "Dices que sí. El viajero sonríe bajo la capucha: \"Partimos al amanecer.\" Pero antes de que salga el sol, algo pasa en el pueblo..."
+		"km_fam":
+			p["familia"] = true
+			Juego.logro("familia")
+			return "Cierras la puerta. Te quedas, y esa decisión te hará crecer cerca de los tuyos."
 		"ignorar": return f("{R} se ríe: \"Huyes. Lo sabía.\"")
 		"retar":
 			p["reto"] = true

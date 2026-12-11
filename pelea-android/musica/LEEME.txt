@@ -4,10 +4,12 @@ CARPETA DE MÚSICA
 Pon aquí tus canciones (por ejemplo, hechas en BeepBox: beepbox.co).
 El juego busca un archivo con estos nombres exactos:
 
-  titulo   -> pantalla de título
-  bosque   -> Etapa 1: Bosque de las Linternas
-  torneo   -> Etapa 2: el torneo
-  ruinas   -> Etapa 3: las ruinas
+  titulo   -> pantalla de título y diálogos
+  pueblo   -> Capítulo 1: el pueblo de tu infancia
+  patio    -> Capítulo 2: el patio de la academia
+  bosque   -> Capítulo 3: Bosque de las Linternas
+  torneo   -> Capítulo 4: el torneo
+  ruinas   -> Capítulo 5: las ruinas
   jefe     -> cuando aparece un jefe
   final    -> pantalla del final de la historia
   caida    -> cuando caes en combate
