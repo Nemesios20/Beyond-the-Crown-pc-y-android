@@ -136,6 +136,49 @@ func guardar() -> void:
 	if f:
 		f.store_string(JSON.stringify(datos))
 
+# ---------------- partida guardada ----------------
+## La historia se guarda sola en puntos seguros (al empezar cada pelea y al ganarla),
+## para que puedas salir del juego y continuar después.
+const RUTA_PARTIDA := "user://partida.dat"
+
+func guardar_partida(punto: String, aspecto: Dictionary = {}) -> void:
+	if prueba:
+		return
+	var f := FileAccess.open(RUTA_PARTIDA, FileAccess.WRITE)
+	if f:
+		f.store_var({"punto": punto, "heroe": heroe, "partida": partida, "aspecto": aspecto, "version": 1})
+
+func hay_partida() -> bool:
+	return not prueba and FileAccess.file_exists(RUTA_PARTIDA)
+
+## Devuelve lo guardado ({} si no hay nada o el archivo está roto)
+func leer_partida() -> Dictionary:
+	if not hay_partida():
+		return {}
+	var f := FileAccess.open(RUTA_PARTIDA, FileAccess.READ)
+	if f == null:
+		return {}
+	var d = f.get_var()
+	return d if d is Dictionary and d.has("punto") else {}
+
+func cargar_partida() -> String:
+	var d := leer_partida()
+	if d.is_empty():
+		return ""
+	heroe = d["heroe"]
+	partida = d["partida"]
+	return d["punto"]
+
+func borrar_partida() -> void:
+	if FileAccess.file_exists(RUTA_PARTIDA):
+		DirAccess.remove_absolute(RUTA_PARTIDA)
+
+# ---------------- dificultad ----------------
+const DIFICULTADES := ["Fácil", "Normal", "Difícil"]
+
+func dificultad() -> int:
+	return 1 if prueba else int(datos.get("dificultad", 1))
+
 func borrar_logros() -> void:
 	datos = {"logros": {}, "kos": 0, "historias": 0, "ultimo": datos.get("ultimo", {})}
 	guardar()

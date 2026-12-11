@@ -38,7 +38,7 @@ func _draw() -> void:
 	var esp: String = h.especial_listo()
 	var col_linea := Color("#ffd23a") if esp == "" else (Color.WHITE if int(pelea.tiempo * 6) % 2 == 0 else Color("#ffd23a"))
 	_barra(Vector2(70, 52), 120, 5, h.linea / 100.0, col_linea)
-	var nombre_esp := {"escuela": "GOLPE DE ESCUELA", "segunda": "¡SEGUNDA PIEL!", "coronacion": "¡DESPERTAR! (Coronación)"}
+	var nombre_esp := {"escuela": "GOLPE DE ESCUELA", "segunda": "¡SEGUNDA PIEL!", "coronacion": "¡INVOCAR! (Coronación)"}
 	if esp != "":
 		_texto(Vector2(198, 59), nombre_esp[esp], 12, col_linea)
 	if h.piel_t > 0:

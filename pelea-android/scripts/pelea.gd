@@ -655,6 +655,14 @@ func disparar(a, color: Color, dano: float, efecto: String, tam: int, oy: float 
 	s.texture = Arte.proyectil(forma, color, u, 0)
 	s.flip_h = a.dir < 0
 	mundo.add_child(s)
+	# halo de luz detrás del hechizo, que late
+	var halo := Sprite2D.new()
+	halo.texture = Arte.orbe(color, 16)
+	halo.modulate = Color(1, 1, 1, 0.45)
+	halo.show_behind_parent = true
+	halo.scale = Vector2.ONE * (0.6 + pot * 0.35) * (u / 6.0)
+	s.add_child(halo)
+	onda(Vector2(a.p.x + a.dir * 24, a.p.y - a.z - 27), color.lightened(0.3), 9 + pot * 4, 0.22, 1.0)
 	var perfora := 3 if efecto == "rebota" else (99 if efecto == "atraviesa" else 1)
 	if pot >= 1.5:
 		perfora += 1
@@ -663,7 +671,7 @@ func disparar(a, color: Color, dano: float, efecto: String, tam: int, oy: float 
 	var pr := {"s": s, "p": Vector2(a.p.x + a.dir * 22, a.p.y), "z": 24.0, "vx": a.dir * (180.0 + pot * 30.0) * veloz,
 		"vy": oy * 3.0, "dano": dano, "efecto": efecto, "equipo": a.equipo, "vida": 1.6 * veloz, "heroe": es_heroe,
 		"golpeados": [], "dueno": weakref(a), "color": color, "perfora": perfora,
-		"forma": forma, "u": u, "pot": pot, "t": 0.0}
+		"forma": forma, "u": u, "pot": pot, "t": 0.0, "halo": halo, "halo_base": halo.scale}
 	proyectiles.append(pr)
 
 ## Destello en la varita y círculo mágico al lanzar
@@ -693,6 +701,11 @@ func _actualizar_proyectiles(delta: float) -> void:
 		if pr["forma"] in Arte.FORMAS_GIRAN:
 			s.rotation += delta * 8 * sign(pr["vx"])
 		s.texture = Arte.proyectil(pr["forma"], pr["color"], pr["u"], int(pr["t"] / 0.08) % 4)
+		# el hechizo late, y aparece con un pequeño estirón
+		var crece: float = min(1.0, pr["t"] / 0.08)
+		var latido := 1.0 + 0.12 * sin(pr["t"] * 30.0)
+		s.scale = Vector2(crece * latido, crece / latido)
+		pr["halo"].scale = pr["halo_base"] * (1.0 + 0.25 * sin(pr["t"] * 18.0))
 		if randf() < 0.35 + pr["pot"] * 0.2:
 			var atras := Vector2(-sign(pr["vx"]) * pr["u"] * 1.5, randf_range(-3, 3))
 			_chispa(s.position + atras, pr["color"].lightened(randf() * 0.4), 0.35 + pr["pot"] * 0.15)
@@ -717,9 +730,9 @@ func _impacto(pr: Dictionary, o) -> void:
 	var dueno = pr["dueno"].get_ref()
 	var dir: float = sign(pr["vx"])
 	o.recibir(pr["dano"], dir, 40 if pr["efecto"] != "empuja" else 140, pr["efecto"] == "empuja", dueno)
-	_chispa(Vector2(o.p.x, o.p.y - 16), pr["color"])
-	Sonido.tocar("golpe", 1.3)
 	var pot: float = pr.get("pot", 1.0)
+	_impacto_magico(Vector2(o.p.x, o.p.y - 16 - o.z), pr["color"], pr["efecto"], pot)
+	Sonido.tocar("golpe", 1.3)
 	if pr.get("heroe", false):
 		pot *= 1.0 + 0.4 * Juego.mejora("duracion")
 		if Juego.mejora("vampiro") > 0 and is_instance_valid(heroe):
@@ -909,12 +922,12 @@ func rayo_remate(h, color: Color) -> void:
 	for k in 10:
 		_chispa(Vector2(h.p.x + h.dir * k * largo_rayo / 10.0, h.p.y - 18), color)
 
-## Avisa una vez cuando la Coronación (DESPERTAR) está lista
+## Avisa una vez cuando la Coronación (INVOCAR) está lista
 func _avisar_despertar() -> void:
 	var listo: bool = is_instance_valid(heroe) and heroe.especial_listo() == "coronacion"
 	if listo and not aviso_despertar:
 		var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
-		anunciar("¡DESPERTAR!", "Toca DESPERTAR para invocar a " + v[1], Color(v[6]), 1.4)
+		anunciar("¡INVOCAR!", "Toca INVOCAR para llamar a " + v[1], Color(v[6]), 1.4)
 		Sonido.tocar("logro", 1.2)
 	aviso_despertar = listo
 
@@ -996,6 +1009,78 @@ func _revisar_despertar() -> void:
 # ---------------------------------------------------------
 # Efectos visuales
 # ---------------------------------------------------------
+## Un anillo de luz que se agranda y se apaga (al lanzar y al golpear con magia)
+class Onda extends Node2D:
+	var color := Color.WHITE
+	var radio := 16.0
+	var dur := 0.3
+	var t := 0.0
+	var achatado := 0.6   # los anillos en el suelo se ven aplastados
+	var relleno := false
+	func _process(d: float) -> void:
+		t += d
+		if t >= dur:
+			queue_free()
+		queue_redraw()
+	func _draw() -> void:
+		var k: float = t / dur
+		var r: float = radio * (0.25 + 0.75 * sqrt(k))
+		draw_set_transform(Vector2.ZERO, 0, Vector2(1, achatado))
+		if relleno:
+			draw_circle(Vector2.ZERO, r, Color(color, 0.35 * (1.0 - k)))
+		draw_arc(Vector2.ZERO, r, 0, TAU, 28, Color(color, 1.0 - k), 2.0 * (1.0 - k) + 0.6)
+
+## Chispa que vuela con velocidad propia (para que las explosiones de magia se abran)
+func _particula(pos: Vector2, vel: Vector2, color: Color, vida: float = 0.4, escala: float = 1.0, gravedad: float = 0.0) -> void:
+	var s := Sprite2D.new()
+	s.texture = Arte.chispa(0)
+	s.position = pos
+	s.modulate = color
+	s.scale = Vector2(escala, escala)
+	s.z_index = 402
+	mundo.add_child(s)
+	efectos.append({"s": s, "t": 0.0, "tipo": "particula", "v": vel, "vida": vida, "g": gravedad})
+
+func onda(pos: Vector2, color: Color, radio: float = 16.0, dur: float = 0.3, achatado: float = 0.6, relleno: bool = false) -> void:
+	var o := Onda.new()
+	o.position = pos
+	o.color = color
+	o.radio = radio
+	o.dur = dur
+	o.achatado = achatado
+	o.relleno = relleno
+	o.z_index = 403
+	mundo.add_child(o)
+
+## El golpe de la magia: anillo, chispas que se abren y un detalle según el efecto
+func _impacto_magico(pos: Vector2, color: Color, efecto: String, pot: float) -> void:
+	onda(pos, color.lightened(0.3), 10 + 8 * pot, 0.28, 1.0, true)
+	onda(pos + Vector2(0, 14), color, 16 + 10 * pot, 0.35, 0.35)
+	var n := 6 + int(pot * 4)
+	for k in n:
+		var a := TAU * k / n + randf() * 0.4
+		_particula(pos, Vector2(cos(a), sin(a) * 0.7) * randf_range(50, 90) * (0.8 + pot * 0.3), color.lightened(randf() * 0.5), 0.35, 0.9)
+	match efecto:
+		"congela":
+			# cristales de hielo que caen
+			for k in 5:
+				_particula(pos + Vector2(randf_range(-8, 8), -6), Vector2(randf_range(-30, 30), -40), Color("#e0f8ff"), 0.6, 1.1, 220.0)
+		"quema":
+			# llamitas que suben
+			for k in 6:
+				_particula(pos + Vector2(randf_range(-7, 7), 4), Vector2(randf_range(-10, 10), randf_range(-70, -40)), Color("#ffb040").lerp(Color("#ff4020"), randf()), 0.55, 1.0)
+		"aturde":
+			# estrellitas que giran sobre la cabeza
+			for k in 4:
+				var a := TAU * k / 4
+				_particula(pos + Vector2(cos(a) * 9, -14 + sin(a) * 3), Vector2(-sin(a), cos(a) * 0.3) * 40, Color("#fff27a"), 0.7, 1.0)
+		"atrapa":
+			# hojas que brotan del suelo
+			for k in 6:
+				_particula(pos + Vector2(randf_range(-10, 10), 14), Vector2(randf_range(-15, 15), randf_range(-60, -30)), Color("#7ae05a"), 0.5, 1.0, 120.0)
+		"empuja":
+			for k in 5:
+				_particula(pos, Vector2(randf_range(90, 140) * (1 if randf() < 0.5 else -1), randf_range(-10, 10)), Color("#e8fff4"), 0.3, 0.8)
 func _chispa(pos: Vector2, color: Color, escala: float = 1.0) -> void:
 	var s := Sprite2D.new()
 	s.texture = Arte.chispa(0)
@@ -1014,6 +1099,16 @@ func _estallido(pos: Vector2, color: Color) -> void:
 func _actualizar_efectos(delta: float) -> void:
 	for e in efectos.duplicate():
 		e["t"] += delta
+		if e.get("tipo", "") == "particula":
+			e["v"].y += e["g"] * delta
+			e["s"].position += e["v"] * delta
+			var kp: float = e["t"] / e["vida"]
+			e["s"].modulate.a = 1.0 - kp
+			e["s"].texture = Arte.chispa(min(3, int(kp * 4)))
+			if kp >= 1.0:
+				e["s"].queue_free()
+				efectos.erase(e)
+			continue
 		if e.get("tipo", "") == "circulo":
 			var k: float = e["t"] / 0.35
 			e["s"].scale = Vector2.ONE * (0.3 + k * 0.9)

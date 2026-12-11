@@ -150,7 +150,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = ap["nombre"]
 			ropa = Color("#2a2030")
 			adorno = Color("#c02848")
-			extra = {"capa": Color("#4a1030")}
+			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058")}
 		"saqueador", "capitan":
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#6a4a30") if t == "saqueador" else Color("#7a2a22")
@@ -179,8 +179,14 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			var es: String = otras[randi() % otras.size()]
 			ropa = Mundo.ESCUELAS[es]["color"]
 			adorno = Mundo.ESCUELAS[es]["claro"]
+			extra = {"varita": adorno}  # los alumnos también lanzan magia con su varita
 		"gelatina":
 			ropa = [Color("#5fd0a0"), Color("#70a0ff"), Color("#c070e0")][randi() % 3]
+	if equipo == 1:
+		# la dificultad cambia cuánta vida tienen los enemigos y cuánto pegan
+		var dif := Juego.dificultad()
+		vida_max *= [0.7, 1.0, 1.3][dif]
+		dano *= [0.6, 1.0, 1.35][dif]
 	vida = vida_max
 	actualizar_sprite()
 
@@ -514,7 +520,7 @@ func _especial() -> void:
 			linea = 0
 			Juego.logro("coronacion")
 			var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
-			pelea.remate(self, null, Color(v[6]), "DESPERTAR · " + v[3], func(): pelea.coronacion(self), "coronacion")
+			pelea.remate(self, null, Color(v[6]), "INVOCAR · " + v[3], func(): pelea.coronacion(self), "coronacion")
 		_:
 			Sonido.tocar("boton", 0.6)
 

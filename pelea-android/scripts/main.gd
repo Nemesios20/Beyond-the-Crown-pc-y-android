@@ -58,6 +58,13 @@ func _captura(que: String) -> void:
 	match que:
 		"titulo": titulo()
 		"intro": intro(titulo)
+		"continuar":
+			Juego.guardar_partida("pelea|4", aspecto)
+			titulo()
+			get_tree().create_timer(2.0).timeout.connect(func():
+				print("PARTIDA GUARDADA: ", Juego.leer_partida().get("punto", "nada"))
+				continuar()
+				get_tree().create_timer(0.5).timeout.connect(func(): print("CONTINUÓ EN LA ETAPA ", Juego.etapa, " con ", Juego.heroe["nombre"])))
 		"duelo":
 			var p = Pelea.new()
 			p.mini = Historia.pelea_de("pelear_rival")
@@ -113,6 +120,9 @@ func _captura(que: String) -> void:
 					return
 				pantalla.heroe.mana = 100
 				pantalla.heroe.dir = 1
+				if que == "magia2" and k % 6 == 0:
+					# un muñeco delante para ver el golpe de la magia
+					pantalla._crear("gelatina", 1, pantalla.heroe.p + Vector2(70, 0))
 				if pantalla.heroe.estado in ["quieto", "camina"]:
 					pantalla.heroe._intentar_magia()
 		"remate", "remate_corona", "remate_villano":
@@ -375,14 +385,20 @@ func titulo() -> void:
 	var fila1 := HBoxContainer.new()
 	fila1.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(fila1)
+	if Juego.hay_partida() and not Juego.leer_partida().is_empty():
+		var bc := _boton(fila1, "Continuar · Cap. %d" % _capitulo_guardado(), continuar, 40)
+		bc.custom_minimum_size.x = 200
+		bc.add_theme_font_size_override("font_size", 17)
+		bc.add_theme_color_override("font_color", Color("#ffe38a"))
+		fila1.add_theme_constant_override("separation", 8)
 	var bn := _boton(fila1, "Nueva historia", func(): intro(creador), 40)
-	bn.custom_minimum_size.x = 230
-	bn.add_theme_font_size_override("font_size", 18)
+	bn.custom_minimum_size.x = 200 if Juego.hay_partida() else 230
+	bn.add_theme_font_size_override("font_size", 17)
 	var fila2 := HBoxContainer.new()
 	fila2.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila2.add_theme_constant_override("separation", 6)
 	vb.add_child(fila2)
-	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
+	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Dificultad: " + Juego.DIFICULTADES[Juego.dificultad()], _cambiar_dificultad], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
 	if OS.has_feature("web"):
 		chicos.append(["Probar una etapa", selector_prueba])
 	for ch in chicos:
@@ -393,6 +409,39 @@ func titulo() -> void:
 			b.add_theme_color_override("font_color", Color("#9ad8ff"))
 	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 11, Color("#b8acd8"), true)
 	_contorno(pie, 6)
+
+## Fácil -> Normal -> Difícil -> Fácil...
+func _cambiar_dificultad() -> void:
+	Juego.datos["dificultad"] = (Juego.dificultad() + 1) % 3
+	Juego.guardar()
+	titulo()
+
+## Continuar la historia guardada desde el último punto seguro
+func continuar() -> void:
+	var d := Juego.leer_partida()
+	var punto := Juego.cargar_partida()
+	if punto == "":
+		titulo()
+		return
+	aspecto = d.get("aspecto", {})
+	modo_prueba = false
+	var partes := punto.split("|")
+	match partes[0]:
+		"prologo": _prologo()
+		"academia": _tras_examen()
+		"pelea": pelear(int(partes[1]))
+		"ganada": _fin_pelea(int(partes[1]), "ganada")
+		_: titulo()
+
+## Qué capítulo dice el botón "Continuar"
+func _capitulo_guardado() -> int:
+	var punto: String = Juego.leer_partida().get("punto", "")
+	var partes := punto.split("|")
+	match partes[0]:
+		"prologo": return 1
+		"academia": return 2
+		"pelea", "ganada": return Juego.capitulo_de(int(partes[1]))
+	return 1
 
 ## La introducción animada: cómo se creó el mundo y de qué trata el juego
 func intro(despues: Callable) -> void:
@@ -636,6 +685,7 @@ func capitulo(n: int, siguiente: Callable) -> void:
 
 ## Capítulo 1: la infancia
 func _prologo() -> void:
+	Juego.guardar_partida("prologo", aspecto)
 	capitulo(1, func(): dialogo(Historia.infancia(), 3, _tras_infancia))
 
 func _tras_infancia() -> void:
@@ -720,12 +770,15 @@ func examen() -> void:
 
 func _tras_examen() -> void:
 	Juego.crear_personajes()
+	Juego.guardar_partida("academia", aspecto)
 	var e: String = Juego.heroe["escuela"]
 	if Juego.heroe["villano"].get("previo", false):
 		Juego.logro("conocido")
 	dialogo(Historia.academia(), 4, func(): pelear(4))
 
 func pelear(etapa: int) -> void:
+	if not modo_prueba:
+		Juego.guardar_partida("pelea|%d" % etapa, aspecto)
 	Juego.etapa = etapa
 	var p = Pelea.new()
 	_cambiar(p)
@@ -748,6 +801,7 @@ func _fin_pelea(etapa: int, r: String) -> void:
 			pelear(etapa)
 		"ganada":
 			reintentos = 0
+			Juego.guardar_partida("ganada|%d" % etapa, aspecto)
 			match etapa:
 				3:
 					Juego.logro("capitulo1")
@@ -760,6 +814,7 @@ func _fin_pelea(etapa: int, r: String) -> void:
 				_: dialogo(Historia.escena_final(), 2, final)
 
 func final() -> void:
+	Juego.borrar_partida()
 	Juego.terminar_historia()
 	var fin := Juego.final()
 	if Juego.prueba:
