@@ -9,6 +9,7 @@ const Dialogo := preload("res://scripts/dialogo.gd")
 const Historia := preload("res://scripts/historia.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Controles := preload("res://scripts/controles.gd")
+const Cinematica := preload("res://scripts/cinematica.gd")
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s"]
 const NOMBRES_JEFE := {"golem": "Gólem de Musgo"}
@@ -53,6 +54,7 @@ var sub_banner: Label
 var flash: ColorRect
 var overlay: Control = null
 var bot := {}
+var cine = null  # remate cinematográfico en curso (la pelea se detiene)
 
 func _ready() -> void:
 	etapa = Juego.etapa
@@ -178,6 +180,8 @@ func limite_der(a) -> float:
 	return cam + ancho_vista() - 4 if a.entro else largo + 30
 
 func _process(delta: float) -> void:
+	if cine != null:
+		return
 	if Juego.prueba:
 		_bot()
 	if Input.is_action_just_pressed("pausa") and overlay == null and estado != "caido":
@@ -468,6 +472,12 @@ func _entrada_jefe(t: String) -> void:
 	anunciar("¡JEFE!", nombre, Color("#ff6080"), 1.6)
 	Sonido.musica("jefe")
 	shake = 0.4
+
+func _nombre_jefe(a) -> String:
+	match a.tipo:
+		"rival": return Juego.heroe["rival"]["nombre"]
+		"villano": return Juego.heroe["villano"]["nombre"]
+	return NOMBRES_JEFE.get(a.tipo, "El jefe")
 
 func continue_jefe(t: String) -> void:
 	jefe_activo = _crear(t, 1, Vector2(cam + ancho_vista() - 50, 142))
@@ -773,7 +783,37 @@ func invocar_secuaces(v) -> void:
 		var x := cam + ancho_vista() + 20 if k == 0 else cam - 20
 		_crear("maton", 1, Vector2(x, randf_range(120, 166)))
 
+## Remate cinematográfico: detiene la pelea, muestra la escena y al
+## terminar (o al saltarla) ejecuta "despues".
+func remate(h, rival, color: Color, nombre: String, despues: Callable = Callable()) -> void:
+	if cine != null or not is_instance_valid(h):
+		if despues.is_valid():
+			despues.call()
+		return
+	if rival == null:
+		rival = _rival_cercano(h)
+	cine = Cinematica.new()
+	cine.preparar(h, rival, color, nombre)
+	capa_ui.add_child(cine)
+	Juego.partida["remates"] = Juego.partida.get("remates", 0) + 1
+	cine.termino.connect(func():
+		cine = null
+		if despues.is_valid():
+			despues.call())
+
+func _rival_cercano(h):
+	if jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto:
+		return jefe_activo
+	var mejor = null
+	for o in _enemigos_vivos():
+		if mejor == null or abs(o.p.x - h.p.x) < abs(mejor.p.x - h.p.x):
+			mejor = o
+	return mejor
+
 func enemigo_vencido(a) -> void:
+	if a.jefe and is_instance_valid(heroe) and heroe.vida > 0:
+		var c := Color(heroe.magia_info[3]) if not heroe.magia_info.is_empty() else Color.WHITE
+		remate(heroe, a, c, "¡" + _nombre_jefe(a) + " ha caído!")
 	Sonido.tocar("ko")
 	if not a.jefe and randf() < 0.12:
 		soltar("comida" if randf() < 0.5 else "cristal", a.p)
