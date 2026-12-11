@@ -30,7 +30,45 @@ func _ready() -> void:
 		t_prueba = Time.get_ticks_msec()
 		_nueva_historia_prueba()
 	else:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--captura="):
+				_captura(a.split("=")[1])
+				return
 		titulo()
+
+## Modo de capturas para revisar pantallas (solo para pruebas)
+func _captura(que: String) -> void:
+	Juego.rng.seed = 7
+	seed(7)
+	aspecto = {"genero": "F", "pelo": 6, "peinado": 1, "ojos": 5, "piel": 2}
+	Juego.nuevo_heroe(aspecto)
+	Juego.heroe["clase"] = "Noble"
+	Juego.heroe["noble"] = Mundo.NOBLES[3]
+	Juego.heroe["apellido"] = Mundo.NOBLES[3][0]
+	Juego.heroe["lineas"] = 3
+	Juego.heroe["vara"] = 3
+	Juego.heroe["magia"] = "Nacimiento de Estrellas"
+	Juego.heroe["escuela"] = "S"
+	Juego.crear_personajes()
+	match que:
+		"titulo": titulo()
+		"creador": creador()
+		"destino": destino()
+		"logros": logros()
+		"como": como_jugar()
+		"examen": examen()
+		"final": final()
+		"dialogo": dialogo(Historia.prologo(), 0, titulo)
+		"opciones":
+			var l := Historia.escena3()
+			dialogo(l.slice(l.size() - 6), 1, titulo)
+		"pelea", "pausa", "caida", "aliado":
+			pelear(2 if que == "aliado" else 0)
+			await get_tree().create_timer(1.0).timeout
+			if que == "pausa":
+				pantalla.mostrar_pausa()
+			elif que == "caida":
+				pantalla._mostrar_caida()
 
 func _tema() -> Theme:
 	var t := Theme.new()
@@ -125,9 +163,8 @@ func titulo() -> void:
 	tw.tween_method(func(v): f.cam = v, 0.0, 640.0, 40.0)
 	# los tres alumnos de las escuelas
 	var fila := HBoxContainer.new()
-	fila.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	fila.anchor_left = 0.5; fila.anchor_right = 0.5; fila.anchor_top = 1; fila.anchor_bottom = 1
-	fila.offset_left = -150; fila.offset_right = 150; fila.offset_top = -150; fila.offset_bottom = -22
+	fila.anchor_left = 1; fila.anchor_right = 1; fila.anchor_top = 1; fila.anchor_bottom = 1
+	fila.offset_left = -300; fila.offset_right = -24; fila.offset_top = -150; fila.offset_bottom = -22
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 10)
 	c.add_child(fila)
@@ -170,7 +207,7 @@ func como_jugar() -> void:
 	_label(vb, "PC: flechas o WASD para moverte · J golpe · K salto · L magia · I especial · Esc pausa.", 15)
 	_label(vb, "Pulsa GOLPE tres veces seguidas para un combo; el tercer golpe derriba. En el aire, GOLPE es una patada voladora.", 15)
 	_label(vb, "La barra dorada es tu LÍNEA: se llena al pegar y al recibir golpes. Con 1 línea usas el golpe de tu escuela. Con 2 líneas o más te transformas con tu SEGUNDA PIEL. Con 3 líneas, ya transformado y con la barra llena otra vez, invocas a la deidad de tu vara: la CORONACIÓN.", 15)
-	_boton(vb, "Volver", titulo)
+	_boton(_barra(c), "Volver", titulo)
 
 func _columna(c: Control) -> VBoxContainer:
 	var sc := ScrollContainer.new()
@@ -178,11 +215,24 @@ func _columna(c: Control) -> VBoxContainer:
 	sc.offset_left = 40; sc.offset_right = -40; sc.offset_top = 16; sc.offset_bottom = -16
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	c.add_child(sc)
+	c.set_meta("scroll", sc)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
 	sc.add_child(vb)
 	return vb
+
+## Barra de botones fija abajo, fuera de la lista que se desliza,
+## para que los botones siempre se vean en cualquier pantalla
+func _barra(c: Control) -> HBoxContainer:
+	var sc: ScrollContainer = c.get_meta("scroll")
+	sc.offset_bottom = -66
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.anchor_left = 0; hb.anchor_right = 1; hb.anchor_top = 1; hb.anchor_bottom = 1
+	hb.offset_left = 40; hb.offset_right = -40; hb.offset_top = -58; hb.offset_bottom = -10
+	c.add_child(hb)
+	return hb
 
 # =========================================================
 # CREAR PERSONAJE (aspecto)
@@ -303,10 +353,7 @@ func destino() -> void:
 		a.custom_minimum_size = Vector2(120, 0)
 		var b := _label(fila, d[1], 15, d[2])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	vb.add_child(hb)
-	_boton(hb, "Comenzar la historia >", _prologo, 50)
+	_boton(_barra(c), "Comenzar la historia >", _prologo, 46)
 
 
 # =========================================================
@@ -444,11 +491,9 @@ func final() -> void:
 			var l: Array = Juego.info_logro(id)
 			_label(vb, "* %s: %s" % [l[1], l[2] if not l[3] else "¡Secreto descubierto!"], 14)
 	nuevos_logros.clear()
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	vb.add_child(hb)
-	_boton(hb, "Nueva historia", creador, 50)
-	_boton(hb, "Título", titulo, 50)
+	var hb := _barra(c)
+	_boton(hb, "Nueva historia", creador, 46)
+	_boton(hb, "Título", titulo, 46)
 
 # =========================================================
 # LOGROS
@@ -474,16 +519,13 @@ func logros() -> void:
 		var lb := _label(grid, txt, 13, Color("#ffe38a") if tiene else Color("#9a90b8"))
 		lb.custom_minimum_size = Vector2(250, 0)
 		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	vb.add_child(hb)
+	var hb := _barra(c)
 	_boton(hb, "Volver", titulo)
-	_boton(hb, "Reiniciar logros", func(): _confirmar_borrar(vb))
+	_boton(hb, "Reiniciar logros", func(): _confirmar_borrar(hb))
 
-func _confirmar_borrar(vb: VBoxContainer) -> void:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	vb.add_child(hb)
+func _confirmar_borrar(hb: HBoxContainer) -> void:
+	for x in hb.get_children():
+		x.queue_free()
 	_label(hb, "¿Seguro? Se borrarán todos tus logros.", 14, Color("#ff8098"))
 	_boton(hb, "Sí, borrar", func():
 		Juego.borrar_logros()
@@ -533,14 +575,24 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size()})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
 		var caidas := 0
+		var jefes := 0
+		var fallos := 0
+		var atascos := 0
+		var dmax := 0.0
 		for x in informe:
 			caidas += x["caidas"]
+			jefes += x["jefes"]
+			fallos += x["fallos_jefe"]
+			atascos += x["atascos"]
+			dmax = max(dmax, x["aliado_dist_max"])
 		print("RESUMEN: historias=%d caidas_promedio=%.2f logros_totales=%d tiempo_real=%ds" % [informe.size(), float(caidas) / informe.size(), Juego.datos["logros"].size(), (Time.get_ticks_msec() - t_prueba) / 1000])
+		print("PRUEBA JEFES: %d jefes revisados, %d fallos, %d atascos -> %s" % [jefes, fallos, atascos, "OK" if fallos == 0 and atascos == 0 and jefes > 0 else "FALLO"])
+		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()
 		return
 	_nueva_historia_prueba()

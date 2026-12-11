@@ -19,8 +19,43 @@ var aviso: Label
 var esperando_opcion := false
 var t_auto := 0.0
 
+const MAX_LETRAS := 190  # una página de diálogo cabe en 4 líneas
+
+## Parte un texto largo en páginas, cortando al final de una frase
+static func paginar(t: String) -> Array:
+	if t.length() <= MAX_LETRAS:
+		return [t]
+	var paginas: Array = []
+	var resto := t
+	while resto.length() > MAX_LETRAS:
+		var corte := -1
+		for sep in [". ", "? ", "! ", ": ", "; ", ", ", " "]:
+			var k := resto.rfind(sep, MAX_LETRAS)
+			if k > MAX_LETRAS * 0.4:
+				corte = k + sep.length()
+				break
+		if corte < 0:
+			corte = MAX_LETRAS
+		paginas.append(resto.substr(0, corte).strip_edges())
+		resto = resto.substr(corte).strip_edges()
+	if resto != "":
+		paginas.append(resto)
+	return paginas
+
+static func paginar_lineas(l: Array) -> Array:
+	var out: Array = []
+	for x in l:
+		var pags := paginar(x["t"])
+		for k in pags.size():
+			var nueva: Dictionary = x.duplicate()
+			nueva["t"] = pags[k]
+			if k < pags.size() - 1:
+				nueva["op"] = []  # las opciones van en la última página
+			out.append(nueva)
+	return out
+
 func configurar(l: Array, etapa_fondo: int = -1) -> void:
-	lineas = l.duplicate()
+	lineas = paginar_lineas(l)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if etapa_fondo >= 0:
@@ -35,13 +70,15 @@ func configurar(l: Array, etapa_fondo: int = -1) -> void:
 	add_child(velo)
 	retrato_izq = _retrato(true)
 	retrato_der = _retrato(false)
+	# La caja va pegada abajo y, si el texto es largo, crece HACIA ARRIBA
 	caja = PanelContainer.new()
-	caja.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	caja.anchor_top = 1.0
-	caja.offset_top = -118
-	caja.offset_left = 12
-	caja.offset_right = -12
-	caja.offset_bottom = -10
+	caja.anchor_left = 0; caja.anchor_right = 1
+	caja.anchor_top = 1; caja.anchor_bottom = 1
+	caja.offset_left = 14
+	caja.offset_right = -14
+	caja.offset_bottom = -8
+	caja.offset_top = -8 - 96
+	caja.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#140f24ee")
@@ -50,19 +87,19 @@ func configurar(l: Array, etapa_fondo: int = -1) -> void:
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 18
 	caja.add_theme_stylebox_override("panel", sb)
 	add_child(caja)
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.add_child(vb)
 	nombre_lbl = Label.new()
-	nombre_lbl.add_theme_font_size_override("font_size", 17)
+	nombre_lbl.add_theme_font_size_override("font_size", 16)
 	vb.add_child(nombre_lbl)
 	texto_lbl = Label.new()
 	texto_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto_lbl.add_theme_font_size_override("font_size", 16)
+	texto_lbl.add_theme_font_size_override("font_size", 15)
 	texto_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(texto_lbl)
 	aviso = Label.new()
@@ -74,12 +111,13 @@ func configurar(l: Array, etapa_fondo: int = -1) -> void:
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(aviso)
 	aviso.anchor_left = 1; aviso.anchor_top = 1; aviso.anchor_right = 1; aviso.anchor_bottom = 1
-	aviso.offset_left = -150; aviso.offset_top = -30; aviso.offset_right = -22; aviso.offset_bottom = -12
+	aviso.offset_left = -150; aviso.offset_top = -27; aviso.offset_right = -26; aviso.offset_bottom = -11
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	opciones_box = VBoxContainer.new()
 	opciones_box.add_theme_constant_override("separation", 8)
 	opciones_box.set_anchors_preset(Control.PRESET_CENTER)
 	opciones_box.anchor_left = 0.5; opciones_box.anchor_right = 0.5; opciones_box.anchor_top = 0.0; opciones_box.anchor_bottom = 0.0
-	opciones_box.offset_left = -220; opciones_box.offset_right = 220; opciones_box.offset_top = 40
+	opciones_box.offset_left = -200; opciones_box.offset_right = 200; opciones_box.offset_top = 52
 	add_child(opciones_box)
 	var saltar := Button.new()
 	saltar.text = "Saltar >>"
@@ -168,7 +206,21 @@ func _siguiente() -> void:
 		c.queue_free()
 	aviso.visible = false
 
+## Los retratos se apoyan siempre encima de la caja, aunque ésta crezca
+func _ajustar_retratos() -> void:
+	var tope := caja.position.y - size.y  # borde de arriba de la caja (negativo)
+	var alto: float = clamp(caja.position.y - 56, 60, 168)
+	for tr in [retrato_izq, retrato_der]:
+		tr.offset_bottom = tope
+		tr.offset_top = tope - alto
+		if tr == retrato_izq:
+			tr.offset_right = tr.offset_left + alto
+		else:
+			tr.offset_left = tr.offset_right - alto
+
 func _process(delta: float) -> void:
+	if caja != null:
+		_ajustar_retratos()
 	if i < 0 or i >= lineas.size():
 		return
 	if escribiendo:
@@ -200,7 +252,8 @@ func _fin_escritura() -> void:
 	for o in op:
 		var b := Button.new()
 		b.text = o[0]
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(0, 40)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ef: String = o[1]
 		b.pressed.connect(func(): _elegir(ef))
 		opciones_box.add_child(b)
@@ -209,7 +262,9 @@ func _elegir(efecto: String) -> void:
 	Sonido.tocar("boton")
 	var resp := Historia.aplicar(efecto)
 	if resp != "":
-		lineas.insert(i + 1, {"q": "narrador", "t": resp, "op": []})
+		var pags := paginar(resp)
+		for k in pags.size():
+			lineas.insert(i + 1 + k, {"q": "narrador", "t": pags[k], "op": []})
 	_siguiente()
 
 func _tocar() -> void:

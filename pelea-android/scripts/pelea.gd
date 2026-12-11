@@ -36,6 +36,8 @@ var shake := 0.0
 var escudo_t := 0.0
 var turnos := {}
 var jefe_activo = null
+var t_calma := 0.0  # segundos sin enemigos
+var jefes_creados: Array = []  # para la prueba automática de jefes
 var tiempo := 0.0
 var despertado := false
 var pausado := false
@@ -195,8 +197,16 @@ func _process(delta: float) -> void:
 	_revisar_despertar()
 	if is_instance_valid(heroe) and heroe.vida > 0:
 		Juego.partida["vida_min"] = min(Juego.partida.get("vida_min", 1.0), heroe.vida / heroe.vida_max)
+	# Prueba: distancia entre el compañero y el héroe mientras avanzan sin enemigos
+	t_calma = t_calma + delta if _enemigos_vivos().is_empty() else 0.0
+	if Juego.prueba and aliado != null and is_instance_valid(aliado) and estado == "avanzar" and t_calma > 2.0:
+		var d: float = abs(aliado.p.x - heroe.p.x)
+		Juego.partida["aliado_muestras"] = Juego.partida.get("aliado_muestras", 0) + 1
+		Juego.partida["aliado_suma"] = Juego.partida.get("aliado_suma", 0.0) + d
+		Juego.partida["aliado_max"] = max(Juego.partida.get("aliado_max", 0.0), d)
 	if Juego.prueba and tiempo > 900 and estado != "victoria":
 		print("ATASCADO etapa ", etapa, " ola ", ola, " estado ", estado, " enemigos ", _enemigos_vivos().size())
+		Juego.partida["atascos"] = Juego.partida.get("atascos", 0) + 1
 		_victoria()
 
 func _camara(delta: float) -> void:
@@ -238,12 +248,37 @@ func _oleadas(delta: float) -> void:
 					var lado := 1 if randf() < 0.65 else -1
 					var x := cam + ancho_vista() + 20 if lado == 1 else cam - 20
 					_crear(t, 1, Vector2(x, randf_range(118, 168)))
-			if cola_spawn.is_empty() and vivos.is_empty():
+			# Se cuentan los enemigos DESPUÉS de hacer aparecer al nuevo
+			vivos = _enemigos_vivos()
+			var jefe_vivo: bool = jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto
+			if cola_spawn.is_empty() and vivos.is_empty() and not jefe_vivo:
 				if ola + 1 >= olas.size():
 					_victoria()
 				else:
 					estado = "avanzar"
 					cam_max = olas[ola + 1]["x"]
+
+## Prueba automática: ningún jefe puede terminar la etapa sin recibir daño
+func _revisar_jefes() -> void:
+	var esperados := 0
+	for o in olas:
+		for t in o["e"]:
+			if t in ["golem", "rival", "villano"]:
+				esperados += 1
+	Juego.partida["jefes_revisados"] = Juego.partida.get("jefes_revisados", 0) + jefes_creados.size()
+	if jefes_creados.size() != esperados:
+		print("FALLO JEFE: etapa ", etapa, " esperaba ", esperados, " jefes y aparecieron ", jefes_creados.size())
+		Juego.partida["fallos_jefe"] = Juego.partida.get("fallos_jefe", 0) + 1
+	for j in jefes_creados:
+		var a = j["actor"]
+		var dano: float = j.get("dano", 0.0)
+		var vivo := false
+		if is_instance_valid(a):
+			dano = a.dano_total
+			vivo = not a.muerto and a.vida > 0
+		if vivo or dano <= 0:
+			print("FALLO JEFE: ", j["tipo"], " en etapa ", etapa, " vivo=", vivo, " daño recibido=", dano)
+			Juego.partida["fallos_jefe"] = Juego.partida.get("fallos_jefe", 0) + 1
 
 func _entrada_jefe(t: String) -> void:
 	var nombre: String = NOMBRES_JEFE.get(t, "")
@@ -257,12 +292,15 @@ func _entrada_jefe(t: String) -> void:
 func continue_jefe(t: String) -> void:
 	jefe_activo = _crear(t, 1, Vector2(cam + ancho_vista() - 50, 142))
 	jefe_activo.dir = -1
+	jefes_creados.append({"tipo": t, "actor": jefe_activo})
 
 func _victoria() -> void:
 	if estado == "victoria":
 		return
 	estado = "victoria"
 	cola_spawn.clear()
+	if Juego.prueba:
+		_revisar_jefes()
 	heroe.piel_t = min(heroe.piel_t, 0.01)
 	if heroe.vida > 0:
 		heroe._estado("victoria")
@@ -510,6 +548,9 @@ func enemigo_vencido(a) -> void:
 			"villano": Juego.logro("villano")
 		if a == jefe_activo:
 			jefe_activo = null
+		for j in jefes_creados:
+			if j["actor"] == a:
+				j["dano"] = a.dano_total
 		for o in _enemigos_vivos():
 			if o != a:
 				o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
@@ -590,36 +631,48 @@ func _panel(titulo: String, texto: String, botones: Array) -> void:
 	if overlay != null:
 		overlay.queue_free()
 	pausado = true
+	# Un Control que ocupa toda la pantalla y un contenedor que centra la caja
 	overlay = Control.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.size = get_viewport_rect().size
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	capa_ui.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var velo := ColorRect.new()
 	velo.color = Color(0.03, 0.02, 0.08, 0.78)
-	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(velo)
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var centro := CenterContainer.new()
+	overlay.add_child(centro)
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var marco := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#140f24f0")
+	sb.border_color = Color("#e8d9a8")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(16)
+	marco.add_theme_stylebox_override("panel", sb)
+	centro.add_child(marco)
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.offset_left = 80
-	vb.offset_right = -80
-	overlay.add_child(vb)
+	vb.add_theme_constant_override("separation", 10)
+	vb.custom_minimum_size = Vector2(400, 0)
+	marco.add_child(vb)
 	var t := Label.new()
 	t.text = titulo
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 34)
+	t.add_theme_font_size_override("font_size", 30)
 	vb.add_child(t)
 	if texto != "":
 		var x := Label.new()
 		x.text = texto
 		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		x.add_theme_font_size_override("font_size", 14)
 		vb.add_child(x)
 	for b in botones:
 		var bt := Button.new()
 		bt.text = b[0]
-		bt.custom_minimum_size = Vector2(300, 48)
+		bt.custom_minimum_size = Vector2(300, 44)
 		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bt.pressed.connect(b[1])
 		vb.add_child(bt)
@@ -632,7 +685,7 @@ func _cerrar_panel() -> void:
 
 func mostrar_pausa() -> void:
 	var tactil_txt := "Controles táctiles: %s" % ("SÍ" if controles.activo else "NO")
-	_panel("Pausa", "Mover: flechas o WASD · Golpe: J · Salto: K · Magia: L · Especial: I", [
+	_panel("Pausa", "Teclado: flechas/WASD mover · J golpe · K salto\nL magia · I especial · Esc pausa", [
 		["Continuar", _cerrar_panel],
 		[tactil_txt, func():
 			controles.activo = not controles.activo

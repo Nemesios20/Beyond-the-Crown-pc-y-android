@@ -40,6 +40,7 @@ var invuln := 0.0
 var congelado := 0.0
 var aturdido := 0.0
 var quemado := 0.0
+var dano_total := 0.0  # daño recibido en total (para la prueba de jefes)
 var empuje := 0.0
 var jefe := false
 var aguante := 0
@@ -166,6 +167,7 @@ func actualizar(delta: float) -> void:
 	if quemado > 0:
 		quemado -= delta
 		vida -= 4.0 * delta
+		dano_total += 4.0 * delta
 		if vida <= 0:
 			vida = 0
 			if tipo == "heroe":
@@ -418,7 +420,10 @@ func _ia(delta: float) -> void:
 			return
 	var obj = pelea.objetivo_para(self)
 	if obj == null:
-		_estado("quieto")
+		if tipo == "aliado":
+			_seguir_heroe(delta)
+		else:
+			_estado("quieto")
 		return
 	cd -= delta
 	t_habilidad -= delta
@@ -471,6 +476,29 @@ func _ia(delta: float) -> void:
 		cd = cd_max * randf_range(0.8, 1.3)
 		_estado("ataque")
 
+## El compañero camina detrás del héroe a corta distancia y se para cuando él se para
+func _seguir_heroe(delta: float) -> void:
+	var h = pelea.heroe
+	if h == null or not is_instance_valid(h):
+		_estado("quieto")
+		return
+	var lado: int = -h.dir
+	var meta := Vector2(h.p.x + lado * 26, clamp(h.p.y + 8, 112, 172))
+	var ex := meta.x - p.x
+	var ey := meta.y - p.y
+	var lejos: bool = abs(ex) > 60
+	if abs(ex) > 6 or abs(ey) > 4:
+		if estado != "camina":
+			_estado("camina")
+		var v := vel * (1.9 if lejos else 1.35)
+		p.x += clamp(ex / 10.0, -1, 1) * v * delta
+		p.y += clamp(ey / 6.0, -1, 1) * v * 0.6 * delta
+		dir = 1 if ex > 0 else -1
+	else:
+		if estado != "quieto":
+			_estado("quieto")
+		dir = h.dir
+
 func _ia_ataque() -> void:
 	var preparar := 0.35 if tipo != "golem" else 0.55
 	if tipo == "aliado" or tipo == "rival":
@@ -508,6 +536,7 @@ func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacant
 		racha = 0
 		ganar_linea(cant * 0.6)
 	vida -= cant
+	dano_total += cant
 	if desde != 0:
 		dir = -int(sign(desde))
 	if atacante != null and atacante.tipo == "heroe":
