@@ -61,3 +61,6 @@ html = html.replace('"ensureCrossOriginIsolationHeaders":true', '"ensureCrossOri
 open(os.path.join(destino, "index.html"), "w", encoding="utf-8").write(html)
 for f in sorted(os.listdir(destino)):
     print(f, os.path.getsize(os.path.join(destino, f)))
+# IMPORTANTE: hay que publicar TODOS los archivos de la lista de arriba.
+# Los dos "...worklet.js" son el motor de sonido de Godot: sin ellos el juego queda mudo.
+print("\nPublica TODOS estos archivos (los .worklet.js son el sonido: sin ellos no se oye nada).")

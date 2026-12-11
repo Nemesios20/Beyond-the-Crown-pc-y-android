@@ -15,6 +15,9 @@ var historias_prueba := 0
 var objetivo_prueba := 10
 var informe: Array = []
 var reintentos := 0
+## Selector de etapa para pruebas (solo en la versión web)
+var modo_prueba := false
+var sel := {"etapa": 0, "escuela": 0, "lineas": 0, "magia": 0, "vara": 0}
 var t_prueba := 0
 
 func _ready() -> void:
@@ -62,6 +65,8 @@ func _captura(que: String) -> void:
 		"opciones":
 			var l := Historia.escena3()
 			dialogo(l.slice(l.size() - 6), 1, titulo)
+		"selector":
+			selector_prueba()
 		"magia1", "magia2", "magia3":
 			Juego.heroe["lineas"] = int(que[-1])
 			Juego.heroe["magia"] = ["Fuego", "Escarcha", "Trueno"][int(que[-1]) - 1]
@@ -180,6 +185,112 @@ func _contorno(l: Label, tam: int = 8) -> void:
 # =========================================================
 # TÍTULO
 # =========================================================
+# =========================================================
+# SELECTOR DE ETAPA (para probar, solo en la web)
+# =========================================================
+func selector_prueba() -> void:
+	modo_prueba = false
+	if aspecto.is_empty():
+		aspecto = Juego.apariencia_al_azar()
+	var c := _pantalla_base(1, 0.7)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 24; hb.offset_right = -24; hb.offset_top = 8; hb.offset_bottom = -8
+	hb.add_theme_constant_override("separation", 16)
+	c.add_child(hb)
+	var vista := TextureRect.new()
+	vista.custom_minimum_size = Vector2(130, 0)
+	vista.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vista.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(vista)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 3)
+	hb.add_child(col)
+	_label(col, "Probar una etapa", 22, Color("#9ad8ff"))
+	_label(col, "Elige la etapa y tu personaje de prueba. Al terminar vuelves aquí.", 12, Color("#d8cfee"))
+	var escuelas := ["E", "W", "S"]
+	var filas := [
+		["Etapa", "etapa", ["1 · Bosque", "2 · Torneo", "3 · Ruinas"]],
+		["Escuela", "escuela", escuelas.map(func(e): return Mundo.ESCUELAS[e]["corto"])],
+		["Líneas", "lineas", ["1 línea", "2 líneas", "3 líneas"]],
+		["Magia", "magia", Mundo.MAGIAS.map(func(m): return m[0])],
+		["Magic Cane", "vara", Mundo.VARAS.map(func(v): return v[0])],
+	]
+	var ref := [null]
+	var etiquetas := {}
+	for fdat in filas:
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		col.add_child(fila)
+		var nom := _label(fila, fdat[0], 14)
+		nom.custom_minimum_size = Vector2(86, 0)
+		var clave: String = fdat[1]
+		var opciones: Array = fdat[2]
+		var valor := Label.new()
+		valor.custom_minimum_size = Vector2(190, 0)
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		valor.clip_text = true
+		etiquetas[clave] = [valor, opciones, fila]
+		for d in [-1, 1]:
+			var b := Button.new()
+			b.text = "<" if d < 0 else ">"
+			b.custom_minimum_size = Vector2(44, 34)
+			b.pressed.connect(func():
+				sel[clave] = (sel[clave] + d + opciones.size()) % opciones.size()
+				Sonido.tocar("boton")
+				ref[0].call())
+			fila.add_child(b)
+			if d < 0:
+				fila.add_child(valor)
+	var refrescar := func():
+		for k in etiquetas:
+			etiquetas[k][0].text = etiquetas[k][1][sel[k]]
+		# la Magic Cane solo existe con 3 líneas
+		etiquetas["vara"][2].modulate.a = 1.0 if sel["lineas"] == 2 else 0.3
+		var m: Array = Mundo.MAGIAS[sel["magia"]]
+		etiquetas["magia"][0].add_theme_color_override("font_color", Color(m[3]))
+		var e: Dictionary = Mundo.ESCUELAS[escuelas[sel["escuela"]]]
+		var ex := {}
+		if sel["lineas"] == 2:
+			ex["vara"] = Color(Mundo.VARAS[sel["vara"]][6])
+		else:
+			ex["varita"] = Color(m[3])
+		vista.texture = Arte.personaje(aspecto, e["color"], e["claro"], "magia", 0, ex)
+	ref[0] = refrescar
+	refrescar.call()
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 8)
+	col.add_child(botones)
+	_boton(botones, "Otro aspecto", func():
+		aspecto = Juego.apariencia_al_azar()
+		ref[0].call(), 40)
+	_boton(botones, "Volver", titulo, 40)
+	var ir := _boton(botones, "¡Pelear! >", _empezar_prueba, 40)
+	ir.add_theme_color_override("font_color", Color("#ffe38a"))
+
+## Crea el personaje de prueba con lo elegido y empieza la etapa
+func _empezar_prueba() -> void:
+	Juego.nuevo_heroe(aspecto)
+	var h: Dictionary = Juego.heroe
+	h["escuela"] = ["E", "W", "S"][sel["escuela"]]
+	# Saint Ars es la escuela de los nobles: si se elige, el personaje es noble
+	if h["escuela"] == "S":
+		if h["clase"] != "Noble":
+			var fam: Array = Mundo.NOBLES[randi() % Mundo.NOBLES.size()]
+			h["clase"] = "Noble"; h["noble"] = fam; h["apellido"] = fam[0]
+	elif h["clase"] == "Noble":
+		h["clase"] = "Clase normal"; h["noble"] = []
+		h["apellido"] = Mundo.APELLIDOS[randi() % Mundo.APELLIDOS.size()]
+	h["lineas"] = sel["lineas"] + 1
+	h["magia"] = Mundo.MAGIAS[sel["magia"]][0]
+	h["vara"] = sel["vara"] if h["lineas"] == 3 else -1
+	h["destino3"] = false
+	Juego.crear_personajes()
+	modo_prueba = true
+	reintentos = 0
+	pelear(sel["etapa"])
+
 func titulo() -> void:
 	Sonido.musica("titulo")
 	var c := _pantalla_base(0, 0.25)
@@ -221,6 +332,9 @@ func titulo() -> void:
 	_boton(caja, "Nueva historia", creador)
 	_boton(caja, "Logros (%d/%d)" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros)
 	_boton(caja, "Cómo jugar", como_jugar)
+	if OS.has_feature("web"):
+		var bp := _boton(caja, "Probar una etapa", selector_prueba, 34)
+		bp.add_theme_color_override("font_color", Color("#9ad8ff"))
 	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 13, Color("#d8cfee"))
 	_contorno(pie, 6)
 
@@ -477,6 +591,9 @@ func pelear(etapa: int) -> void:
 	p.terminada.connect(func(r): _fin_pelea(etapa, r))
 
 func _fin_pelea(etapa: int, r: String) -> void:
+	if modo_prueba and r in ["titulo", "ganada"]:
+		selector_prueba()
+		return
 	match r:
 		"titulo":
 			titulo()
