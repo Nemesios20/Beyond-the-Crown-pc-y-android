@@ -76,10 +76,16 @@ func _captura(que: String) -> void:
 				pantalla.heroe.dir = 1
 				if pantalla.heroe.estado in ["quieto", "camina"]:
 					pantalla.heroe._intentar_magia()
-		"mejoras":
+		"objetos":
 			pelear(0)
-			await get_tree().create_timer(1.0).timeout
-			pantalla.mostrar_mejoras()
+			await get_tree().create_timer(0.5).timeout
+			var h = pantalla.heroe
+			h.vida = h.vida_max * 0.5
+			pantalla._crear_objeto("caja", h.p + Vector2(40, 0))
+			pantalla._crear_objeto("farol", h.p + Vector2(80, -18))
+			pantalla._crear_objeto("barril", h.p + Vector2(110, 16))
+			pantalla.soltar("comida", h.p + Vector2(150, 0))
+			pantalla.soltar("cristal", h.p + Vector2(175, 10))
 		"pelea", "pausa", "caida", "aliado":
 			pelear(2 if que == "aliado" else 0)
 			await get_tree().create_timer(1.0).timeout
@@ -213,7 +219,7 @@ func titulo() -> void:
 	caja.add_theme_constant_override("separation", 8)
 	vb.add_child(caja)
 	_boton(caja, "Nueva historia", creador)
-	_boton(caja, "Logros (%d/%d)" % [Juego.datos["logros"].size(), Juego.LOGROS.size()], logros)
+	_boton(caja, "Logros (%d/%d)" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros)
 	_boton(caja, "Cómo jugar", como_jugar)
 	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 13, Color("#d8cfee"))
 	_contorno(pie, 6)
@@ -531,7 +537,7 @@ func final() -> void:
 func logros() -> void:
 	var c := _pantalla_base(0, 0.75)
 	var vb := _columna(c)
-	_label(vb, "Logros · %d de %d" % [Juego.datos["logros"].size(), Juego.LOGROS.size()], 26, Color("#ffe38a"))
+	_label(vb, "Logros · %d de %d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], 26, Color("#ffe38a"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -605,7 +611,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -627,6 +633,12 @@ func _registrar_prueba(fin: Array) -> void:
 				faltan.append(l[0])
 		print("LOGROS SIN CONSEGUIR: ", faltan)
 		print("PRUEBA JEFES: %d jefes revisados, %d fallos, %d atascos -> %s" % [jefes, fallos, atascos, "OK" if fallos == 0 and atascos == 0 and jefes > 0 else "FALLO"])
+		var rotos := 0
+		var recogidos := 0
+		for x in informe:
+			rotos += x["rotos"]
+			recogidos += x["recogidos"]
+		print("PRUEBA OBJETOS: %d rotos, %d recogidos -> %s" % [rotos, recogidos, "OK" if rotos > 0 and recogidos > 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()
 		return

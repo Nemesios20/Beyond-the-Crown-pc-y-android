@@ -895,3 +895,75 @@ func circulo_magico(color: Color) -> ImageTexture:
 	var t := _tex(img)
 	cache[clave] = t
 	return t
+
+# ---------------------------------------------------------
+# Objetos que se rompen y cosas para recoger
+# ---------------------------------------------------------
+## Objetos del escenario: caja, barril y farol (golpe = parpadeo blanco)
+func objeto(tipo: String, golpeado: bool = false) -> ImageTexture:
+	var clave := "obj|%s|%s" % [tipo, golpeado]
+	if cache.has(clave):
+		return cache[clave]
+	var img: Image
+	match tipo:
+		"caja":
+			img = _img(16, 16)
+			var m := Color("#a8743a")
+			_r(img, 1, 2, 14, 13, m)
+			_r(img, 1, 2, 14, 2, m.lightened(0.25))
+			_r(img, 1, 13, 14, 2, m.darkened(0.3))
+			_r(img, 1, 2, 2, 13, m.darkened(0.15))
+			_r(img, 13, 2, 2, 13, m.darkened(0.15))
+			for k in 10:
+				_p(img, 3 + k, 4 + k, m.darkened(0.35))
+				_p(img, 4 + k, 4 + k, m.darkened(0.2))
+		"barril":
+			img = _img(14, 18)
+			var m2 := Color("#8a5a32")
+			_elipse(img, 7, 9, 6.5, 8.5, m2)
+			_r(img, 3, 1, 8, 16, m2)
+			_r(img, 3, 1, 2, 16, m2.lightened(0.2))
+			_r(img, 1, 4, 12, 2, Color("#4a4a52"))
+			_r(img, 1, 12, 12, 2, Color("#4a4a52"))
+			_r(img, 3, 1, 8, 1, m2.lightened(0.35))
+		"farol":
+			img = _img(10, 26)
+			_r(img, 4, 8, 2, 18, Color("#3a2a22"))
+			_r(img, 2, 24, 6, 2, Color("#3a2a22"))
+			_r(img, 1, 1, 8, 8, Color("#2a2a34"))
+			_r(img, 2, 2, 6, 6, Color("#ffd86a"))
+			_r(img, 3, 3, 4, 4, Color("#fff4c0"))
+			_r(img, 0, 0, 10, 1, Color("#2a2a34"))
+	_contorno(img)
+	if golpeado:
+		for j in img.get_height():
+			for i in img.get_width():
+				var c := img.get_pixel(i, j)
+				if c.a > 0:
+					img.set_pixel(i, j, c.lerp(Color.WHITE, 0.7))
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Cosas para recoger: "comida" (vida) y "cristal" (magia)
+func recogible(tipo: String) -> ImageTexture:
+	var clave := "rec|" + tipo
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(12, 12)
+	if tipo == "comida":
+		# pan de miel redondo
+		_elipse(img, 6, 7, 5.5, 4.5, Color("#d8903a"))
+		_elipse(img, 6, 6, 4.5, 3, Color("#eab060"))
+		_r(img, 4, 4, 2, 1, Color("#fff0c0"))
+		_r(img, 3, 7, 6, 1, Color("#a8602a"))
+		_p(img, 8, 5, Color("#ffd23a"))
+	else:
+		# cristal de maná
+		_rombo(img, 6, 6, 4, 5.5, Color("#4ab0ff"))
+		_rombo(img, 6, 5, 2, 3, Color("#b8e8ff"))
+		_p(img, 5, 3, Color.WHITE)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t

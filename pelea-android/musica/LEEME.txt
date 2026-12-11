@@ -18,5 +18,5 @@ Recomendado: .mp3 o .ogg, porque pesan mucho menos que .wav.
 En BeepBox: menú "File" -> "Export Song" -> elige .wav o .mp3.
 La canción se repite sola, así que hazla para que suene bien en bucle.
 
-Si falta un archivo, el juego usa una melodía propia hecha con código.
+Si falta un archivo, ese momento del juego queda en silencio.
 Después de poner canciones nuevas hay que volver a exportar el juego (APK o web).

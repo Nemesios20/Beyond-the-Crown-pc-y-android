@@ -35,6 +35,10 @@ var pausa_t := 0.0
 var shake := 0.0
 var escudo_t := 0.0
 var turnos := {}
+## Interruptor: las mejoras de magia cada dos oleadas están apagadas por ahora
+const MEJORAS_ACTIVAS := false
+var objetos: Array = []    # cajas, barriles y faroles que se rompen
+var recogibles: Array = [] # comida y cristales en el suelo
 var jefe_activo = null
 var t_calma := 0.0  # segundos sin enemigos
 var jefes_creados: Array = []  # para la prueba automática de jefes
@@ -67,6 +71,7 @@ func _ready() -> void:
 	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
 	if etapa == 2:
 		aliado = _crear("aliado", 0, Vector2(120, 160))
+	_poner_objetos()
 	_crear_ui()
 	var titulo: String = NOMBRES_ETAPA[etapa]
 	if etapa == 2:
@@ -194,6 +199,7 @@ func _process(delta: float) -> void:
 			a.actualizar(delta)
 	actores = actores.filter(func(a): return is_instance_valid(a) and not a.is_queued_for_deletion())
 	_actualizar_proyectiles(delta)
+	_actualizar_recogibles(delta)
 	_actualizar_efectos(delta)
 	_camara(delta)
 	_oleadas(delta)
@@ -262,8 +268,127 @@ func _oleadas(delta: float) -> void:
 					estado = "avanzar"
 					cam_max = olas[ola + 1]["x"]
 
+# ---------------------------------------------------------
+# Objetos que se rompen y cosas para recoger
+# ---------------------------------------------------------
+## Qué objetos hay en cada etapa (tipo y lugar), repartidos por el camino
+func _poner_objetos() -> void:
+	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"]][etapa]
+	var xs := []
+	for o in olas:
+		xs.append(o["x"] + 120)
+		xs.append(o["x"] + 250)
+	for k in xs.size():
+		var x: float = xs[k] + randf_range(-30, 30)
+		if x > largo - 40:
+			continue
+		var y: float = [120.0, 166.0, 142.0][k % 3] + randf_range(-4, 4)
+		_crear_objeto(tipos[k % 2], Vector2(x, y))
+
+func _crear_objeto(tipo: String, pos: Vector2) -> void:
+	var s := Sprite2D.new()
+	s.texture = Arte.objeto(tipo)
+	s.centered = false
+	s.scale = Vector2(1.5, 1.5)
+	s.position = Vector2(pos.x - s.texture.get_width() * 0.75, pos.y - s.texture.get_height() * 1.5 + 2)
+	s.z_index = int(pos.y)
+	actores_nodo.add_child(s)
+	objetos.append({"tipo": tipo, "p": pos, "vida": 2, "s": s})
+
+func _golpear_objetos(desde: Vector2, dir: int, alc: float, dano: float) -> void:
+	for ob in objetos.duplicate():
+		var dx: float = (ob["p"].x - desde.x) * dir
+		if dx > -6 and dx < alc + 10 and abs(ob["p"].y - desde.y) < 10:
+			_danar_objeto(ob, dano)
+
+func _danar_objeto(ob: Dictionary, _dano: float) -> void:
+	ob["vida"] -= 1
+	Sonido.tocar("golpe", 1.4)
+	_chispa(ob["p"] + Vector2(0, -14), Color("#e8c890"), 0.7)
+	if ob["vida"] > 0:
+		ob["s"].texture = Arte.objeto(ob["tipo"], true)
+		var tipo: String = ob["tipo"]
+		var ref: WeakRef = weakref(ob["s"])  # por si el objeto se rompe antes de volver a su color
+		get_tree().create_timer(0.08).timeout.connect(func():
+			var spr = ref.get_ref()
+			if spr != null:
+				spr.texture = Arte.objeto(tipo))
+		return
+	objetos.erase(ob)
+	ob["s"].queue_free()
+	_estallido(ob["p"], Color("#c8945a"))
+	Juego.partida["rotos"] = Juego.partida.get("rotos", 0) + 1
+	Juego.logro("rompe")
+	if Juego.partida["rotos"] >= 10:
+		Juego.logro("rompe10")
+	# casi siempre sueltan algo: comida si te falta vida, si no cristal
+	var r := randf()
+	if r < 0.85:
+		var falta_vida: bool = is_instance_valid(heroe) and heroe.vida < heroe.vida_max * 0.7
+		soltar("comida" if (falta_vida and r < 0.6) or r < 0.35 else "cristal", ob["p"])
+
+## Deja comida o un cristal en el suelo
+func soltar(tipo: String, pos: Vector2) -> void:
+	var s := Sprite2D.new()
+	s.texture = Arte.recogible(tipo)
+	s.scale = Vector2(1.5, 1.5)
+	actores_nodo.add_child(s)
+	recogibles.append({"tipo": tipo, "p": pos, "s": s, "t": 0.0})
+
+func _actualizar_recogibles(delta: float) -> void:
+	for r in recogibles.duplicate():
+		r["t"] += delta
+		var s: Sprite2D = r["s"]
+		# rebota al salir y luego flota un poco
+		var salto: float = max(0.0, 20.0 * sin(min(r["t"], 0.4) / 0.4 * PI)) if r["t"] < 0.4 else 2.0 * sin(r["t"] * 4)
+		s.position = Vector2(r["p"].x, r["p"].y - 10 - salto)
+		s.z_index = int(r["p"].y)
+		if r["t"] > 9.0:
+			s.visible = int(r["t"] * 10) % 2 == 0  # parpadea antes de desaparecer
+		if r["t"] > 12.0:
+			_quitar_recogible(r)
+			continue
+		if r["t"] > 0.4 and is_instance_valid(heroe) and heroe.vida > 0 and abs(heroe.p.x - r["p"].x) < 14 and abs(heroe.p.y - r["p"].y) < 10:
+			_recoger(r)
+
+func _recoger(r: Dictionary) -> void:
+	if r["tipo"] == "comida":
+		heroe.vida = min(heroe.vida_max, heroe.vida + heroe.vida_max * 0.25)
+		Juego.logro("comida")
+		anunciar_mini("+VIDA", Color("#7ae07a"), heroe)
+	else:
+		heroe.mana = min(100.0, heroe.mana + 50.0)
+		Juego.logro("cristal")
+		anunciar_mini("+MAGIA", Color("#6ac0ff"), heroe)
+	Juego.partida["recogidos"] = Juego.partida.get("recogidos", 0) + 1
+	Sonido.tocar("logro", 1.6)
+	_quitar_recogible(r)
+
+func _quitar_recogible(r: Dictionary) -> void:
+	recogibles.erase(r)
+	if is_instance_valid(r["s"]):
+		r["s"].queue_free()
+
+## Texto pequeño que sube sobre la cabeza
+func anunciar_mini(txt: String, color: Color, a) -> void:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_size_override("font_size", 9)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 3)
+	l.position = Vector2(a.p.x - 14, a.p.y - 62)
+	l.z_index = 500
+	mundo.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 14, 0.7)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(l.queue_free)
+
 ## Cuenta las oleadas superadas (sin repetir si reintentas) y cada dos ofrece una mejora
 func _contar_oleada() -> void:
+	if not MEJORAS_ACTIVAS:
+		return
 	var hechas: Dictionary = Juego.partida.get("olas_hechas", {})
 	if ola + 1 <= int(hechas.get(etapa, 0)):
 		return
@@ -380,6 +505,8 @@ func rivales_de(a) -> Array:
 
 func golpear(a, alc: float, dano: float, retroceso: float, derriba: bool, excluir: Array = []) -> Array:
 	var hits := []
+	if a == heroe:
+		_golpear_objetos(a.p, a.dir, alc, dano)
 	for o in rivales_de(a):
 		if o in excluir:
 			continue
@@ -491,6 +618,10 @@ func _actualizar_proyectiles(delta: float) -> void:
 		if randf() < 0.35 + pr["pot"] * 0.2:
 			var atras := Vector2(-sign(pr["vx"]) * pr["u"] * 1.5, randf_range(-3, 3))
 			_chispa(s.position + atras, pr["color"].lightened(randf() * 0.4), 0.35 + pr["pot"] * 0.15)
+		if pr.get("heroe", false):
+			for ob in objetos.duplicate():
+				if abs(ob["p"].x - pr["p"].x) < 10 and abs(ob["p"].y - pr["p"].y) < 10:
+					_danar_objeto(ob, pr["dano"])
 		for o in actores:
 			if not is_instance_valid(o) or o.equipo == pr["equipo"] or not o.puede_ser_golpeado() or o in pr["golpeados"]:
 				continue
@@ -644,6 +775,8 @@ func invocar_secuaces(v) -> void:
 
 func enemigo_vencido(a) -> void:
 	Sonido.tocar("ko")
+	if not a.jefe and randf() < 0.12:
+		soltar("comida" if randf() < 0.5 else "cristal", a.p)
 	Juego.registrar_ko()
 	if a.jefe:
 		match a.tipo:

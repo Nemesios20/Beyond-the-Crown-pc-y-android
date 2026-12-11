@@ -13,8 +13,13 @@ const LOGROS := [
 	["patada", "Patada voladora", "Derriba a un enemigo con una patada en el aire.", false],
 	["chispa", "Chispa", "Lanza tu primer hechizo.", false],
 	["voltereta", "¡Rueda!", "Haz tu primera voltereta.", false],
-	["mejora", "Más poder", "Elige tu primera mejora de magia.", false],
-	["mejoras5", "Varita legendaria", "Elige 5 mejoras de magia en una historia.", false],
+	["rompe", "¡Crac!", "Rompe una caja, un barril o un farol.", false],
+	["rompe10", "Destructor de cajas", "Rompe 10 objetos en una historia.", false],
+	["comida", "Buen provecho", "Recoge un pan de miel.", false],
+	["cristal", "Brillo azul", "Recoge un cristal de maná.", false],
+	# Apagados mientras las mejoras de magia estén desactivadas:
+	# ["mejora", "Más poder", "Elige tu primera mejora de magia.", false],
+	# ["mejoras5", "Varita legendaria", "Elige 5 mejoras de magia en una historia.", false],
 	["esquiva", "Ni me tocaste", "Esquiva un ataque rodando.", false],
 	["giro", "Tornado", "Acierta una patada giratoria.", false],
 	["cielo", "Directo al cielo", "Lanza a un enemigo por los aires con una patada alta.", false],
@@ -112,7 +117,17 @@ func tiene(id: String) -> bool:
 func mejora(id: String) -> int:
 	return int(partida.get("mejoras", {}).get(id, 0))
 
+## Cuántos logros de la lista tienes (ignora logros guardados que ya no existen)
+func logros_conseguidos() -> int:
+	var n := 0
+	for l in LOGROS:
+		if tiene(l[0]):
+			n += 1
+	return n
+
 func logro(id: String) -> void:
+	if info_logro(id)[2] == "":
+		return  # logro que no está en la lista (por ejemplo, apagado)
 	if tiene(id):
 		return
 	datos["logros"][id] = true

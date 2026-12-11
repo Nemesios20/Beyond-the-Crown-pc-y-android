@@ -32,7 +32,7 @@ Todo el dibujo y los sonidos se generan con código: no hay imágenes ni música
 
 Pon tus canciones (por ejemplo de BeepBox) en `pelea-android/musica/` con estos nombres:
 `titulo`, `bosque`, `torneo`, `ruinas`, `jefe`, `final`, `caida` (.mp3, .ogg o .wav).
-Si falta una, suena una melodía hecha con código. Lee `musica/LEEME.txt`.
+Si falta una, ese momento queda en silencio. Lee `musica/LEEME.txt`.
 
 ## Prueba automática
 
