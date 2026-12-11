@@ -1,0 +1,239 @@
+extends Control
+## Caja de diálogo con retratos, texto que se escribe solo y opciones.
+
+signal terminado
+
+const Historia := preload("res://scripts/historia.gd")
+
+var lineas: Array = []
+var i := -1
+var escribiendo := false
+var visibles := 0.0
+var retrato_izq: TextureRect
+var retrato_der: TextureRect
+var caja: PanelContainer
+var nombre_lbl: Label
+var texto_lbl: Label
+var opciones_box: VBoxContainer
+var aviso: Label
+var esperando_opcion := false
+var t_auto := 0.0
+
+func configurar(l: Array, etapa_fondo: int = -1) -> void:
+	lineas = l.duplicate()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if etapa_fondo >= 0:
+		var fo = preload("res://scripts/fondo.gd").new()
+		fo.etapa = etapa_fondo
+		fo.scale = Vector2(2, 2)
+		add_child(fo)
+	var velo := ColorRect.new()
+	velo.color = Color(0.03, 0.02, 0.06, 0.55 if etapa_fondo >= 0 else 0.6)
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(velo)
+	retrato_izq = _retrato(true)
+	retrato_der = _retrato(false)
+	caja = PanelContainer.new()
+	caja.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	caja.anchor_top = 1.0
+	caja.offset_top = -118
+	caja.offset_left = 12
+	caja.offset_right = -12
+	caja.offset_bottom = -10
+	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#140f24ee")
+	sb.border_color = Color("#e8d9a8")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	caja.add_theme_stylebox_override("panel", sb)
+	add_child(caja)
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caja.add_child(vb)
+	nombre_lbl = Label.new()
+	nombre_lbl.add_theme_font_size_override("font_size", 17)
+	vb.add_child(nombre_lbl)
+	texto_lbl = Label.new()
+	texto_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_lbl.add_theme_font_size_override("font_size", 16)
+	texto_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(texto_lbl)
+	aviso = Label.new()
+	aviso.text = "Toca para seguir >>"
+	aviso.add_theme_font_size_override("font_size", 12)
+	aviso.add_theme_color_override("font_color", Color("#e8d9a8"))
+	aviso.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	aviso.position = Vector2(-150, -28)
+	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(aviso)
+	aviso.anchor_left = 1; aviso.anchor_top = 1; aviso.anchor_right = 1; aviso.anchor_bottom = 1
+	aviso.offset_left = -150; aviso.offset_top = -30; aviso.offset_right = -22; aviso.offset_bottom = -12
+	opciones_box = VBoxContainer.new()
+	opciones_box.add_theme_constant_override("separation", 8)
+	opciones_box.set_anchors_preset(Control.PRESET_CENTER)
+	opciones_box.anchor_left = 0.5; opciones_box.anchor_right = 0.5; opciones_box.anchor_top = 0.0; opciones_box.anchor_bottom = 0.0
+	opciones_box.offset_left = -220; opciones_box.offset_right = 220; opciones_box.offset_top = 40
+	add_child(opciones_box)
+	var saltar := Button.new()
+	saltar.text = "Saltar >>"
+	saltar.anchor_left = 1; saltar.anchor_right = 1
+	saltar.offset_left = -120; saltar.offset_right = -10; saltar.offset_top = 8; saltar.offset_bottom = 44
+	saltar.pressed.connect(_saltar)
+	add_child(saltar)
+	_siguiente()
+
+func _retrato(izq: bool) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.anchor_top = 1; tr.anchor_bottom = 1
+	if izq:
+		tr.anchor_left = 0; tr.anchor_right = 0
+		tr.offset_left = 18; tr.offset_right = 18 + 168
+	else:
+		tr.anchor_left = 1; tr.anchor_right = 1
+		tr.offset_left = -186; tr.offset_right = -18
+		tr.flip_h = true
+	tr.offset_top = -118 - 168; tr.offset_bottom = -118
+	add_child(tr)
+	return tr
+
+## Datos de quien habla: [nombre, color, retrato, a la izquierda]
+func _hablante(q: String) -> Array:
+	var h: Dictionary = Juego.heroe
+	match q:
+		"narrador":
+			return ["", Color("#e8d9a8"), null, true]
+		"caballo":
+			return ["La voz del caballo", Color("#b49cff"), Arte.caballo(), true]
+		"heroe":
+			var e: Dictionary = Mundo.ESCUELAS.get(h.get("escuela", ""), {"color": Color("#c8c0d8"), "claro": Color.WHITE})
+			var ex := {}
+			if h.get("vara", -1) >= 0:
+				ex["insignia"] = Color(Mundo.VARAS[h["vara"]][6])
+			return [h["nombre"], e["claro"], Arte.retrato(h, e["color"], e["claro"], ex), false]
+		"villano":
+			var v: Dictionary = h["villano"]
+			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}), true]
+	var p: Dictionary = h.get(q, {})
+	var esc: Dictionary = Mundo.ESCUELAS.get(p.get("escuela", "E"), Mundo.ESCUELAS["E"])
+	var ex2 := {}
+	if q == "rival":
+		ex2["enfadado"] = true
+	if q == "mentor":
+		ex2["insignia"] = Color("#ffd700")
+	var titulo: String = p.get("nombre", "?")
+	if q == "mentor":
+		titulo += " · Visionario Divino"
+	else:
+		titulo += " · " + esc["corto"]
+	return [titulo, esc["claro"], Arte.retrato(p, esc["color"], esc["claro"], ex2), true]
+
+func _siguiente() -> void:
+	i += 1
+	if i >= lineas.size():
+		terminado.emit()
+		queue_free()
+		return
+	var l: Dictionary = lineas[i]
+	var hb := _hablante(l["q"])
+	nombre_lbl.text = hb[0]
+	nombre_lbl.visible = hb[0] != ""
+	nombre_lbl.add_theme_color_override("font_color", hb[1])
+	texto_lbl.text = l["t"]
+	texto_lbl.add_theme_color_override("font_color", Color("#f4eedd") if l["q"] != "narrador" else Color("#d8cfee"))
+	retrato_izq.texture = hb[2] if hb[3] else null
+	retrato_der.texture = hb[2] if not hb[3] else null
+	if l["q"] != "heroe" and l["q"] != "narrador":
+		# deja al héroe en gris a la derecha para que se vea la conversación
+		var hh := _hablante("heroe")
+		retrato_der.texture = hh[2]
+		retrato_der.modulate = Color(0.45, 0.45, 0.55)
+		retrato_izq.modulate = Color.WHITE
+	else:
+		retrato_der.modulate = Color.WHITE
+	texto_lbl.visible_characters = 0
+	visibles = 0
+	escribiendo = true
+	esperando_opcion = false
+	for c in opciones_box.get_children():
+		c.queue_free()
+	aviso.visible = false
+
+func _process(delta: float) -> void:
+	if i < 0 or i >= lineas.size():
+		return
+	if escribiendo:
+		var antes := int(visibles)
+		visibles += delta * 55.0
+		texto_lbl.visible_characters = int(visibles)
+		if int(visibles) != antes and int(visibles) % 3 == 0:
+			Sonido.tocar("texto")
+		if visibles >= texto_lbl.text.length():
+			_fin_escritura()
+	if Juego.prueba:
+		t_auto += delta
+		if t_auto > 0.05:
+			t_auto = 0
+			if esperando_opcion:
+				var op: Array = lineas[i]["op"]
+				_elegir(op[randi() % op.size()][1])
+			else:
+				_tocar()
+
+func _fin_escritura() -> void:
+	escribiendo = false
+	texto_lbl.visible_characters = -1
+	var op: Array = lineas[i].get("op", [])
+	if op.is_empty():
+		aviso.visible = true
+		return
+	esperando_opcion = true
+	for o in op:
+		var b := Button.new()
+		b.text = o[0]
+		b.custom_minimum_size = Vector2(0, 46)
+		var ef: String = o[1]
+		b.pressed.connect(func(): _elegir(ef))
+		opciones_box.add_child(b)
+
+func _elegir(efecto: String) -> void:
+	Sonido.tocar("boton")
+	var resp := Historia.aplicar(efecto)
+	if resp != "":
+		lineas.insert(i + 1, {"q": "narrador", "t": resp, "op": []})
+	_siguiente()
+
+func _tocar() -> void:
+	if escribiendo:
+		_fin_escritura()
+	elif not esperando_opcion:
+		_siguiente()
+
+func _gui_input(ev: InputEvent) -> void:
+	if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT):
+		_tocar()
+		accept_event()
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("golpe") or ev.is_action_pressed("salto"):
+		_tocar()
+		get_viewport().set_input_as_handled()
+
+func _saltar() -> void:
+	# Las opciones que no elegiste se resuelven con la primera
+	while i < lineas.size():
+		var op: Array = lineas[i].get("op", [])
+		if not op.is_empty():
+			Historia.aplicar(op[-1][1])
+		i += 1
+	terminado.emit()
+	queue_free()

@@ -1,0 +1,638 @@
+extends Node
+## Pixel art hecho con código: personajes, retratos, monstruos, efectos y fondos.
+## No usa imágenes externas: todo se dibuja aquí, pixel a pixel.
+
+const BORDE := Color("#1a1020")
+var cache := {}
+
+func _img(w: int, h: int) -> Image:
+	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+
+func _r(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	for j in range(y, y + h):
+		for i in range(x, x + w):
+			if i >= 0 and j >= 0 and i < img.get_width() and j < img.get_height():
+				img.set_pixel(i, j, c)
+
+func _p(img: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
+		img.set_pixel(x, y, c)
+
+func _elipse(img: Image, cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
+	for j in range(int(cy - ry) - 1, int(cy + ry) + 2):
+		for i in range(int(cx - rx) - 1, int(cx + rx) + 2):
+			var dx := (i + 0.5 - cx) / rx
+			var dy := (j + 0.5 - cy) / ry
+			if dx * dx + dy * dy <= 1.0:
+				_p(img, i, j, c)
+
+## Añade un borde oscuro alrededor de lo dibujado (da el look de pixel art)
+func _contorno(img: Image, c: Color = BORDE) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var marcar := []
+	for j in h:
+		for i in w:
+			if img.get_pixel(i, j).a > 0.1:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var x: int = i + d.x
+				var y: int = j + d.y
+				if x >= 0 and y >= 0 and x < w and y < h and img.get_pixel(x, y).a > 0.1 and img.get_pixel(x, y) != c:
+					marcar.append(Vector2i(i, j))
+					break
+	for m in marcar:
+		img.set_pixelv(m, c)
+
+func _k(ap: Dictionary) -> String:
+	return "%s%s%s%s%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0)]
+
+func _tex(img: Image) -> ImageTexture:
+	return ImageTexture.create_from_image(img)
+
+## Dibuja una matriz de texto con una paleta (cada letra es un color)
+func _matriz(filas: Array, paleta: Dictionary, escala: int = 1) -> Image:
+	var img := _img(filas[0].length() * escala, filas.size() * escala)
+	for j in filas.size():
+		var fila: String = filas[j]
+		for i in fila.length():
+			var ch := fila[i]
+			if paleta.has(ch):
+				_r(img, i * escala, j * escala, escala, escala, paleta[ch])
+	return img
+
+# =========================================================
+# PERSONAJES (24 x 32, mirando a la derecha, pies abajo al centro)
+# =========================================================
+## ap: aspecto (genero, pelo, peinado, ojos, piel). ropa/adorno: colores de la túnica.
+## pose: quieto, camina, golpe1, golpe2, golpe3, salto, patada, magia, dolor, suelo, victoria
+func personaje(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int = 0, extra: Dictionary = {}) -> ImageTexture:
+	var clave := "pj|%s|%s|%s|%s|%d|%s" % [_k(ap), ropa.to_html(), adorno.to_html(), pose, fase, str(extra)]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _cuerpo(ap, ropa, adorno, pose, fase, extra)
+	if pose == "suelo":
+		img.rotate_90(COUNTERCLOCKWISE)
+		var img2 := _img(32, 32)
+		img2.blit_rect(img, Rect2i(0, 0, 32, 24), Vector2i(0, 8))
+		img = img2
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int, extra: Dictionary) -> Image:
+	var img := _img(24, 32)
+	var piel := Color(Mundo.PIELES[ap.get("piel", 0)][1])
+	var pelo := Color(Mundo.PELOS[ap.get("pelo", 0)][1])
+	var ojo := Color(Mundo.OJOS[ap.get("ojos", 0)][1])
+	var peinado: int = ap.get("peinado", 0)
+	var oscuro := ropa.darkened(0.3)
+	var bota := Color("#3a2a2a")
+	var pantalon := ropa.darkened(0.55)
+	var dx := 0      # inclinación del cuerpo
+	var dy := 0      # subir/bajar (respirar, saltar)
+	if pose == "quieto" and fase % 2 == 1:
+		dy = 1
+	if pose in ["golpe1", "golpe2", "magia"]:
+		dx = 1
+	if pose == "dolor":
+		dx = -1
+	if pose == "victoria":
+		dy = 0
+
+	# Capa (villano)
+	if extra.has("capa"):
+		var cc: Color = extra["capa"]
+		_r(img, 6 + dx, 12 + dy, 5, 16, cc)
+		_r(img, 5 + dx, 20 + dy, 4, 9, cc.darkened(0.2))
+
+	# Pelo largo / coleta por detrás
+	if not extra.has("capucha"):
+		if peinado == 1:
+			_r(img, 6 + dx, 4 + dy, 4, 11, pelo.darkened(0.15))
+		elif peinado == 2:
+			_r(img, 5 + dx, 4 + dy, 3, 3, pelo.darkened(0.15))
+			_r(img, 4 + dx, 6 + dy, 3, 7 + (fase % 2), pelo.darkened(0.15))
+
+	# Brazo de atrás
+	var b_atras := ropa.darkened(0.45)
+	match pose:
+		"golpe2":
+			_r(img, 13 + dx, 14 + dy, 8, 2, b_atras)
+			_r(img, 21 + dx, 13 + dy, 2, 3, piel.darkened(0.15))
+		"magia":
+			_r(img, 12 + dx, 15 + dy, 7, 2, b_atras)
+			_r(img, 19 + dx, 15 + dy, 2, 2, piel.darkened(0.15))
+		"dolor", "victoria":
+			_r(img, 8 + dx, 8 + dy, 2, 6, b_atras)
+			_r(img, 8 + dx, 7 + dy, 2, 2, piel.darkened(0.15))
+		_:
+			var sw := 0
+			if pose == "camina":
+				sw = [1, 0, -1, 0][fase % 4]
+			_r(img, 9 + dx - sw, 13 + dy, 2, 6, b_atras)
+			_r(img, 9 + dx - sw, 19 + dy, 2, 2, piel.darkened(0.15))
+
+	# Piernas
+	match pose:
+		"salto":
+			_r(img, 9, 21 + dy, 3, 4, pantalon)
+			_r(img, 13, 22 + dy, 3, 4, pantalon)
+			_r(img, 9, 25 + dy, 3, 2, bota)
+			_r(img, 13, 26 + dy, 3, 2, bota)
+		"patada":
+			_r(img, 9, 21, 3, 5, pantalon)
+			_r(img, 9, 26, 3, 2, bota)
+			_r(img, 14, 21, 7, 3, pantalon)
+			_r(img, 21, 20, 3, 4, bota)
+		"golpe3":
+			_r(img, 8, 23, 3, 6, pantalon)
+			_r(img, 8, 29, 3, 2, bota)
+			_r(img, 14, 21, 7, 3, pantalon)
+			_r(img, 21, 20, 3, 4, bota)
+		_:
+			var a := 0
+			var b := 0
+			if pose == "camina":
+				a = [2, 1, -2, -1][fase % 4]
+				b = -a
+			_r(img, 9 + b, 23, 3, 6, pantalon.darkened(0.15))
+			_r(img, 13 + a, 23, 3, 6, pantalon)
+			_r(img, 9 + b, 29, 3, 2, bota)
+			_r(img, 13 + a, 29, 3, 2, bota)
+
+	# Túnica
+	_r(img, 8 + dx, 12 + dy, 8, 11, ropa)
+	_r(img, 8 + dx, 12 + dy, 2, 11, oscuro)
+	if ap.get("genero", "M") == "F":
+		_r(img, 7 + dx, 19 + dy, 10, 5, ropa)
+		_r(img, 7 + dx, 19 + dy, 2, 5, oscuro)
+	_r(img, 8 + dx, 18 + dy, 8, 1, adorno)          # cinturón
+	_r(img, 11 + dx, 12 + dy, 3, 1, adorno)         # cuello
+	if extra.has("insignia"):
+		_p(img, 14 + dx, 14 + dy, extra["insignia"])
+
+	# Cabeza
+	var hx := 8 + dx
+	var hy := 3 + dy
+	if pose == "dolor":
+		hx -= 1
+	_r(img, hx, hy, 8, 9, piel)
+	_r(img, hx, hy, 1, 9, piel.darkened(0.12))
+	# Ojos y boca
+	if extra.has("mascara"):
+		_r(img, hx + 1, hy + 5, 7, 4, extra["mascara"])
+		_p(img, hx + 4, hy + 4, Color("#ff3050"))
+		_p(img, hx + 6, hy + 4, Color("#ff3050"))
+	else:
+		_p(img, hx + 4, hy + 4, ojo)
+		_p(img, hx + 6, hy + 4, ojo)
+		_p(img, hx + 5, hy + 7, piel.darkened(0.3) if pose != "victoria" else Color("#a03030"))
+	# Pelo / capucha
+	if extra.has("capucha"):
+		var cap: Color = extra["capucha"]
+		_r(img, hx - 1, hy - 1, 10, 3, cap)
+		_r(img, hx - 1, hy, 3, 10, cap)
+		_r(img, hx + 7, hy, 2, 3, cap)
+	else:
+		_r(img, hx - 1, hy - 1, 10, 3, pelo)
+		_r(img, hx - 1, hy + 1, 3, 4, pelo)
+		_r(img, hx + 5, hy + 2, 3, 1, pelo)
+		_p(img, hx + 8, hy + 2, pelo)
+		if peinado == 3:
+			for k in 4:
+				_p(img, hx + k * 2, hy - 2, pelo)
+				_p(img, hx + k * 2 + 1, hy - 3, pelo.lightened(0.15))
+		_r(img, hx + 1, hy - 1, 5, 1, pelo.lightened(0.2))
+	if extra.has("corona"):
+		var co: Color = extra["corona"]
+		_r(img, hx, hy - 2, 8, 1, co)
+		_p(img, hx + 1, hy - 3, co)
+		_p(img, hx + 4, hy - 3, co)
+		_p(img, hx + 7, hy - 3, co)
+
+	# Brazo de delante
+	match pose:
+		"golpe1":
+			_r(img, 14 + dx, 14 + dy, 7, 2, ropa.lightened(0.1))
+			_r(img, 21 + dx, 13 + dy, 3, 3, piel)
+		"golpe2":
+			_r(img, 13 + dx, 13 + dy, 2, 5, ropa.lightened(0.1))
+			_r(img, 13 + dx, 18 + dy, 2, 2, piel)
+		"golpe3", "patada":
+			_r(img, 12, 13, 2, 4, ropa.lightened(0.1))
+			_r(img, 10, 15, 3, 2, piel)
+		"magia":
+			_r(img, 14 + dx, 14 + dy, 6, 2, ropa.lightened(0.1))
+			_r(img, 20 + dx, 13 + dy, 2, 3, piel)
+		"dolor":
+			_r(img, 14 + dx, 9 + dy, 2, 5, ropa.lightened(0.1))
+			_r(img, 14 + dx, 8 + dy, 2, 2, piel)
+		"victoria":
+			_r(img, 14 + dx, 5 + dy, 2, 8, ropa.lightened(0.1))
+			_r(img, 14 + dx, 3 + dy, 2, 2, piel)
+		"salto":
+			_r(img, 14, 12 + dy, 4, 2, ropa.lightened(0.1))
+			_r(img, 17, 10 + dy, 2, 2, piel)
+		_:
+			var sw2 := 0
+			if pose == "camina":
+				sw2 = [-1, 0, 1, 0][fase % 4]
+			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 13 + dx + sw2, 19 + dy, 2, 2, piel)
+	if extra.has("vara"):
+		var vc: Color = extra["vara"]
+		var hand := Vector2i(14 + dx, 20 + dy)
+		if pose in ["golpe1", "magia"]:
+			hand = Vector2i(21 + dx, 14 + dy)
+		elif pose == "victoria":
+			hand = Vector2i(14 + dx, 3 + dy)
+		_r(img, hand.x + 1, hand.y - 6, 1, 9, Color("#6a4a2a"))
+		_r(img, hand.x, hand.y - 8, 3, 3, vc)
+	return img
+
+## Retrato grande (48 x 48) para los diálogos
+func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {}) -> ImageTexture:
+	var clave := "ret|%s|%s|%s|%s" % [_k(ap), ropa.to_html(), adorno.to_html(), str(extra)]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(48, 48)
+	var piel := Color(Mundo.PIELES[ap.get("piel", 0)][1])
+	var pelo := Color(Mundo.PELOS[ap.get("pelo", 0)][1])
+	var ojo := Color(Mundo.OJOS[ap.get("ojos", 0)][1])
+	var peinado: int = ap.get("peinado", 0)
+	var fem: bool = ap.get("genero", "M") == "F"
+	# pelo de atrás
+	if not extra.has("capucha"):
+		if peinado == 1:
+			_r(img, 11, 12, 26, 30, pelo.darkened(0.15))
+		elif peinado == 2:
+			_r(img, 34, 14, 7, 22, pelo.darkened(0.15))
+	if extra.has("capa"):
+		_r(img, 2, 34, 44, 14, extra["capa"])
+	# hombros
+	_r(img, 6, 38, 36, 10, ropa)
+	_r(img, 6, 38, 6, 10, ropa.darkened(0.3))
+	_r(img, 18, 37, 12, 3, adorno)
+	_r(img, 22, 40, 4, 8, adorno.darkened(0.2))
+	if extra.has("insignia"):
+		_r(img, 32, 41, 3, 3, extra["insignia"])
+	# cuello y cara
+	_r(img, 20, 31, 8, 7, piel.darkened(0.15))
+	_elipse(img, 24, 23, 10, 12, piel)
+	_r(img, 14, 22, 2, 6, piel.darkened(0.1))
+	# ojos
+	if extra.has("mascara"):
+		_r(img, 14, 24, 20, 10, extra["mascara"])
+		_r(img, 18, 21, 3, 2, Color("#ff3050"))
+		_r(img, 27, 21, 3, 2, Color("#ff3050"))
+	else:
+		for ox in [17, 27]:
+			_r(img, ox, 21, 4, 3, Color.WHITE)
+			_r(img, ox + 1, 21, 2, 3, ojo)
+			_p(img, ox + 1, 21, ojo.lightened(0.5))
+			_r(img, ox, 19, 4, 1, pelo.darkened(0.3))
+		if extra.has("enfadado"):
+			_p(img, 20, 18, pelo.darkened(0.3))
+			_p(img, 27, 18, pelo.darkened(0.3))
+		_r(img, 23, 26, 2, 1, piel.darkened(0.25))
+		_r(img, 22, 30, 4, 1, piel.darkened(0.35) if not fem else Color("#c05060"))
+	# pelo / capucha
+	if extra.has("capucha"):
+		var cap: Color = extra["capucha"]
+		_elipse(img, 24, 17, 14, 10, cap)
+		_r(img, 10, 17, 5, 22, cap)
+		_r(img, 33, 17, 5, 22, cap)
+	else:
+		_elipse(img, 24, 14, 12, 7, pelo)
+		_r(img, 13, 13, 4, 12, pelo)
+		_r(img, 31, 13, 4, 10, pelo)
+		_r(img, 16, 14, 16, 3, pelo)
+		_r(img, 18, 9, 10, 2, pelo.lightened(0.2))
+		match peinado:
+			0:
+				_r(img, 26, 16, 6, 2, pelo)
+			1:
+				_r(img, 12, 16, 4, 24, pelo)
+				_r(img, 32, 16, 4, 24, pelo)
+			2:
+				_r(img, 22, 7, 4, 2, adorno)
+			3:
+				for k in 6:
+					_r(img, 13 + k * 4, 4 + (k % 2) * 2, 3, 5, pelo)
+	if extra.has("corona"):
+		var co: Color = extra["corona"]
+		_r(img, 15, 6, 18, 3, co)
+		for k in 4:
+			_r(img, 15 + k * 5, 3, 3, 3, co)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## El caballo del examen
+func caballo() -> ImageTexture:
+	if cache.has("caballo"):
+		return cache["caballo"]
+	var filas := [
+		"..........mm............",
+		".........mmmm...........",
+		"........mmmmmww.........",
+		".......mmmmmwwww........",
+		"......mmmmmwwwwww.......",
+		".....mmmmmwwwwwwww......",
+		"....mmmmmwwwwweewww.....",
+		"....mmmmwwwwwwwewwww....",
+		"...mmmmwwwwwwwwwwwwww...",
+		"...mmmwwwwwwwwwwwwwwww..",
+		"..mmmmwwwwwwwwwwwwwwwww.",
+		"..mmmwwwwwswwwwwwwwwwwww",
+		".mmmmwwwwss..swwwwwwwnww",
+		".mmmwwwwss....swwwwwwwww",
+		".mmmwwwss......sswwwwwws",
+		"mmmmwwss.........ssssss.",
+		"mmmwwwss................",
+		"mmmwwwws................",
+		"mmwwwwws................",
+		"mmwwwwwws...............",
+		"mwwwwwwwws..............",
+		"mwwwwwwwwws.............",
+	]
+	var img := _matriz(filas, {"m": Color("#7a4fd0"), "w": Color("#efe6d6"), "s": Color("#c2b29a"), "e": Color("#40d0ff"), "n": Color("#3a2a2a")}, 2)
+	_contorno(img)
+	var t := _tex(img)
+	cache["caballo"] = t
+	return t
+
+# =========================================================
+# MONSTRUOS
+# =========================================================
+func gelatina(color: Color, fase: int) -> ImageTexture:
+	var clave := "gel|%s|%d" % [color.to_html(), fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(24, 20)
+	var aplast: int = [0, 1, 2, 1][fase % 4]
+	var ry := 7.0 - aplast
+	var rx := 9.0 + aplast
+	_elipse(img, 12, 19 - ry, rx, ry, color)
+	_elipse(img, 12, 19 - ry + 2, rx - 1, ry - 2, color.darkened(0.15))
+	_elipse(img, 9, 19 - ry * 1.5, 2, 1.5, color.lightened(0.5))
+	_r(img, 13, int(19 - ry) - 1, 2, 3, Color.WHITE)
+	_r(img, 17, int(19 - ry) - 1, 2, 3, Color.WHITE)
+	_p(img, 14, int(19 - ry), BORDE)
+	_p(img, 18, int(19 - ry), BORDE)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+func diablillo(fase: int) -> ImageTexture:
+	var clave := "diab|%d" % fase
+	if cache.has(clave):
+		return cache[clave]
+	var alas_arriba := [
+		"ww..h......h..ww",
+		"www.hh....hh.www",
+		"wwww.bbbbbb.wwww",
+		".www.bbbbbbb.ww.",
+		"..w.bbbbbebbe...",
+	]
+	var alas_abajo := [
+		"....h......h....",
+		"....hh....hh....",
+		".....bbbbbb.....",
+		"....bbbbbbbb....",
+		"....bbbbbebbe...",
+	]
+	var resto := [
+		"ww..bbbbbbbbb.ww",
+		"wwwwbbbbbmmmbwww",
+		".wwwbbbbbbbbbww.",
+		"..w.dbbbbbbbd.w.",
+		"....dbbbbbbbd...",
+		".....bbbbbbb....",
+		".....bb...bb....",
+		"....dd....dd...t",
+		"..............tt",
+	]
+	var filas: Array = (alas_arriba if fase % 2 == 0 else alas_abajo) + resto
+	var img := _matriz(filas, {"b": Color("#d0405a"), "d": Color("#8a2040"), "h": Color("#f0e0c0"), "e": Color("#ffe040"), "w": Color("#5a2a70"), "m": Color("#2a0a10"), "t": Color("#d0405a")})
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+func golem(pose: String, fase: int) -> ImageTexture:
+	var clave := "golem|%s|%d" % [pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(40, 44)
+	var piedra := Color("#8a8478")
+	var osc := Color("#5e594f")
+	var musgo := Color("#5fae4a")
+	var dy := 1 if (pose == "quieto" and fase % 2 == 1) else 0
+	# piernas
+	_r(img, 10, 34, 7, 10, osc)
+	_r(img, 23, 34, 7, 10, osc)
+	# cuerpo
+	_r(img, 7, 14 + dy, 26, 21, piedra)
+	_r(img, 7, 14 + dy, 5, 21, osc)
+	for k in 4:
+		_r(img, 12 + k * 5, 20 + dy + (k % 2) * 6, 4, 1, osc)
+	_r(img, 7, 13 + dy, 26, 3, musgo)
+	_p(img, 10, 16 + dy, musgo)
+	_p(img, 24, 16 + dy, musgo)
+	# cabeza
+	_r(img, 13, 3 + dy, 14, 11, piedra)
+	_r(img, 13, 3 + dy, 14, 2, musgo)
+	_r(img, 17, 8 + dy, 3, 2, Color("#80ffb0"))
+	_r(img, 23, 8 + dy, 3, 2, Color("#80ffb0"))
+	# brazos
+	if pose == "ataque":
+		_r(img, 30, 10 + dy, 10, 7, piedra)
+		_r(img, 34, 6 + dy, 6, 6, osc)
+	elif pose == "carga":
+		_r(img, 28, 0, 8, 14, piedra)
+		_r(img, 28, 0, 8, 4, musgo)
+	else:
+		_r(img, 31, 16 + dy, 7, 16, piedra)
+		_r(img, 31, 28 + dy, 8, 6, osc)
+	_r(img, 1, 16 + dy, 7, 16, osc)
+	if pose == "dolor":
+		_r(img, 15, 12, 10, 1, Color("#ffffff"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+# =========================================================
+# EFECTOS
+# =========================================================
+func orbe(color: Color, tam: int = 8) -> ImageTexture:
+	var clave := "orbe|%s|%d" % [color.to_html(), tam]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(tam * 2, tam * 2)
+	_elipse(img, tam, tam, tam, tam, Color(color, 0.35))
+	_elipse(img, tam, tam, tam * 0.7, tam * 0.7, color)
+	_elipse(img, tam - 1, tam - 1, tam * 0.3, tam * 0.3, Color.WHITE)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+func chispa(fase: int) -> ImageTexture:
+	var clave := "chispa|%d" % fase
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(16, 16)
+	var r := 3 + fase * 2
+	var c := Color("#fff6c0")
+	for k in 8:
+		var a := k * PI / 4.0
+		var largo := r if k % 2 == 0 else r - 2
+		for s in range(1, largo):
+			_p(img, 8 + int(round(cos(a) * s)), 8 + int(round(sin(a) * s)), c if s < largo - 1 else Color("#ffb030"))
+	_r(img, 7, 7, 2, 2, Color.WHITE)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+func sombra() -> ImageTexture:
+	if cache.has("sombra"):
+		return cache["sombra"]
+	var img := _img(20, 6)
+	_elipse(img, 10, 3, 10, 3, Color(0, 0, 0, 0.35))
+	var t := _tex(img)
+	cache["sombra"] = t
+	return t
+
+## Silueta gigante de la deidad para la Coronación
+func deidad(color: Color) -> ImageTexture:
+	var clave := "deidad|%s" % color.to_html()
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(64, 80)
+	var c := Color(color, 0.85)
+	var c2 := Color(color.lightened(0.5), 0.95)
+	# alas
+	for k in 6:
+		_elipse(img, 14 - k, 30 + k * 4, 12 - k, 4, Color(color, 0.5))
+		_elipse(img, 50 + k, 30 + k * 4, 12 - k, 4, Color(color, 0.5))
+	# cuerpo y cabeza
+	_elipse(img, 32, 52, 12, 26, c)
+	_elipse(img, 32, 20, 7, 8, c2)
+	# corona
+	for k in 5:
+		_r(img, 24 + k * 4, 8, 2, 4, Color("#fff8d0"))
+	_r(img, 24, 11, 18, 2, Color("#fff8d0"))
+	# ojos
+	_r(img, 28, 19, 2, 2, Color.WHITE)
+	_r(img, 34, 19, 2, 2, Color.WHITE)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+# =========================================================
+# FONDOS (cielo, capa lejana, capa media, suelo) por etapa
+# =========================================================
+func fondo(etapa: int) -> Dictionary:
+	var clave := "fondo|%d" % etapa
+	if cache.has(clave):
+		return cache[clave]
+	var r := RandomNumberGenerator.new()
+	r.seed = 1234 + etapa
+	var cielo_a: Color
+	var cielo_b: Color
+	var lejos_c: Color
+	var suelo_a: Color
+	var suelo_b: Color
+	match etapa:
+		0:
+			cielo_a = Color("#2a1850"); cielo_b = Color("#ff9a5a")
+			lejos_c = Color("#3a2a60"); suelo_a = Color("#3e6a3a"); suelo_b = Color("#7a5a3a")
+		1:
+			cielo_a = Color("#3a7ae0"); cielo_b = Color("#bfe6ff")
+			lejos_c = Color("#6a8ab0"); suelo_a = Color("#9a96a0"); suelo_b = Color("#c8c0b4")
+		_:
+			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
+			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
+	# cielo
+	var cielo := _img(1, 120)
+	for j in 120:
+		cielo.set_pixel(0, j, cielo_a.lerp(cielo_b, pow(j / 119.0, 1.4)))
+	# capa lejana: montañas / colinas
+	var lejos := _img(320, 110)
+	var hgt := 60.0
+	for i in 320:
+		hgt += r.randf_range(-2.2, 2.2)
+		hgt = clamp(hgt, 30, 85)
+		var hh := hgt + sin(i / 320.0 * TAU) * 6
+		_r(lejos, i, int(110 - hh), 1, int(hh), lejos_c)
+		_p(lejos, i, int(110 - hh), lejos_c.lightened(0.15))
+	if etapa == 0:
+		for k in 30:
+			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
+	# capa media
+	var medio := _img(320, 130)
+	match etapa:
+		0:
+			for k in 9:
+				var x := k * 36 + r.randi() % 12
+				var alto := r.randi_range(70, 110)
+				_r(medio, x + 7, 130 - alto + 20, 5, alto - 20, Color("#3a2418"))
+				_elipse(medio, x + 9, 130 - alto + 22, 15, 22, Color("#1f3a2a"))
+				_elipse(medio, x + 7, 130 - alto + 18, 11, 15, Color("#2a5038"))
+				# linterna colgante
+				_r(medio, x + 18, 130 - alto + 34, 1, 8, Color("#2a1a10"))
+				_r(medio, x + 15, 130 - alto + 41, 7, 8, Color("#8a5a20"))
+				_r(medio, x + 16, 130 - alto + 42, 5, 6, Color("#ffd060"))
+				_r(medio, x + 17, 130 - alto + 43, 3, 3, Color("#fff4c0"))
+		1:
+			# muralla y torres con estandartes de las 3 escuelas
+			_r(medio, 0, 70, 320, 60, Color("#b8b0a8"))
+			for k in 40:
+				_r(medio, k * 8, 66, 5, 5, Color("#b8b0a8"))
+				_r(medio, k * 8 + (k % 3) * 2, 80 + (k % 4) * 10, 6, 1, Color("#9a928a"))
+			var colores := [Color("#2f6fdf"), Color("#d33a3a"), Color("#e8b000")]
+			for k in 3:
+				var tx := 30 + k * 105
+				_r(medio, tx, 20, 34, 110, Color("#cfc8c0"))
+				_r(medio, tx, 20, 6, 110, Color("#aaa29a"))
+				for m in 5:
+					_r(medio, tx + m * 7, 14, 5, 6, Color("#cfc8c0"))
+				_r(medio, tx + 13, 50, 8, 12, Color("#40384a"))
+				_r(medio, tx + 9, 26, 16, 22, colores[k])
+				_r(medio, tx + 9, 46, 8, 4, colores[k])
+				_r(medio, tx + 15, 32, 4, 4, Color.WHITE)
+		_:
+			for k in 7:
+				var x := k * 46 + r.randi() % 14
+				var alto := r.randi_range(50, 100)
+				var roto := r.randi_range(0, 12)
+				_r(medio, x, 130 - alto, 14, alto, Color("#4a3a3a"))
+				_r(medio, x, 130 - alto, 4, alto, Color("#3a2a2a"))
+				_r(medio, x - 3, 130 - alto - 4 + roto, 20, 5, Color("#5a4545"))
+				for e in 3:
+					_p(medio, x + r.randi() % 14, 130 - alto + r.randi() % alto, Color("#ff8040"))
+	# suelo (baldosa de 32 x 70)
+	var suelo := _img(32, 70)
+	for j in 70:
+		for i in 32:
+			var c := suelo_a.lerp(suelo_b, j / 69.0 * 0.5)
+			if etapa == 1 and (i % 16 == 0 or j % 12 == 0):
+				c = c.darkened(0.15)
+			elif r.randf() < 0.06:
+				c = c.lightened(0.08)
+			elif r.randf() < 0.05:
+				c = c.darkened(0.1)
+			suelo.set_pixel(i, j, c)
+	if etapa == 0:
+		_r(suelo, 0, 26, 32, 18, suelo_b)
+		for k in 10:
+			_p(suelo, r.randi() % 32, 26 + r.randi() % 18, suelo_b.darkened(0.15))
+	_r(suelo, 0, 0, 32, 2, suelo_a.lightened(0.15))
+	var res := {"cielo": _tex(cielo), "lejos": _tex(lejos), "medio": _tex(medio), "suelo": _tex(suelo)}
+	cache[clave] = res
+	return res

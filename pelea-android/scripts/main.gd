@@ -1,0 +1,546 @@
+extends Node
+## Pantallas del juego y orden de la historia.
+
+const Dialogo := preload("res://scripts/dialogo.gd")
+const Historia := preload("res://scripts/historia.gd")
+const Pelea := preload("res://scripts/pelea.gd")
+const Fondo := preload("res://scripts/fondo.gd")
+
+var pantalla: Node = null
+var capa_toast: CanvasLayer
+var aspecto := {}
+var nuevos_logros: Array = []
+# pruebas automáticas
+var historias_prueba := 0
+var objetivo_prueba := 10
+var informe: Array = []
+var reintentos := 0
+var t_prueba := 0
+
+func _ready() -> void:
+	get_window().theme = _tema()
+	capa_toast = CanvasLayer.new()
+	capa_toast.layer = 50
+	add_child(capa_toast)
+	Juego.logro_desbloqueado.connect(_toast)
+	if Juego.prueba:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--historias="):
+				objetivo_prueba = int(a.split("=")[1])
+		t_prueba = Time.get_ticks_msec()
+		_nueva_historia_prueba()
+	else:
+		titulo()
+
+func _tema() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 16
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#2a2148")
+	normal.border_color = Color("#e8d9a8")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(6)
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
+	normal.content_margin_top = 8
+	normal.content_margin_bottom = 8
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#3c2f66")
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color("#e8d9a8")
+	t.set_stylebox("normal", "Button", normal)
+	t.set_stylebox("hover", "Button", hover)
+	t.set_stylebox("pressed", "Button", pressed)
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", Color("#f4eedd"))
+	t.set_color("font_pressed_color", "Button", Color("#140f24"))
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_color", "Label", Color("#f4eedd"))
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#140f24e8")
+	panel.border_color = Color("#e8d9a8")
+	panel.set_border_width_all(2)
+	panel.set_corner_radius_all(8)
+	panel.content_margin_left = 16
+	panel.content_margin_right = 16
+	panel.content_margin_top = 12
+	panel.content_margin_bottom = 12
+	t.set_stylebox("panel", "PanelContainer", panel)
+	return t
+
+func _cambiar(n: Node) -> void:
+	if pantalla != null:
+		pantalla.queue_free()
+	pantalla = n
+	add_child(n)
+
+func _pantalla_base(etapa_fondo: int = 0, oscuro: float = 0.45) -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var f = Fondo.new()
+	f.etapa = etapa_fondo
+	f.scale = Vector2(2, 2)
+	c.add_child(f)
+	c.set_meta("fondo", f)
+	var velo := ColorRect.new()
+	velo.color = Color(0.04, 0.03, 0.08, oscuro)
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(velo)
+	_cambiar(c)
+	return c
+
+func _boton(padre: Node, texto: String, accion: Callable, alto: int = 46) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.custom_minimum_size = Vector2(0, alto)
+	b.pressed.connect(func():
+		Sonido.tocar("boton")
+		accion.call())
+	padre.add_child(b)
+	return b
+
+func _label(padre: Node, texto: String, tam: int = 16, color: Color = Color("#f4eedd"), centro: bool = false) -> Label:
+	var l := Label.new()
+	l.text = texto
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if centro:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	padre.add_child(l)
+	return l
+
+func _contorno(l: Label, tam: int = 8) -> void:
+	l.add_theme_constant_override("outline_size", tam)
+	l.add_theme_color_override("font_outline_color", Color("#140f24"))
+
+# =========================================================
+# TÍTULO
+# =========================================================
+func titulo() -> void:
+	var c := _pantalla_base(0, 0.25)
+	var f = c.get_meta("fondo")
+	var tw := c.create_tween().set_loops()
+	tw.tween_method(func(v): f.cam = v, 0.0, 640.0, 40.0)
+	# los tres alumnos de las escuelas
+	var fila := HBoxContainer.new()
+	fila.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	fila.anchor_left = 0.5; fila.anchor_right = 0.5; fila.anchor_top = 1; fila.anchor_bottom = 1
+	fila.offset_left = -150; fila.offset_right = 150; fila.offset_top = -150; fila.offset_bottom = -22
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 10)
+	c.add_child(fila)
+	var aps := [{"genero": "F", "pelo": 4, "peinado": 2, "ojos": 2, "piel": 1}, {"genero": "M", "pelo": 1, "peinado": 3, "ojos": 0, "piel": 2}, {"genero": "M", "pelo": 2, "peinado": 1, "ojos": 1, "piel": 0}]
+	var esc := ["E", "W", "S"]
+	for k in 3:
+		var tr := TextureRect.new()
+		tr.texture = Arte.personaje(aps[k], Mundo.ESCUELAS[esc[k]]["color"], Mundo.ESCUELAS[esc[k]]["claro"], "victoria" if k == 1 else "quieto")
+		tr.custom_minimum_size = Vector2(72, 96)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		tr.flip_h = k == 2
+		fila.add_child(tr)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 30
+	vb.offset_top = 22
+	vb.add_theme_constant_override("separation", 8)
+	c.add_child(vb)
+	var t := _label(vb, "BEYOND THE CROWN", 44, Color("#ffe38a"))
+	_contorno(t, 10)
+	var s := _label(vb, "Línea de Batalla", 22, Color("#f4eedd"))
+	_contorno(s)
+	var caja := VBoxContainer.new()
+	caja.custom_minimum_size = Vector2(250, 0)
+	caja.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	caja.add_theme_constant_override("separation", 8)
+	vb.add_child(caja)
+	_boton(caja, "Nueva historia", creador)
+	_boton(caja, "Logros (%d/%d)" % [Juego.datos["logros"].size(), Juego.LOGROS.size()], logros)
+	_boton(caja, "Cómo jugar", como_jugar)
+	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 13, Color("#d8cfee"))
+	_contorno(pie, 6)
+
+func como_jugar() -> void:
+	var c := _pantalla_base(1, 0.7)
+	var vb := _columna(c)
+	_label(vb, "Cómo jugar", 28, Color("#ffe38a"))
+	_label(vb, "Celular: palanca a la izquierda para moverte (también arriba y abajo). Botones a la derecha: GOLPE, SALTO, MAGIA y ESPECIAL.", 15)
+	_label(vb, "PC: flechas o WASD para moverte · J golpe · K salto · L magia · I especial · Esc pausa.", 15)
+	_label(vb, "Pulsa GOLPE tres veces seguidas para un combo; el tercer golpe derriba. En el aire, GOLPE es una patada voladora.", 15)
+	_label(vb, "La barra dorada es tu LÍNEA: se llena al pegar y al recibir golpes. Con 1 línea usas el golpe de tu escuela. Con 2 líneas o más te transformas con tu SEGUNDA PIEL. Con 3 líneas, ya transformado y con la barra llena otra vez, invocas a la deidad de tu vara: la CORONACIÓN.", 15)
+	_boton(vb, "Volver", titulo)
+
+func _columna(c: Control) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_left = 40; sc.offset_right = -40; sc.offset_top = 16; sc.offset_bottom = -16
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	c.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	sc.add_child(vb)
+	return vb
+
+# =========================================================
+# CREAR PERSONAJE (aspecto)
+# =========================================================
+func creador() -> void:
+	if aspecto.is_empty():
+		aspecto = Juego.apariencia_al_azar()
+	var c := _pantalla_base(1, 0.6)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 30; hb.offset_right = -30; hb.offset_top = 10; hb.offset_bottom = -10
+	hb.add_theme_constant_override("separation", 24)
+	c.add_child(hb)
+	var vista := TextureRect.new()
+	vista.custom_minimum_size = Vector2(170, 0)
+	vista.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vista.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(vista)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 3)
+	hb.add_child(col)
+	_label(col, "Crea tu personaje", 22, Color("#ffe38a"))
+	_label(col, "Tú eliges cómo te ves. Todo lo demás lo decide el destino.", 13, Color("#d8cfee"))
+	var filas := [
+		["Género", "genero", ["Chico", "Chica"]],
+		["Pelo", "pelo", Mundo.PELOS.map(func(x): return x[0])],
+		["Peinado", "peinado", Mundo.PEINADOS],
+		["Ojos", "ojos", Mundo.OJOS.map(func(x): return x[0])],
+		["Piel", "piel", Mundo.PIELES.map(func(x): return x[0])],
+	]
+	var ref := [null]
+	var etiquetas := {}
+	for fdat in filas:
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		col.add_child(fila)
+		var nom := _label(fila, fdat[0], 15)
+		nom.custom_minimum_size = Vector2(80, 0)
+		var clave: String = fdat[1]
+		var opciones: Array = fdat[2]
+		var valor := Label.new()
+		valor.custom_minimum_size = Vector2(120, 0)
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiquetas[clave] = [valor, opciones]
+		var menos := Button.new()
+		menos.text = "<"
+		menos.custom_minimum_size = Vector2(46, 36)
+		var mas := Button.new()
+		mas.text = ">"
+		mas.custom_minimum_size = Vector2(46, 36)
+		fila.add_child(menos)
+		fila.add_child(valor)
+		fila.add_child(mas)
+		menos.pressed.connect(func(): _cambiar_aspecto(clave, -1, opciones.size()); ref[0].call())
+		mas.pressed.connect(func(): _cambiar_aspecto(clave, 1, opciones.size()); ref[0].call())
+	var refrescar := func():
+		for k in etiquetas:
+			var idx: int = (0 if aspecto["genero"] == "M" else 1) if k == "genero" else aspecto[k]
+			etiquetas[k][0].text = etiquetas[k][1][idx]
+		vista.texture = Arte.personaje(aspecto, Color("#8a84a0"), Color("#e8d9a8"), "quieto")
+	ref[0] = refrescar
+	refrescar.call()
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 8)
+	col.add_child(botones)
+	_boton(botones, "Aleatorio", func():
+		aspecto = Juego.apariencia_al_azar()
+		refrescar.call())
+	_boton(botones, "Volver", titulo)
+	var ir := _boton(botones, "¡Que decida el destino! >", func():
+		Juego.nuevo_heroe(aspecto)
+		destino())
+	ir.add_theme_color_override("font_color", Color("#ffe38a"))
+
+func _cambiar_aspecto(clave: String, d: int, n: int) -> void:
+	Sonido.tocar("boton")
+	if clave == "genero":
+		aspecto["genero"] = "F" if aspecto["genero"] == "M" else "M"
+	else:
+		aspecto[clave] = posmod(aspecto[clave] + d, n)
+
+# =========================================================
+# EL DESTINO
+# =========================================================
+func destino() -> void:
+	var h: Dictionary = Juego.heroe
+	var c := _pantalla_base(0, 0.65)
+	var vb := _columna(c)
+	_label(vb, "El destino ha hablado", 26, Color("#ffe38a"))
+	var m: Array = Mundo.magia(h["magia"])
+	var colores_rango := [Color("#c8c0d8"), Color("#58b0ff"), Color("#c070ff"), Color("#ffd23a")]
+	var datos := [
+		["Nombre", "%s %s" % [h["nombre"], h["apellido"]], Color("#f4eedd")],
+		["Clase", h["clase"] + ((" · familia %s: %s" % [h["noble"][0], h["noble"][1]]) if h["clase"] == "Noble" else ""), Color("#f4eedd")],
+		["Líneas", "%d de 3%s" % [h["lineas"], ["", "  (la más común)", "  (rara: elegida por un poder mayor)", "  (elegida por el dios de este mundo)"][h["lineas"]]], Color("#ffd23a")],
+		["Magia", "%s · %s%s" % [m[0], Mundo.RANGOS[m[2]], " · heredada" if h["heredada"] else ""], colores_rango[m[2]]],
+	]
+	if h["lineas"] >= 2:
+		var sp: Array = Mundo.SEGUNDA_PIEL[h["magia"]]
+		datos.append(["Segunda Piel", "%s: %s" % [sp[0], sp[1]], Color(m[3]).lightened(0.3)])
+	else:
+		var e_txt := "Con 1 línea no hay Segunda Piel, pero tu escuela te dará un golpe especial."
+		datos.append(["Especial", e_txt, Color("#d8cfee")])
+	if h["lineas"] == 3:
+		var v: Array = Mundo.VARAS[h["vara"]]
+		datos.append(["Magic Cane", "%s (%s)" % [v[0], v[1]], Color(v[6])])
+		datos.append(["Coronación", "%s: %s" % [v[3], v[4]], Color(v[6])])
+		Juego.logro("vara")
+	if m[2] == 3:
+		Juego.logro("mitica")
+	if h["clase"] == "Noble":
+		Juego.logro("noble")
+	for d in datos:
+		var fila := HBoxContainer.new()
+		vb.add_child(fila)
+		var a := _label(fila, d[0], 15, Color("#b8acd8"))
+		a.custom_minimum_size = Vector2(120, 0)
+		var b := _label(fila, d[1], 15, d[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	_boton(hb, "Comenzar la historia >", _prologo, 50)
+
+
+# =========================================================
+# HISTORIA
+# =========================================================
+func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
+	var d = Dialogo.new()
+	d.configurar(lineas, fondo)
+	_cambiar(d)
+	d.terminado.connect(func():
+		pantalla = null
+		siguiente.call())
+
+func _prologo() -> void:
+	dialogo(Historia.prologo(), 0, func():
+		if Juego.heroe["clase"] == "Noble":
+			dialogo(Historia.examen_noble(), 1, _tras_examen)
+		else:
+			examen())
+
+func examen() -> void:
+	var c := _pantalla_base(1, 0.72)
+	var preguntas := Mundo.PREGUNTAS.duplicate()
+	preguntas.shuffle()
+	preguntas = preguntas.slice(0, 3)
+	var puntos := {"E": 0, "W": 0}
+	var idx := [0]
+	var toques := [0]
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 24; hb.offset_right = -24; hb.offset_top = 16; hb.offset_bottom = -16
+	hb.add_theme_constant_override("separation", 18)
+	c.add_child(hb)
+	var cab := TextureButton.new()
+	cab.texture_normal = Arte.caballo()
+	cab.ignore_texture_size = true
+	cab.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	cab.custom_minimum_size = Vector2(160, 0)
+	cab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cab.pressed.connect(func():
+		toques[0] += 1
+		Sonido.tocar("texto", 0.5)
+		if toques[0] >= 5:
+			Juego.logro("caballo"))
+	hb.add_child(cab)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 8)
+	hb.add_child(col)
+	var titulo_l := _label(col, "", 14, Color("#b49cff"))
+	var preg := _label(col, "", 19)
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 8)
+	col.add_child(caja)
+	var ref := [null]
+	var mostrar := func():
+		for b in caja.get_children():
+			b.queue_free()
+		if idx[0] >= preguntas.size():
+			var e: String = "E" if puntos["E"] > puntos["W"] else ("W" if puntos["W"] > puntos["E"] else ["E", "W"][randi() % 2])
+			Juego.heroe["escuela"] = e
+			dialogo(Historia.escuela_asignada(), 1, _tras_examen)
+			return
+		var q: Array = preguntas[idx[0]]
+		titulo_l.text = "La voz del caballo · pregunta %d de 3" % (idx[0] + 1)
+		preg.text = q[0]
+		var resp: Array = q[1].duplicate()
+		resp.shuffle()
+		for r in resp:
+			var esc: String = r[1]
+			_boton(caja, r[0], func():
+				puntos[esc] += 1
+				idx[0] += 1
+				ref[0].call())
+	ref[0] = mostrar
+	mostrar.call()
+	if Juego.prueba:
+		Juego.heroe["escuela"] = ["E", "W"][randi() % 2]
+		dialogo(Historia.escuela_asignada(), 1, _tras_examen)
+
+func _tras_examen() -> void:
+	Juego.crear_personajes()
+	var e: String = Juego.heroe["escuela"]
+	if Juego.heroe["villano"].get("previo", false):
+		Juego.logro("conocido")
+	dialogo(Historia.escena1(), 1 if e != "" else 0, func(): pelear(0))
+
+func pelear(etapa: int) -> void:
+	Juego.etapa = etapa
+	var p = Pelea.new()
+	_cambiar(p)
+	p.terminada.connect(func(r): _fin_pelea(etapa, r))
+
+func _fin_pelea(etapa: int, r: String) -> void:
+	match r:
+		"titulo":
+			titulo()
+		"reintentar":
+			reintentos += 1
+			if Juego.prueba and reintentos > 12:
+				print("DEMASIADOS REINTENTOS en etapa ", etapa)
+				reintentos = 0
+				_fin_pelea(etapa, "ganada")
+				return
+			pelear(etapa)
+		"ganada":
+			reintentos = 0
+			match etapa:
+				0: dialogo(Historia.escena2(), 0, func(): pelear(1))
+				1: dialogo(Historia.escena3(), 1, func(): pelear(2))
+				_: dialogo(Historia.escena_final(), 2, final)
+
+func final() -> void:
+	Juego.terminar_historia()
+	var fin := Juego.final()
+	if Juego.prueba:
+		_registrar_prueba(fin)
+		return
+	var c := _pantalla_base(2, 0.7)
+	var vb := _columna(c)
+	_label(vb, "Fin de la historia", 15, Color("#b8acd8"))
+	_label(vb, fin[0], 30, Color("#ffe38a"))
+	_label(vb, fin[1], 16)
+	var h: Dictionary = Juego.heroe
+	var e: Dictionary = Mundo.ESCUELAS[h["escuela"]]
+	var lineas_txt := "%d" % h["lineas"]
+	if h.get("desperto", false):
+		lineas_txt += " (¡despertaste la tercera en batalla!)"
+	_label(vb, "%s %s · %s · %s líneas · magia %s" % [h["nombre"], h["apellido"], e["n"], lineas_txt, h["magia"]], 14, e["claro"])
+	_label(vb, "Enemigos derrotados: %d · Caídas: %d" % [Juego.partida.get("kos", 0), Juego.partida.get("caidas", 0)], 14, Color("#d8cfee"))
+	if not nuevos_logros.is_empty():
+		_label(vb, "Logros nuevos en esta historia:", 15, Color("#ffd23a"))
+		for id in nuevos_logros:
+			var l: Array = Juego.info_logro(id)
+			_label(vb, "* %s: %s" % [l[1], l[2] if not l[3] else "¡Secreto descubierto!"], 14)
+	nuevos_logros.clear()
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	_boton(hb, "Nueva historia", creador, 50)
+	_boton(hb, "Título", titulo, 50)
+
+# =========================================================
+# LOGROS
+# =========================================================
+func logros() -> void:
+	var c := _pantalla_base(0, 0.75)
+	var vb := _columna(c)
+	_label(vb, "Logros · %d de %d" % [Juego.datos["logros"].size(), Juego.LOGROS.size()], 26, Color("#ffe38a"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	vb.add_child(grid)
+	for l in Juego.LOGROS:
+		var tiene := Juego.tiene(l[0])
+		var txt := ""
+		if tiene:
+			txt = "[LOGRADO] %s\n%s" % [l[1], l[2] if not l[3] else "¡Secreto descubierto!"]
+		elif l[3]:
+			txt = "? ? ?\nLogro secreto"
+		else:
+			txt = "%s\n%s" % [l[1], l[2]]
+		var lb := _label(grid, txt, 13, Color("#ffe38a") if tiene else Color("#9a90b8"))
+		lb.custom_minimum_size = Vector2(250, 0)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	_boton(hb, "Volver", titulo)
+	_boton(hb, "Reiniciar logros", func(): _confirmar_borrar(vb))
+
+func _confirmar_borrar(vb: VBoxContainer) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	_label(hb, "¿Seguro? Se borrarán todos tus logros.", 14, Color("#ff8098"))
+	_boton(hb, "Sí, borrar", func():
+		Juego.borrar_logros()
+		logros())
+	_boton(hb, "No", logros)
+
+# =========================================================
+# Aviso de logro
+# =========================================================
+func _toast(id: String) -> void:
+	nuevos_logros.append(id)
+	if Juego.prueba:
+		return
+	Sonido.tocar("logro")
+	var l: Array = Juego.info_logro(id)
+	var pc := PanelContainer.new()
+	var vb := VBoxContainer.new()
+	pc.add_child(vb)
+	_label(vb, "¡Logro desbloqueado!", 12, Color("#ffd23a"))
+	_label(vb, l[1], 16)
+	pc.position = Vector2(get_viewport().get_visible_rect().size.x - 270, -80)
+	pc.custom_minimum_size = Vector2(250, 0)
+	capa_toast.add_child(pc)
+	var orden := capa_toast.get_child_count() - 1
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "position:y", 10.0 + orden * 6, 0.3)
+	tw.tween_interval(2.4)
+	tw.tween_property(pc, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(pc.queue_free)
+
+# =========================================================
+# Pruebas automáticas (godot --headless -- --prueba)
+# =========================================================
+func _nueva_historia_prueba() -> void:
+	nuevos_logros.clear()
+	aspecto = Juego.apariencia_al_azar()
+	Juego.nuevo_heroe(aspecto)
+	# fuerza variedad de líneas en las pruebas
+	var r := historias_prueba % 4
+	if r == 2:
+		Juego.heroe["lineas"] = 2
+		Juego.heroe["destino3"] = true
+	elif r == 3:
+		Juego.heroe["lineas"] = 3
+		Juego.heroe["vara"] = randi() % Mundo.VARAS.size()
+	_prologo()
+
+func _registrar_prueba(fin: Array) -> void:
+	var h: Dictionary = Juego.heroe
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size()})
+	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
+	historias_prueba += 1
+	if historias_prueba >= objetivo_prueba:
+		var caidas := 0
+		for x in informe:
+			caidas += x["caidas"]
+		print("RESUMEN: historias=%d caidas_promedio=%.2f logros_totales=%d tiempo_real=%ds" % [informe.size(), float(caidas) / informe.size(), Juego.datos["logros"].size(), (Time.get_ticks_msec() - t_prueba) / 1000])
+		get_tree().quit()
+		return
+	_nueva_historia_prueba()

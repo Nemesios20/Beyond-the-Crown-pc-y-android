@@ -1,0 +1,683 @@
+extends Node2D
+## Una etapa de pelea: oleadas de enemigos, jefe, cámara, efectos y poderes.
+
+signal terminada(resultado: String)   # "ganada", "reintentar", "titulo"
+
+const Actor := preload("res://scripts/actor.gd")
+const Fondo := preload("res://scripts/fondo.gd")
+const Dialogo := preload("res://scripts/dialogo.gd")
+const Historia := preload("res://scripts/historia.gd")
+const Hud := preload("res://scripts/hud.gd")
+const Controles := preload("res://scripts/controles.gd")
+
+const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s"]
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo"}
+
+var etapa := 0
+var mundo: Node2D
+var fondo
+var actores_nodo: Node2D
+var heroe
+var aliado = null
+var actores: Array = []
+var proyectiles: Array = []
+var efectos: Array = []
+var cam := 0.0
+var cam_max := 0.0
+var largo := 1500.0
+var olas: Array = []
+var ola := -1
+var cola_spawn: Array = []
+var t_spawn := 0.0
+var estado := "avanzar"
+var hitstop := 0.0
+var pausa_t := 0.0
+var shake := 0.0
+var escudo_t := 0.0
+var turnos := {}
+var jefe_activo = null
+var tiempo := 0.0
+var despertado := false
+var pausado := false
+var capa_ui: CanvasLayer
+var hud
+var controles
+var banner: Label
+var sub_banner: Label
+var flash: ColorRect
+var overlay: Control = null
+var bot := {}
+
+func _ready() -> void:
+	etapa = Juego.etapa
+	fondo = Fondo.new()
+	fondo.etapa = etapa
+	fondo.scale = Vector2(2, 2)
+	add_child(fondo)
+	mundo = Node2D.new()
+	mundo.scale = Vector2(2, 2)
+	add_child(mundo)
+	actores_nodo = Node2D.new()
+	mundo.add_child(actores_nodo)
+	olas = _olas(etapa)
+	largo = olas[-1]["x"] + ancho_vista() + 4
+	cam_max = olas[0]["x"]
+	heroe = _crear("heroe", 0, Vector2(50, 140))
+	if etapa == 2:
+		aliado = _crear("aliado", 0, Vector2(30, 160))
+	_crear_ui()
+	var titulo: String = NOMBRES_ETAPA[etapa]
+	if etapa == 2:
+		titulo = titulo % Juego.heroe["villano"]["reino"]
+	anunciar("ETAPA %d" % (etapa + 1), titulo, Color("#f4eedd"), 2.2)
+
+func ancho_vista() -> float:
+	return get_viewport_rect().size.x / 2.0
+
+func _olas(e: int) -> Array:
+	match e:
+		0:
+			return [
+				{"x": 100, "e": ["gelatina", "gelatina", "gelatina"]},
+				{"x": 380, "e": ["gelatina", "diablillo", "gelatina", "diablillo"]},
+				{"x": 680, "e": ["diablillo", "diablillo", "diablillo", "gelatina", "gelatina"]},
+				{"x": 980, "e": ["gelatina", "gelatina", "diablillo", "diablillo", "gelatina", "diablillo"]},
+				{"x": 1280, "e": ["golem", "gelatina", "gelatina"], "jefe": "golem"},
+			]
+		1:
+			return [
+				{"x": 80, "e": ["alumno", "alumno", "alumno"]},
+				{"x": 360, "e": ["alumno", "alumno", "alumno", "alumno"]},
+				{"x": 640, "e": ["alumno", "alumno", "alumno", "alumno", "alumno"]},
+				{"x": 920, "e": ["rival"], "jefe": "rival"},
+			]
+	return [
+		{"x": 100, "e": ["maton", "maton", "maton"]},
+		{"x": 380, "e": ["maton", "diablillo", "maton", "diablillo"]},
+		{"x": 680, "e": ["maton", "maton", "maton", "maton"]},
+		{"x": 980, "e": ["maton", "gelatina", "maton", "diablillo", "maton", "gelatina"]},
+		{"x": 1280, "e": ["villano"], "jefe": "villano"},
+	]
+
+func _crear(tipo: String, equipo: int, pos: Vector2):
+	var a = Actor.new()
+	a.pelea = self
+	actores_nodo.add_child(a)
+	a.iniciar(tipo, equipo, pos)
+	actores.append(a)
+	return a
+
+func _crear_ui() -> void:
+	capa_ui = CanvasLayer.new()
+	capa_ui.layer = 5
+	add_child(capa_ui)
+	hud = Hud.new()
+	hud.pelea = self
+	capa_ui.add_child(hud)
+	controles = Controles.new()
+	controles.pelea = self
+	capa_ui.add_child(controles)
+	flash = ColorRect.new()
+	flash.color = Color(1, 1, 1, 0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.size = get_viewport_rect().size
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa_ui.add_child(flash)
+	banner = _etiqueta(34)
+	banner.position.y = 92
+	sub_banner = _etiqueta(17)
+	sub_banner.position.y = 136
+
+func _etiqueta(tam: int) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = Vector2(get_viewport_rect().size.x - 80, 40)
+	l.position.x = 40
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color("#140f24"))
+	l.modulate.a = 0
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa_ui.add_child(l)
+	return l
+
+func anunciar(titulo: String, sub: String, color: Color, dur: float = 1.8) -> void:
+	banner.text = titulo
+	banner.add_theme_color_override("font_color", color)
+	sub_banner.text = sub
+	for l in [banner, sub_banner]:
+		var tw := create_tween()
+		tw.tween_property(l, "modulate:a", 1.0, 0.15)
+		tw.tween_interval(dur)
+		tw.tween_property(l, "modulate:a", 0.0, 0.4)
+
+func destellar(color: Color, fuerza: float = 0.7) -> void:
+	flash.color = Color(color, fuerza)
+	var tw := create_tween()
+	tw.tween_property(flash, "color:a", 0.0, 0.5)
+
+# ---------------------------------------------------------
+func limite_izq(a) -> float:
+	if a.equipo == 0:
+		return cam + 8
+	return cam + 4 if a.entro else -30.0
+func limite_der(a) -> float:
+	if a.equipo == 0:
+		return cam + ancho_vista() - 8
+	return cam + ancho_vista() - 4 if a.entro else largo + 30
+
+func _process(delta: float) -> void:
+	if Juego.prueba:
+		_bot()
+	if Input.is_action_just_pressed("pausa") and overlay == null and estado != "caido":
+		mostrar_pausa()
+	if pausado:
+		return
+	tiempo += delta
+	if hitstop > 0:
+		hitstop -= delta
+		return
+	if pausa_t > 0:
+		pausa_t -= delta
+		_actualizar_efectos(delta)
+		return
+	if escudo_t > 0:
+		escudo_t -= delta
+	for a in actores.duplicate():
+		if is_instance_valid(a):
+			a.actualizar(delta)
+	actores = actores.filter(func(a): return is_instance_valid(a) and not a.is_queued_for_deletion())
+	_actualizar_proyectiles(delta)
+	_actualizar_efectos(delta)
+	_camara(delta)
+	_oleadas(delta)
+	_revisar_despertar()
+	if is_instance_valid(heroe) and heroe.vida > 0:
+		Juego.partida["vida_min"] = min(Juego.partida.get("vida_min", 1.0), heroe.vida / heroe.vida_max)
+	if Juego.prueba and tiempo > 900 and estado != "victoria":
+		print("ATASCADO etapa ", etapa, " ola ", ola, " estado ", estado, " enemigos ", _enemigos_vivos().size())
+		_victoria()
+
+func _camara(delta: float) -> void:
+	if estado == "avanzar":
+		var objetivo: float = heroe.p.x - ancho_vista() * 0.42
+		cam = max(cam, min(objetivo, cam_max))
+	var sx := 0.0
+	var sy := 0.0
+	if shake > 0:
+		shake -= delta
+		sx = randf_range(-2, 2)
+		sy = randf_range(-2, 2)
+	mundo.position = Vector2(round(-cam * 2 + sx), round(sy))
+	fondo.cam = cam
+	fondo.position = Vector2(sx, sy)
+
+func _enemigos_vivos() -> Array:
+	return actores.filter(func(a): return a.equipo == 1 and not a.muerto)
+
+func _oleadas(delta: float) -> void:
+	match estado:
+		"avanzar":
+			if ola + 1 < olas.size() and cam >= olas[ola + 1]["x"] - 0.5:
+				ola += 1
+				estado = "pelea"
+				cola_spawn = olas[ola]["e"].duplicate()
+				t_spawn = 0
+				if olas[ola].has("jefe"):
+					_entrada_jefe(olas[ola]["jefe"])
+		"pelea":
+			t_spawn -= delta
+			var vivos := _enemigos_vivos()
+			if not cola_spawn.is_empty() and t_spawn <= 0 and vivos.size() < 4:
+				t_spawn = 0.7
+				var t: String = cola_spawn.pop_front()
+				if t in ["golem", "rival", "villano"]:
+					continue_jefe(t)
+				else:
+					var lado := 1 if randf() < 0.65 else -1
+					var x := cam + ancho_vista() + 20 if lado == 1 else cam - 20
+					_crear(t, 1, Vector2(x, randf_range(118, 168)))
+			if cola_spawn.is_empty() and vivos.is_empty():
+				if ola + 1 >= olas.size():
+					_victoria()
+				else:
+					estado = "avanzar"
+					cam_max = olas[ola + 1]["x"]
+
+func _entrada_jefe(t: String) -> void:
+	var nombre: String = NOMBRES_JEFE.get(t, "")
+	if t == "rival":
+		nombre = Juego.heroe["rival"]["nombre"] + " · tu rival"
+	elif t == "villano":
+		nombre = Juego.heroe["villano"]["nombre"] + " de " + Juego.heroe["villano"]["reino"]
+	anunciar("¡JEFE!", nombre, Color("#ff6080"), 1.6)
+	shake = 0.4
+
+func continue_jefe(t: String) -> void:
+	jefe_activo = _crear(t, 1, Vector2(cam + ancho_vista() - 50, 142))
+	jefe_activo.dir = -1
+
+func _victoria() -> void:
+	if estado == "victoria":
+		return
+	estado = "victoria"
+	cola_spawn.clear()
+	heroe.piel_t = min(heroe.piel_t, 0.01)
+	if heroe.vida > 0:
+		heroe._estado("victoria")
+	if not heroe.uso_magia:
+		Juego.logro("solo_punos")
+	if not heroe.recibio_dano:
+		Juego.logro("intocable")
+	if heroe.vida > 0 and heroe.vida < heroe.vida_max * 0.1:
+		Juego.logro("pelo")
+	if etapa == 0 and tiempo < 120:
+		Juego.logro("rapido")
+	anunciar("¡ETAPA SUPERADA!", "", Color("#ffe14a"), 1.8)
+	Sonido.tocar("logro")
+	get_tree().create_timer(2.6 if not Juego.prueba else 0.1).timeout.connect(func(): terminada.emit("ganada"))
+
+# ---------------------------------------------------------
+# Combate
+# ---------------------------------------------------------
+func rivales_de(a) -> Array:
+	return actores.filter(func(o): return is_instance_valid(o) and o.equipo != a.equipo and o.puede_ser_golpeado())
+
+func golpear(a, alc: float, dano: float, retroceso: float, derriba: bool, excluir: Array = []) -> Array:
+	var hits := []
+	for o in rivales_de(a):
+		if o in excluir:
+			continue
+		var dx: float = (o.p.x - a.p.x) * a.dir
+		if dx < -6 or dx > alc + 6:
+			continue
+		if abs(o.p.y - a.p.y) > 9:
+			continue
+		if abs(o.z - a.z) > 24:
+			continue
+		o.recibir(dano, a.dir, retroceso, derriba, a)
+		hits.append(o)
+		_chispa(Vector2(o.p.x - a.dir * 4, o.p.y - 16 - o.z), Color.WHITE)
+	if not hits.is_empty():
+		Sonido.tocar("golpe", randf_range(0.9, 1.1))
+		hitstop = 0.08 if derriba else 0.045
+		if derriba:
+			shake = 0.15
+		if a == heroe:
+			heroe.racha += hits.size()
+			if heroe.racha >= 10:
+				Juego.logro("racha")
+			if heroe.racha >= 25:
+				Juego.logro("racha25")
+		elif hits.has(heroe):
+			Sonido.tocar("dano")
+	return hits
+
+func cerca(a, rx: float, ry: float) -> Array:
+	return rivales_de(a).filter(func(o): return abs(o.p.x - a.p.x) <= rx and abs(o.p.y - a.p.y) <= ry)
+
+func objetivo_para(a):
+	var mejor = null
+	var md := INF
+	for o in actores:
+		if not is_instance_valid(o) or o.equipo == a.equipo or o.vida <= 0 or o.muerto:
+			continue
+		if a.equipo == 0 and (o.p.x < cam - 10 or o.p.x > cam + ancho_vista() + 10):
+			continue
+		var d: float = abs(o.p.x - a.p.x) + abs(o.p.y - a.p.y) * 2
+		if o == heroe:
+			d *= 0.7
+		if d < md:
+			md = d
+			mejor = o
+	return mejor
+
+## Solo dos enemigos atacan a la vez (los demás rodean y esperan)
+func turno_ataque(a) -> bool:
+	if a.equipo == 0 or a.jefe:
+		return true
+	for k in turnos.keys():
+		if not is_instance_valid(k) or k.muerto or turnos[k] < tiempo:
+			turnos.erase(k)
+	if turnos.has(a):
+		return true
+	if turnos.size() < 2:
+		turnos[a] = tiempo + randf_range(2.5, 4.0)
+		return true
+	return false
+
+func disparar(a, color: Color, dano: float, efecto: String, tam: int, oy: float = 0.0) -> void:
+	var s := Sprite2D.new()
+	s.texture = Arte.orbe(color, max(4, tam / 2))
+	mundo.add_child(s)
+	var pr := {"s": s, "p": Vector2(a.p.x + a.dir * 12, a.p.y), "z": 14.0, "vx": a.dir * 200.0,
+		"vy": oy * 3.0, "dano": dano, "efecto": efecto, "equipo": a.equipo, "vida": 1.6,
+		"golpeados": [], "dueno": weakref(a), "color": color, "perfora": 3 if efecto == "rebota" else (99 if efecto == "atraviesa" else 1)}
+	proyectiles.append(pr)
+
+func _actualizar_proyectiles(delta: float) -> void:
+	for pr in proyectiles.duplicate():
+		pr["vida"] -= delta
+		pr["p"].x += pr["vx"] * delta
+		pr["p"].y += pr["vy"] * delta
+		var s: Sprite2D = pr["s"]
+		s.position = Vector2(pr["p"].x, pr["p"].y - pr["z"])
+		s.z_index = int(pr["p"].y) + 1
+		s.rotation += delta * 8
+		if randf() < 0.5:
+			_chispa(s.position, pr["color"], 0.5)
+		for o in actores:
+			if not is_instance_valid(o) or o.equipo == pr["equipo"] or not o.puede_ser_golpeado() or o in pr["golpeados"]:
+				continue
+			if abs(o.p.x - pr["p"].x) < 10 and abs(o.p.y - pr["p"].y) < 9 and o.z < 30:
+				_impacto(pr, o)
+				if pr["perfora"] <= 0:
+					break
+		if pr["vida"] <= 0 or pr["perfora"] <= 0 or pr["p"].x < cam - 30 or pr["p"].x > cam + ancho_vista() + 30:
+			proyectiles.erase(pr)
+			s.queue_free()
+
+func _impacto(pr: Dictionary, o) -> void:
+	pr["golpeados"].append(o)
+	pr["perfora"] -= 1
+	var dueno = pr["dueno"].get_ref()
+	var dir: float = sign(pr["vx"])
+	o.recibir(pr["dano"], dir, 40 if pr["efecto"] != "empuja" else 140, pr["efecto"] == "empuja", dueno)
+	_chispa(Vector2(o.p.x, o.p.y - 16), pr["color"])
+	Sonido.tocar("golpe", 1.3)
+	match pr["efecto"]:
+		"congela": o.congelado = 1.6
+		"atrapa": o.congelado = 1.0
+		"aturde": o.aturdido = 1.2
+		"quema": o.quemado = 3.0
+		"roba":
+			if dueno != null and is_instance_valid(dueno):
+				dueno.vida = min(dueno.vida_max, dueno.vida + pr["dano"] * 0.4)
+		"estalla":
+			for x in cerca(o, 34, 16):
+				if x != o:
+					x.recibir(pr["dano"] * 0.7, dir, 80, true, dueno)
+			_estallido(o.p, pr["color"])
+
+# ---------------------------------------------------------
+# Poderes
+# ---------------------------------------------------------
+func golpe_escuela(h) -> void:
+	var e: String = Juego.heroe["escuela"]
+	Sonido.tocar("poder")
+	match e:
+		"E":
+			anunciar("ALA DE EASTON", "Te curas y empujas a todos con una ráfaga de plumas.", Mundo.ESCUELAS["E"]["claro"], 1.2)
+			h.vida = min(h.vida_max, h.vida + 25)
+			for o in cerca(h, 70, 30):
+				o.recibir(h.dano * 1.3, sign(o.p.x - h.p.x), 120, true, h)
+			_estallido(h.p, Mundo.ESCUELAS["E"]["claro"])
+		"W":
+			anunciar("COLMILLO DE WALKIS", "Una embestida feroz que atraviesa a todos.", Mundo.ESCUELAS["W"]["claro"], 1.2)
+			for k in 8:
+				_chispa(Vector2(h.p.x + h.dir * k * 9, h.p.y - 14), Mundo.ESCUELAS["W"]["color"])
+			for o in rivales_de(h):
+				var dx: float = (o.p.x - h.p.x) * h.dir
+				if dx > -5 and dx < 80 and abs(o.p.y - h.p.y) < 14:
+					o.recibir(h.dano * 2.5, h.dir, 140, true, h)
+			h.p.x += h.dir * 70
+		_:
+			anunciar("ALETA DE SAINT ARS", "Una estrategia perfecta: todos los enemigos quedan aturdidos.", Mundo.ESCUELAS["S"]["claro"], 1.2)
+			for o in rivales_de(h):
+				o.recibir(h.dano, 0, 0, false, h)
+				o.aturdido = 2.5
+				_chispa(Vector2(o.p.x, o.p.y - 30), Mundo.ESCUELAS["S"]["color"])
+	destellar(Color.WHITE, 0.4)
+	hitstop = 0.15
+
+func anunciar_poder(titulo: String, nombre: String, desc: String, color: Color) -> void:
+	anunciar(titulo, nombre + "\n" + desc, color, 1.8)
+	destellar(color, 0.8)
+	Sonido.tocar("poder")
+	pausa_t = 0.7
+	_estallido(heroe.p, color)
+
+func coronacion(h) -> void:
+	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
+	var color := Color(v[6])
+	anunciar("CORONACIÓN", "%s\n%s" % [v[3], v[4]], color, 2.0)
+	Sonido.tocar("poder", 0.8)
+	destellar(color, 0.9)
+	pausa_t = 1.6
+	var d := Sprite2D.new()
+	d.texture = Arte.deidad(color)
+	d.position = Vector2(cam + ancho_vista() / 2.0, 70)
+	d.z_index = 500
+	d.scale = Vector2(0.2, 0.2)
+	d.modulate.a = 0
+	mundo.add_child(d)
+	var tw := create_tween()
+	tw.tween_property(d, "scale", Vector2(1.6, 1.6), 0.6).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(d, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(0.7)
+	tw.tween_callback(func(): _efecto_coronacion(h, v[5], color))
+	tw.tween_property(d, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(d.queue_free)
+
+func _efecto_coronacion(h, efecto: String, color: Color) -> void:
+	destellar(Color.WHITE, 1.0)
+	shake = 0.6
+	for o in rivales_de(h):
+		if o.p.x < cam - 10 or o.p.x > cam + ancho_vista() + 10:
+			continue
+		var cant := 70.0
+		if efecto == "dano":
+			cant = 110.0
+		if efecto == "remata" and o.vida < o.vida_max * 0.4:
+			cant = o.vida + 1
+		o.recibir(cant, sign(o.p.x - h.p.x), 150 if efecto == "empuja" else 60, true, h)
+		if efecto == "congela":
+			o.congelado = 5.0
+		_estallido(o.p, color)
+	match efecto:
+		"cura":
+			h.vida = h.vida_max
+		"escudo":
+			escudo_t = 8.0
+
+func onda_suelo(g) -> void:
+	shake = 0.35
+	Sonido.tocar("golpe", 0.5)
+	for k in 10:
+		_chispa(Vector2(g.p.x + (k - 5) * 12, g.p.y - 2), Color("#c0b090"))
+	for o in rivales_de(g):
+		if o.z < 4 and abs(o.p.x - g.p.x) < 90:
+			o.recibir(g.dano, sign(o.p.x - g.p.x), 70, true, g)
+
+func destello(a, color: Color) -> void:
+	for k in 5:
+		_chispa(a.p + Vector2(randf_range(-10, 10), randf_range(-30, 0)), color)
+
+func invocar_secuaces(v) -> void:
+	anunciar("", "¡%s llama a sus secuaces!" % v.nombre, Color("#ff6080"), 1.2)
+	for k in 2:
+		var x := cam + ancho_vista() + 20 if k == 0 else cam - 20
+		_crear("maton", 1, Vector2(x, randf_range(120, 166)))
+
+func enemigo_vencido(a) -> void:
+	Sonido.tocar("ko")
+	Juego.registrar_ko()
+	if a.jefe:
+		match a.tipo:
+			"golem": Juego.logro("golem")
+			"rival": Juego.logro("rival")
+			"villano": Juego.logro("villano")
+		if a == jefe_activo:
+			jefe_activo = null
+		for o in _enemigos_vivos():
+			if o != a:
+				o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
+
+func heroe_caido() -> void:
+	if estado == "caido" or estado == "victoria":
+		return
+	estado = "caido"
+	Juego.partida["caidas"] = Juego.partida.get("caidas", 0) + 1
+	if Juego.partida["caidas"] >= 5:
+		Juego.logro("terco")
+	Sonido.tocar("ko", 0.6)
+	get_tree().create_timer(1.4 if not Juego.prueba else 0.05).timeout.connect(_mostrar_caida)
+
+func _revisar_despertar() -> void:
+	if despertado or etapa != 2 or jefe_activo == null or jefe_activo.tipo != "villano":
+		return
+	var h: Dictionary = Juego.heroe
+	if h["lineas"] != 2 or not h["destino3"]:
+		return
+	if heroe.vida <= 0 or heroe.vida > heroe.vida_max * 0.25:
+		return
+	despertado = true
+	h["lineas"] = 3
+	h["vara"] = randi() % Mundo.VARAS.size()
+	h["desperto"] = true
+	heroe._poner_vara()
+	Juego.logro("despertar")
+	Juego.logro("vara")
+	destellar(Color.WHITE, 1.0)
+	Sonido.tocar("poder")
+	_mostrar_dialogo(Historia.despertar(), func():
+		heroe.vida = min(heroe.vida_max, heroe.vida + heroe.vida_max * 0.5)
+		heroe.linea = 100
+		heroe.invuln = 1.5)
+
+# ---------------------------------------------------------
+# Efectos visuales
+# ---------------------------------------------------------
+func _chispa(pos: Vector2, color: Color, escala: float = 1.0) -> void:
+	var s := Sprite2D.new()
+	s.texture = Arte.chispa(0)
+	s.position = pos
+	s.modulate = color
+	s.scale = Vector2(escala, escala)
+	s.z_index = 400
+	mundo.add_child(s)
+	efectos.append({"s": s, "t": 0.0})
+
+func _estallido(pos: Vector2, color: Color) -> void:
+	for k in 8:
+		var a := k * TAU / 8.0
+		_chispa(Vector2(pos.x + cos(a) * 16, pos.y - 14 + sin(a) * 10), color, 1.3)
+
+func _actualizar_efectos(delta: float) -> void:
+	for e in efectos.duplicate():
+		e["t"] += delta
+		var fase := int(e["t"] / 0.05)
+		if fase > 3:
+			e["s"].queue_free()
+			efectos.erase(e)
+		else:
+			e["s"].texture = Arte.chispa(fase)
+
+# ---------------------------------------------------------
+# Pantallas encima de la pelea
+# ---------------------------------------------------------
+func _mostrar_dialogo(lineas: Array, al_terminar: Callable) -> void:
+	pausado = true
+	var d = Dialogo.new()
+	d.configurar(lineas, -1)
+	capa_ui.add_child(d)
+	d.terminado.connect(func():
+		pausado = false
+		al_terminar.call())
+
+func _panel(titulo: String, texto: String, botones: Array) -> void:
+	if overlay != null:
+		overlay.queue_free()
+	pausado = true
+	overlay = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.size = get_viewport_rect().size
+	capa_ui.add_child(overlay)
+	var velo := ColorRect.new()
+	velo.color = Color(0.03, 0.02, 0.08, 0.78)
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(velo)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 80
+	vb.offset_right = -80
+	overlay.add_child(vb)
+	var t := Label.new()
+	t.text = titulo
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 34)
+	vb.add_child(t)
+	if texto != "":
+		var x := Label.new()
+		x.text = texto
+		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(x)
+	for b in botones:
+		var bt := Button.new()
+		bt.text = b[0]
+		bt.custom_minimum_size = Vector2(300, 48)
+		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bt.pressed.connect(b[1])
+		vb.add_child(bt)
+
+func _cerrar_panel() -> void:
+	if overlay:
+		overlay.queue_free()
+		overlay = null
+	pausado = false
+
+func mostrar_pausa() -> void:
+	var tactil_txt := "Controles táctiles: %s" % ("SÍ" if controles.activo else "NO")
+	_panel("Pausa", "Mover: flechas o WASD · Golpe: J · Salto: K · Magia: L · Especial: I", [
+		["Continuar", _cerrar_panel],
+		[tactil_txt, func():
+			controles.activo = not controles.activo
+			Juego.datos["tactil"] = controles.activo
+			Juego.guardar()
+			mostrar_pausa()],
+		["Volver al título", func(): terminada.emit("titulo")],
+	])
+
+func _mostrar_caida() -> void:
+	if Juego.prueba:
+		terminada.emit("reintentar")
+		return
+	_panel("Has caído", "Pero las leyendas siempre se levantan.", [
+		["Levantarte y reintentar", func(): terminada.emit("reintentar")],
+		["Volver al título", func(): terminada.emit("titulo")],
+	])
+
+# ---------------------------------------------------------
+# Jugador automático para las pruebas
+# ---------------------------------------------------------
+func _bot() -> void:
+	for a in ["izq", "der", "arr", "aba", "golpe", "salto", "magia", "especial"]:
+		Input.action_release(a)
+	if heroe == null or not is_instance_valid(heroe) or pausado:
+		return
+	var f := Engine.get_process_frames()
+	var obj = objetivo_para(heroe)
+	if obj == null:
+		if estado == "avanzar":
+			Input.action_press("der")
+		return
+	var dx: float = obj.p.x - heroe.p.x
+	var dy: float = obj.p.y - heroe.p.y
+	if abs(dy) > 4:
+		Input.action_press("aba" if dy > 0 else "arr")
+	if abs(dx) > 16:
+		Input.action_press("der" if dx > 0 else "izq")
+	elif sign(dx) != heroe.dir and abs(dx) > 2:
+		Input.action_press("der" if dx > 0 else "izq")
+	if abs(dx) < 24 and abs(dy) < 7 and f % 6 == 0:
+		Input.action_press("golpe")
+	elif heroe.mana >= 25 and abs(dy) < 6 and abs(dx) > 40 and f % 30 == 0:
+		Input.action_press("magia")
+	if heroe.especial_listo() != "" and f % 20 == 0:
+		Input.action_press("especial")
+	if f % 97 == 0:
+		Input.action_press("salto")

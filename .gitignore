@@ -1,0 +1,14 @@
+# Godot
+.godot/
+export_credentials.cfg
+# Builds exportados (pesan mucho)
+build/
+*.apk
+*.aab
+*.idsig
+*.pck
+*.wasm
+# Llaves de firma y contraseñas: nunca subir
+*.keystore
+*.jks
+claves-android/

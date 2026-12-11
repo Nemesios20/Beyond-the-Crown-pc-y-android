@@ -1,0 +1,613 @@
+extends Node2D
+## Cualquier luchador: tu personaje, tu aliado y los enemigos.
+## Posición: p.x = avance por la etapa, p.y = profundidad (arriba/abajo), z = altura del salto.
+
+const GRAVEDAD := 520.0
+const Y_MIN := 112.0
+const Y_MAX := 172.0
+const ESCALA := 1.5
+
+const TIPOS := {
+	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
+	"diablillo": {"vida": 22, "vel": 55, "dano": 6, "alcance": 12, "cd": 1.1},
+	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
+	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
+	"golem": {"vida": 300, "vel": 22, "dano": 18, "alcance": 26, "cd": 2.0},
+	"rival": {"vida": 240, "vel": 52, "dano": 12, "alcance": 16, "cd": 0.9},
+	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
+	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
+	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
+}
+
+var pelea
+var tipo := ""
+var equipo := 1
+var p := Vector2.ZERO
+var z := 0.0
+var vz := 0.0
+var dir := 1
+var vida := 30.0
+var vida_max := 30.0
+var vel := 40.0
+var dano := 6.0
+var alcance := 14.0
+var cd_max := 1.0
+var cd := 1.0
+var estado := "quieto"
+var t_estado := 0.0
+var anim_t := 0.0
+var invuln := 0.0
+var congelado := 0.0
+var aturdido := 0.0
+var quemado := 0.0
+var empuje := 0.0
+var jefe := false
+var aguante := 0
+var t_aguante := 0.0
+var ap := {}
+var ropa := Color.WHITE
+var adorno := Color.WHITE
+var extra := {}
+var ya_golpeo := false
+var golpeados := []
+var sprite: Sprite2D
+var sombra: Sprite2D
+var muerto := false
+var t_muerte := 0.0
+var t_habilidad := 4.0
+var invoco := 0
+var nombre := ""
+var entro := false
+
+# Solo para tu personaje
+var mana := 100.0
+var linea := 0.0
+var piel_t := 0.0
+var piel := []
+var combo_paso := 0
+var cola := false
+var racha := 0
+var uso_magia := false
+var recibio_dano := false
+var magia_info: Array = []
+
+func iniciar(t: String, eq: int, pos: Vector2) -> void:
+	tipo = t
+	equipo = eq
+	p = pos
+	var d: Dictionary = TIPOS[t]
+	vida_max = d["vida"]
+	vel = d["vel"]
+	dano = d["dano"]
+	alcance = d["alcance"]
+	cd_max = d["cd"]
+	cd = randf_range(0.6, 1.4) * cd_max
+	jefe = t in ["golem", "rival", "villano"]
+	sombra = Sprite2D.new()
+	sombra.texture = Arte.sombra()
+	add_child(sombra)
+	sprite = Sprite2D.new()
+	sprite.centered = false
+	sprite.scale = Vector2(ESCALA, ESCALA)
+	sombra.scale = Vector2(ESCALA, ESCALA)
+	add_child(sprite)
+	match t:
+		"heroe":
+			ap = Juego.heroe
+			nombre = Juego.heroe["nombre"]
+			var e: Dictionary = Mundo.ESCUELAS[Juego.heroe["escuela"]]
+			ropa = e["color"]
+			adorno = e["claro"]
+			vida_max = Juego.vida_max()
+			dano = Juego.dano_base()
+			magia_info = Mundo.magia(Juego.heroe["magia"])
+			_poner_vara()
+		"aliado":
+			ap = Juego.heroe["amigo2"]
+			nombre = ap["nombre"]
+			ropa = Mundo.ESCUELAS[ap["escuela"]]["color"]
+			adorno = Mundo.ESCUELAS[ap["escuela"]]["claro"]
+		"rival":
+			ap = Juego.heroe["rival"]
+			nombre = ap["nombre"]
+			ropa = Mundo.ESCUELAS[ap["escuela"]]["color"]
+			adorno = Mundo.ESCUELAS[ap["escuela"]]["claro"]
+			extra = {"enfadado": true}
+			if Juego.partida.get("reto", false):
+				vida_max += 60
+				dano += 2
+		"villano":
+			ap = Juego.heroe["villano"]
+			nombre = ap["nombre"]
+			ropa = Color("#2a2030")
+			adorno = Color("#c02848")
+			extra = {"capa": Color("#4a1030")}
+		"maton":
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#3a3040")
+			adorno = Color("#802030")
+			extra = {"capucha": Color("#2a2030"), "mascara": Color("#1a1418")}
+		"alumno":
+			ap = Juego.apariencia_al_azar()
+			var otras := ["E", "W", "S"].filter(func(x): return x != Juego.heroe["escuela"])
+			var es: String = otras[randi() % otras.size()]
+			ropa = Mundo.ESCUELAS[es]["color"]
+			adorno = Mundo.ESCUELAS[es]["claro"]
+		"gelatina":
+			ropa = [Color("#5fd0a0"), Color("#70a0ff"), Color("#c070e0")][randi() % 3]
+	vida = vida_max
+	actualizar_sprite()
+
+func _poner_vara() -> void:
+	if Juego.heroe.get("vara", -1) >= 0:
+		extra["vara"] = Color(Mundo.VARAS[Juego.heroe["vara"]][6])
+
+func humano() -> bool:
+	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno"]
+
+func vivo() -> bool:
+	return not muerto and vida > 0
+
+func puede_ser_golpeado() -> bool:
+	return vivo() and invuln <= 0 and estado != "caido"
+
+# ---------------------------------------------------------
+func actualizar(delta: float) -> void:
+	anim_t += delta
+	t_estado += delta
+	if invuln > 0:
+		invuln -= delta
+	if muerto:
+		t_muerte += delta
+		visible = int(t_muerte * 12) % 2 == 0
+		if t_muerte > 0.9:
+			queue_free()
+		return
+	if quemado > 0:
+		quemado -= delta
+		vida -= 4.0 * delta
+		if vida <= 0:
+			vida = 0
+			if tipo == "heroe":
+				quemado = 0
+				_estado("volando")
+				vz = 150
+				z = max(z, 0.1)
+				pelea.heroe_caido()
+			else:
+				_morir()
+				return
+	# retroceso
+	if abs(empuje) > 1:
+		p.x += empuje * delta
+		empuje = move_toward(empuje, 0, 400 * delta)
+	# gravedad
+	if z > 0 or vz != 0:
+		vz -= GRAVEDAD * delta
+		z += vz * delta
+		if z <= 0:
+			z = 0
+			vz = 0
+			_aterrizar()
+	if t_aguante > 0:
+		t_aguante -= delta
+		if t_aguante <= 0:
+			aguante = 0
+	if congelado > 0:
+		congelado -= delta
+	elif aturdido > 0:
+		aturdido -= delta
+	else:
+		if tipo == "heroe":
+			_control_heroe(delta)
+		else:
+			_ia(delta)
+	p.y = clamp(p.y, Y_MIN, Y_MAX)
+	if not entro and p.x > pelea.cam + 4 and p.x < pelea.cam + pelea.ancho_vista() - 4:
+		entro = true
+	p.x = clamp(p.x, pelea.limite_izq(self), pelea.limite_der(self))
+	actualizar_sprite()
+
+func _aterrizar() -> void:
+	if estado in ["salto", "patada"]:
+		_estado("quieto")
+	elif estado == "volando":
+		_estado("caido")
+
+func _estado(e: String) -> void:
+	estado = e
+	t_estado = 0.0
+	ya_golpeo = false
+	golpeados.clear()
+
+func _vel_mult() -> float:
+	return 1.5 if "prisa" in piel and piel_t > 0 else 1.0
+
+# ---------------------------------------------------------
+# Tu personaje
+# ---------------------------------------------------------
+func _control_heroe(delta: float) -> void:
+	var dur_mult := 1.0 / _vel_mult()
+	mana = min(100.0, mana + 9.0 * delta)
+	if piel_t > 0:
+		piel_t -= delta
+		if "vida" in piel:
+			vida = min(vida_max, vida + 5.0 * delta)
+		if "aura" in piel and int(anim_t * 4) != int((anim_t - delta) * 4):
+			for a in pelea.cerca(self, 34, 14):
+				a.recibir(5, sign(a.p.x - p.x), 30, false, self)
+		if piel_t <= 0:
+			piel.clear()
+			sprite.modulate = Color.WHITE
+	elif Juego.heroe["escuela"] == "E":
+		vida = min(vida_max, vida + 0.8 * delta)
+	var mov := Input.get_vector("izq", "der", "arr", "aba")
+	match estado:
+		"quieto", "camina":
+			if mov.length() > 0.15:
+				p.x += mov.x * vel * _vel_mult() * delta
+				p.y += mov.y * vel * 0.6 * _vel_mult() * delta
+				if abs(mov.x) > 0.2:
+					dir = 1 if mov.x > 0 else -1
+				if estado != "camina":
+					_estado("camina")
+			elif estado != "quieto":
+				_estado("quieto")
+			if Input.is_action_just_pressed("golpe"):
+				combo_paso = 1
+				_estado("golpe1")
+				Sonido.tocar("aire")
+			elif Input.is_action_just_pressed("salto"):
+				vz = 190
+				z = 0.1
+				_estado("salto")
+				Sonido.tocar("salto")
+			elif Input.is_action_just_pressed("magia"):
+				_intentar_magia()
+			elif Input.is_action_just_pressed("especial"):
+				_especial()
+		"salto":
+			p.x += mov.x * vel * _vel_mult() * delta
+			if abs(mov.x) > 0.2:
+				dir = 1 if mov.x > 0 else -1
+			if Input.is_action_just_pressed("golpe"):
+				_estado("patada")
+				Sonido.tocar("aire")
+		"patada":
+			p.x += dir * vel * 1.2 * delta
+			_golpe_activo(18, dano * 1.4, 110, true, "patada")
+		"golpe1", "golpe2", "golpe3":
+			var n := int(estado[-1])
+			var dur: float = [0.0, 0.2, 0.22, 0.34][n] * dur_mult
+			var golpe_en: float = [0.0, 0.06, 0.07, 0.12][n] * dur_mult
+			if Input.is_action_just_pressed("golpe"):
+				cola = true
+			if t_estado >= golpe_en and not ya_golpeo:
+				ya_golpeo = true
+				var mult: float = [0.0, 1.0, 1.1, 1.6][n]
+				if "fuerza" in piel and piel_t > 0:
+					mult *= 1.6
+				var hits: Array = pelea.golpear(self, alcance + (6 if n == 3 else 0), dano * mult, [0, 22, 28, 110][n], n == 3)
+				if not hits.is_empty():
+					Juego.logro("primer_golpe")
+					if n == 3:
+						Juego.logro("combo")
+				if "eco" in piel and piel_t > 0:
+					pelea.disparar(self, Color(magia_info[3]), dano * 0.6, "atraviesa", 6)
+			if t_estado >= dur:
+				if cola and n < 3:
+					cola = false
+					_estado("golpe%d" % (n + 1))
+					Sonido.tocar("aire", 1.0 + n * 0.1)
+				else:
+					cola = false
+					_estado("quieto")
+		"magia":
+			if t_estado >= 0.12 and not ya_golpeo:
+				ya_golpeo = true
+				var efecto: String = magia_info[4]
+				pelea.disparar(self, Color(magia_info[3]), dano * 1.5, efecto, 10)
+				Sonido.tocar("magia")
+			if t_estado >= 0.32 * dur_mult:
+				_estado("quieto")
+		"dolor":
+			if t_estado >= 0.3:
+				_estado("quieto")
+		"caido":
+			if t_estado >= 0.8:
+				_estado("levanta")
+				invuln = 1.0
+		"levanta":
+			if t_estado >= 0.25:
+				_estado("quieto")
+		"victoria":
+			pass
+
+func _golpe_activo(alc: float, d: float, ret: float, der: bool, _tag: String) -> void:
+	var hits: Array = pelea.golpear(self, alc, d, ret, der, golpeados)
+	for h in hits:
+		golpeados.append(h)
+		Juego.logro("primer_golpe")
+		if _tag == "patada":
+			Juego.logro("patada")
+
+func _intentar_magia() -> void:
+	if mana >= 25:
+		mana -= 25
+		uso_magia = true
+		Juego.logro("chispa")
+		_estado("magia")
+	else:
+		Sonido.tocar("boton", 0.6)
+
+func especial_listo() -> String:
+	var lineas: int = Juego.heroe["lineas"]
+	if lineas == 1:
+		return "escuela" if linea >= 50 else ""
+	if lineas == 3 and piel_t > 0:
+		return "coronacion" if linea >= 100 else ""
+	return "segunda" if linea >= 100 else ""
+
+func _especial() -> void:
+	var tipo_esp := especial_listo()
+	match tipo_esp:
+		"escuela":
+			linea -= 50
+			Juego.logro("escuela")
+			pelea.golpe_escuela(self)
+		"segunda":
+			linea = 0
+			var sp: Array = Mundo.SEGUNDA_PIEL[Juego.heroe["magia"]]
+			piel = sp[2].duplicate()
+			piel_t = 14.0
+			Juego.logro("segunda")
+			pelea.anunciar_poder("SEGUNDA PIEL", sp[0], sp[1], Color(magia_info[3]))
+			sprite.modulate = Color(magia_info[3]).lightened(0.4)
+		"coronacion":
+			linea = 0
+			Juego.logro("coronacion")
+			pelea.coronacion(self)
+		_:
+			Sonido.tocar("boton", 0.6)
+
+func ganar_linea(cant: float) -> void:
+	if tipo != "heroe":
+		return
+	var mult := 1.4 if Juego.heroe["escuela"] == "S" else 1.0
+	if piel_t > 0:
+		mult *= 1.6
+	linea = min(100.0, linea + cant * mult)
+
+# ---------------------------------------------------------
+# Inteligencia de enemigos y aliado
+# ---------------------------------------------------------
+func _ia(delta: float) -> void:
+	match estado:
+		"dolor":
+			if t_estado >= 0.35:
+				_estado("quieto")
+			return
+		"caido":
+			if t_estado >= (1.0 if not jefe else 0.7):
+				_estado("levanta")
+				invuln = 0.6
+			return
+		"levanta":
+			if t_estado >= 0.3:
+				_estado("quieto")
+			return
+		"volando":
+			return
+		"ataque":
+			_ia_ataque()
+			return
+		"carga", "golpe_suelo":
+			_ia_suelo()
+			return
+		"magia":
+			if t_estado >= 0.3 and not ya_golpeo:
+				ya_golpeo = true
+				var c := Color("#c02848") if tipo == "villano" else Color(adorno)
+				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo == "rival" else "quema", 8)
+				if tipo == "villano" and vida < vida_max * 0.5:
+					pelea.disparar(self, c, dano, "quema", 8, -10)
+					pelea.disparar(self, c, dano, "quema", 8, 10)
+				Sonido.tocar("magia", 0.8)
+			if t_estado >= 0.6:
+				_estado("quieto")
+			return
+	var obj = pelea.objetivo_para(self)
+	if obj == null:
+		_estado("quieto")
+		return
+	cd -= delta
+	t_habilidad -= delta
+	var dx: float = obj.p.x - p.x
+	var dy: float = obj.p.y - p.y
+	dir = 1 if dx > 0 else -1
+	# habilidades especiales de jefes
+	if jefe and t_habilidad <= 0:
+		t_habilidad = randf_range(4.0, 7.0)
+		match tipo:
+			"golem":
+				_estado("carga")
+				return
+			"rival":
+				if abs(dy) < 14:
+					_estado("magia")
+					return
+			"villano":
+				if randf() < 0.5:
+					p.x = obj.p.x - obj.dir * 30
+					p.y = obj.p.y
+					invuln = 0.3
+					pelea.destello(self, Color("#c02848"))
+				else:
+					_estado("magia")
+					return
+	if tipo == "villano" and invoco < 2 and vida < vida_max * (0.6 if invoco == 0 else 0.3):
+		invoco += 1
+		pelea.invocar_secuaces(self)
+	# Disparos a distancia de alumnos y del rival
+	if tipo in ["alumno", "rival"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
+		cd = cd_max * 1.5
+		_estado("magia")
+		return
+	var quiero_x: float = obj.p.x - sign(dx) * (alcance - 2)
+	var puede_atacar: bool = pelea.turno_ataque(self)
+	if not puede_atacar and equipo == 1:
+		quiero_x = obj.p.x - sign(dx) * (alcance + 26)
+	var ex := quiero_x - p.x
+	var ey := dy
+	var v := vel * (0.6 if tipo == "gelatina" and int(anim_t * 2) % 2 == 0 else 1.0)
+	if abs(ex) > 3 or abs(ey) > 3:
+		if estado != "camina":
+			_estado("camina")
+		p.x += clamp(ex, -1, 1) * v * delta
+		p.y += clamp(ey, -1, 1) * v * 0.6 * delta
+	elif estado != "quieto":
+		_estado("quieto")
+	if puede_atacar and abs(dx) <= alcance + 2 and abs(dy) <= 6 and cd <= 0:
+		cd = cd_max * randf_range(0.8, 1.3)
+		_estado("ataque")
+
+func _ia_ataque() -> void:
+	var preparar := 0.35 if tipo != "golem" else 0.55
+	if tipo == "aliado" or tipo == "rival":
+		preparar = 0.2
+	if t_estado >= preparar and not ya_golpeo:
+		ya_golpeo = true
+		var derriba := tipo in ["golem", "villano"] or (tipo == "rival" and randf() < 0.3)
+		pelea.golpear(self, alcance, dano, 90 if derriba else 30, derriba)
+		Sonido.tocar("aire", 0.8)
+	if t_estado >= preparar + 0.3:
+		_estado("quieto")
+
+func _ia_suelo() -> void:
+	if estado == "carga":
+		if t_estado >= 0.9:
+			_estado("golpe_suelo")
+			pelea.onda_suelo(self)
+	elif t_estado >= 0.5:
+		_estado("quieto")
+
+# ---------------------------------------------------------
+# Recibir golpes
+# ---------------------------------------------------------
+func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacante = null) -> void:
+	if not puede_ser_golpeado():
+		return
+	if tipo == "aliado":
+		cant = 0
+	if tipo == "heroe":
+		if "coraza" in piel and piel_t > 0:
+			cant *= 0.4
+		if pelea.escudo_t > 0:
+			cant = 0
+		recibio_dano = recibio_dano or cant > 0
+		racha = 0
+		ganar_linea(cant * 0.6)
+	vida -= cant
+	if desde != 0:
+		dir = -int(sign(desde))
+	if atacante != null and atacante.tipo == "heroe":
+		atacante.ganar_linea(4)
+	if vida <= 0:
+		vida = 0
+		vz = 150
+		z = max(z, 0.1)
+		empuje = desde * 120
+		_estado("volando")
+		if tipo != "heroe":
+			_morir_pronto()
+		else:
+			pelea.heroe_caido()
+		return
+	if jefe and not derriba:
+		aguante += 1
+		t_aguante = 1.2
+		if aguante < 4:
+			sprite.modulate = Color(1.6, 1.6, 1.6)
+			get_tree().create_timer(0.06).timeout.connect(func(): if is_instance_valid(self): sprite.modulate = Color.WHITE)
+			return
+		aguante = 0
+		derriba = true
+	empuje = desde * retroceso
+	if derriba or z > 0:
+		vz = 120
+		z = max(z, 0.1)
+		_estado("volando")
+	else:
+		_estado("dolor")
+
+func _morir_pronto() -> void:
+	var tw := get_tree().create_timer(0.7)
+	tw.timeout.connect(_morir)
+
+func _morir() -> void:
+	if muerto:
+		return
+	muerto = true
+	vida = 0
+	pelea.enemigo_vencido(self)
+
+# ---------------------------------------------------------
+# Dibujo
+# ---------------------------------------------------------
+func actualizar_sprite() -> void:
+	position = Vector2(round(p.x), round(p.y))
+	z_index = int(p.y)
+	sombra.position = Vector2(0, 0)
+	sprite.flip_h = dir < 0
+	var tex: Texture2D = _textura()
+	sprite.texture = tex
+	var w := tex.get_width()
+	var h := tex.get_height()
+	sprite.position = Vector2(-w * ESCALA / 2.0, (-h + 1) * ESCALA - round(z))
+	if tipo == "diablillo":
+		sprite.position.y -= 8 + sin(anim_t * 6) * 2
+	if congelado > 0:
+		sprite.modulate = Color(0.6, 0.9, 1.4)
+	elif quemado > 0:
+		sprite.modulate = Color(1.4, 0.8, 0.6)
+	elif invuln > 0 and tipo == "heroe":
+		sprite.modulate.a = 0.5 if int(anim_t * 16) % 2 == 0 else 1.0
+	elif tipo == "heroe" and piel_t > 0:
+		sprite.modulate = Color(magia_info[3]).lightened(0.5) if int(anim_t * 10) % 2 == 0 else Color.WHITE
+	elif sprite.modulate.r <= 1.01:
+		sprite.modulate = Color.WHITE
+
+func _pose() -> String:
+	match estado:
+		"quieto", "levanta": return "quieto"
+		"camina": return "camina"
+		"golpe1": return "golpe1"
+		"golpe2": return "golpe2"
+		"golpe3": return "golpe3"
+		"patada": return "patada"
+		"salto": return "salto"
+		"magia": return "magia"
+		"dolor", "volando": return "dolor"
+		"caido": return "suelo"
+		"victoria": return "victoria"
+		"ataque": return "golpe1" if t_estado > 0.25 else "quieto"
+		"carga": return "magia"
+	return "quieto"
+
+func _textura() -> Texture2D:
+	var fase := int(anim_t * (10 if estado == "camina" else 3))
+	match tipo:
+		"gelatina":
+			return Arte.gelatina(ropa, fase if estado != "dolor" else 2)
+		"diablillo":
+			return Arte.diablillo(int(anim_t * 8))
+		"golem":
+			var pose := "quieto"
+			if estado == "carga":
+				pose = "carga"
+			elif estado in ["ataque", "golpe_suelo"]:
+				pose = "ataque" if t_estado > 0.3 or estado == "golpe_suelo" else "carga"
+			elif estado in ["dolor", "volando", "caido"]:
+				pose = "dolor"
+			return Arte.golem(pose, int(anim_t * 2))
+	return Arte.personaje(ap, ropa, adorno, _pose(), fase, extra)

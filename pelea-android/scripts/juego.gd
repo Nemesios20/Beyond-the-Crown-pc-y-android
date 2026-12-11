@@ -1,0 +1,258 @@
+extends Node
+## Estado de la partida, guardado y logros.
+
+signal logro_desbloqueado(id)
+
+const RUTA := "user://guardado.json"
+
+## Logros del juego de Android: muchos, sencillos y divertidos.
+## [id, nombre, cómo conseguirlo, secreto]
+const LOGROS := [
+	["primer_golpe", "¡Primer golpe!", "Da tu primer golpe.", false],
+	["combo", "Uno, dos, ¡tres!", "Haz un combo completo de tres golpes.", false],
+	["patada", "Patada voladora", "Derriba a un enemigo con una patada en el aire.", false],
+	["chispa", "Chispa", "Lanza tu primer hechizo.", false],
+	["ko10", "Calentando motores", "Derrota a 10 enemigos.", false],
+	["ko100", "Leyenda del patio", "Derrota a 100 enemigos en total.", false],
+	["ko500", "Imparable", "Derrota a 500 enemigos en total.", false],
+	["racha", "Racha de diez", "Encadena 10 golpes sin que te toquen.", false],
+	["racha25", "Huracán de puños", "Encadena 25 golpes sin que te toquen.", false],
+	["solo_punos", "Solo puños", "Termina una etapa sin usar magia.", false],
+	["intocable", "Intocable", "Termina una etapa sin recibir daño.", false],
+	["pelo", "Por un pelo", "Termina una etapa con menos del 10% de vida.", false],
+	["rapido", "Rápido como el rayo", "Termina el Bosque de las Linternas en menos de 2 minutos.", false],
+	["golem", "Rompepiedras", "Derrota al Gólem de Musgo.", false],
+	["rival", "Ajuste de cuentas", "Vence a tu rival en el torneo.", false],
+	["villano", "Cae el telón", "Derrota al villano.", false],
+	["escuela", "Golpe de escuela", "Usa el golpe especial de tu escuela.", false],
+	["segunda", "Segunda Piel", "Transfórmate con tu Segunda Piel.", false],
+	["coronacion", "Coronación", "Invoca a la deidad de tu Magic Cane.", false],
+	["despertar", "La tercera chispa", "Despierta tu tercera línea en plena batalla.", false],
+	["vara", "La vara te eligió", "Consigue una Magic Cane.", false],
+	["historia", "Primera leyenda", "Termina una historia.", false],
+	["historias5", "Coleccionista de destinos", "Termina 5 historias.", false],
+	["azul", "Ala de Easton", "Termina una historia en Easton.", false],
+	["rojo", "Colmillo de Walkis", "Termina una historia en Walkis.", false],
+	["amarillo", "Aleta de Saint Ars", "Termina una historia en Saint Ars.", false],
+	["noble", "Sangre azul", "Juega una historia siendo noble.", false],
+	["abajo", "Desde abajo", "Termina una historia siendo pueblerino.", false],
+	["una_linea", "Una línea basta", "Termina una historia con una sola línea.", false],
+	["mitica", "Magia de leyenda", "Nace con una magia mítica.", false],
+	["promesa", "Palabra de amigo", "Cumple la promesa que le hiciste a tu amigo.", false],
+	["sin_caer", "De pie hasta el final", "Termina una historia sin caer ni una vez.", false],
+	["caballo", "¿Hola, caballo?", "Secreto.", true],
+	["conocido", "Viejos conocidos", "Secreto.", true],
+	["terco", "Más terco que una mula", "Secreto.", true],
+	["pacifico", "Palabras, no puños", "Secreto.", true],
+]
+
+var datos := {"logros": {}, "kos": 0, "historias": 0, "ultimo": {}}
+var heroe := {}
+var etapa := 0          # 0 bosque, 1 torneo, 2 ruinas
+var partida := {}       # contadores de esta historia
+var prueba := false     # modo de prueba automática (sin pantalla)
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	rng.randomize()
+	_crear_controles()
+	cargar()
+	prueba = "--prueba" in OS.get_cmdline_user_args()
+
+func _crear_controles() -> void:
+	var teclas := {
+		"izq": [KEY_LEFT, KEY_A], "der": [KEY_RIGHT, KEY_D], "arr": [KEY_UP, KEY_W], "aba": [KEY_DOWN, KEY_S],
+		"golpe": [KEY_J, KEY_Z], "salto": [KEY_K, KEY_SPACE], "magia": [KEY_L, KEY_X], "especial": [KEY_I, KEY_C],
+		"pausa": [KEY_ESCAPE, KEY_P],
+	}
+	for accion in teclas:
+		if not InputMap.has_action(accion):
+			InputMap.add_action(accion, 0.2)
+		for k in teclas[accion]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(accion, ev)
+
+# ---------------- guardado ----------------
+func cargar() -> void:
+	if not FileAccess.file_exists(RUTA):
+		return
+	var f := FileAccess.open(RUTA, FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		for k in d:
+			datos[k] = d[k]
+
+func guardar() -> void:
+	if prueba:
+		return
+	var f := FileAccess.open(RUTA, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(datos))
+
+func borrar_logros() -> void:
+	datos = {"logros": {}, "kos": 0, "historias": 0, "ultimo": datos.get("ultimo", {})}
+	guardar()
+
+func tiene(id: String) -> bool:
+	return datos["logros"].has(id)
+
+func logro(id: String) -> void:
+	if tiene(id):
+		return
+	datos["logros"][id] = true
+	guardar()
+	logro_desbloqueado.emit(id)
+
+func info_logro(id: String) -> Array:
+	for l in LOGROS:
+		if l[0] == id:
+			return l
+	return [id, id, "", false]
+
+# ---------------- destino ----------------
+func elegir_peso(lista: Array, idx_peso: int) -> Array:
+	var total := 0.0
+	for x in lista:
+		total += x[idx_peso]
+	var r := rng.randf() * total
+	for x in lista:
+		r -= x[idx_peso]
+		if r <= 0:
+			return x
+	return lista[-1]
+
+func apariencia_al_azar() -> Dictionary:
+	return {"genero": ["M", "F"][rng.randi() % 2], "pelo": rng.randi() % Mundo.PELOS.size(),
+		"peinado": rng.randi() % Mundo.PEINADOS.size(), "ojos": rng.randi() % Mundo.OJOS.size(),
+		"piel": rng.randi() % Mundo.PIELES.size()}
+
+func nombre_al_azar(genero: String) -> String:
+	var lista: Array = Mundo.NOMBRES_M if genero == "M" else Mundo.NOMBRES_F
+	return lista[rng.randi() % lista.size()]
+
+func npc(escuela: String, evitar: Array = []) -> Dictionary:
+	var a := apariencia_al_azar()
+	var n := nombre_al_azar(a["genero"])
+	var intentos := 0
+	while n in evitar and intentos < 20:
+		n = nombre_al_azar(a["genero"])
+		intentos += 1
+	a["nombre"] = n
+	a["apellido"] = Mundo.APELLIDOS[rng.randi() % Mundo.APELLIDOS.size()]
+	a["escuela"] = escuela
+	return a
+
+## Crea al protagonista: tú eliges el aspecto y el destino decide lo demás.
+func nuevo_heroe(apariencia: Dictionary) -> void:
+	var h := apariencia.duplicate()
+	h["nombre"] = nombre_al_azar(h["genero"])
+	h["clase"] = elegir_peso(Mundo.CLASES, 1)[0]
+	h["noble"] = []
+	h["heredada"] = false
+	var m: Array = elegir_peso(Mundo.MAGIAS, 1)
+	if h["clase"] == "Noble":
+		var fam: Array = Mundo.NOBLES[rng.randi() % Mundo.NOBLES.size()]
+		h["noble"] = fam
+		h["apellido"] = fam[0]
+		if rng.randf() < 0.6:
+			m = Mundo.magia(fam[2])
+			h["heredada"] = true
+	else:
+		h["apellido"] = Mundo.APELLIDOS[rng.randi() % Mundo.APELLIDOS.size()]
+	h["magia"] = m[0]
+	var r := rng.randf()
+	h["lineas"] = 1 if r < 0.70 else (2 if r < 0.95 else 3)
+	h["destino3"] = h["lineas"] == 2 and rng.randf() < 0.35
+	h["vara"] = rng.randi() % Mundo.VARAS.size() if h["lineas"] == 3 else -1
+	h["escuela"] = "S" if h["clase"] == "Noble" else ""
+	heroe = h
+	partida = {"caidas": 0, "kos": 0, "promesa": false, "reto": false, "ayudo": false, "inicio": Time.get_ticks_msec()}
+	etapa = 0
+
+## Se llama después del examen: reparte a los demás personajes.
+func crear_personajes() -> void:
+	var e: String = heroe["escuela"]
+	var otras := ["E", "W", "S"].filter(func(x): return x != e)
+	var usados := [heroe["nombre"]]
+	var amigo := npc(e, usados); usados.append(amigo["nombre"])
+	var amigo2 := npc(otras[rng.randi() % 2], usados); usados.append(amigo2["nombre"])
+	var rival := npc(otras[rng.randi() % 2], usados); usados.append(rival["nombre"])
+	var mentor := npc(["E", "W", "S"][rng.randi() % 3], usados); usados.append(mentor["nombre"])
+	mentor["puesto"] = Mundo.PUESTOS[rng.randi() % Mundo.PUESTOS.size()]
+	var villano := npc("V", usados)
+	villano["reino"] = Mundo.REINOS[rng.randi() % Mundo.REINOS.size()]
+	villano["motivo"] = Mundo.MOTIVOS[rng.randi() % Mundo.MOTIVOS.size()]
+	villano["previo"] = false
+	# El villano puede ser el protagonista de tu historia anterior
+	var ult: Dictionary = datos.get("ultimo", {})
+	if not ult.is_empty() and rng.randf() < 0.35:
+		for k in ["nombre", "apellido", "genero", "pelo", "peinado", "ojos", "piel"]:
+			if ult.has(k):
+				villano[k] = ult[k]
+		villano["previo"] = true
+	heroe["amigo"] = amigo
+	heroe["amigo2"] = amigo2
+	heroe["rival"] = rival
+	heroe["mentor"] = mentor
+	heroe["villano"] = villano
+
+func nombre_completo(p: Dictionary) -> String:
+	return "%s %s" % [p.get("nombre", "?"), p.get("apellido", "")]
+
+## Valores de combate según el destino
+func vida_max() -> float:
+	var v := 100.0
+	if heroe.get("clase") == "Pueblerino":
+		v += 15
+	if heroe.get("lineas", 1) == 1:
+		v += 15
+	return v
+
+func dano_base() -> float:
+	return 10.0 * (1.2 if heroe.get("escuela") == "W" else 1.0)
+
+func registrar_ko() -> void:
+	partida["kos"] = partida.get("kos", 0) + 1
+	datos["kos"] = int(datos.get("kos", 0)) + 1
+	if partida["kos"] >= 10:
+		logro("ko10")
+	if datos["kos"] >= 100:
+		logro("ko100")
+	if datos["kos"] >= 500:
+		logro("ko500")
+
+func terminar_historia() -> void:
+	datos["historias"] = int(datos.get("historias", 0)) + 1
+	var u := {}
+	for k in ["nombre", "apellido", "genero", "pelo", "peinado", "ojos", "piel", "escuela"]:
+		u[k] = heroe.get(k)
+	datos["ultimo"] = u
+	logro("historia")
+	if datos["historias"] >= 5:
+		logro("historias5")
+	logro({"E": "azul", "W": "rojo", "S": "amarillo"}[heroe["escuela"]])
+	if heroe["clase"] == "Pueblerino":
+		logro("abajo")
+	if heroe["lineas"] == 1:
+		logro("una_linea")
+	if partida.get("caidas", 0) == 0:
+		logro("sin_caer")
+	if partida.get("promesa", false):
+		logro("promesa")
+	guardar()
+
+## Texto del final según cómo jugaste
+func final() -> Array:
+	var h := heroe
+	var c: int = partida.get("caidas", 0)
+	var esc: String = Mundo.ESCUELAS[h["escuela"]]["corto"]
+	if h["lineas"] >= 2 and c <= 1:
+		return ["Aspirante a Visionario Divino", "%s te propone para la Prueba de Ascenso. Por primera vez en años, un alumno de %s tiene el camino abierto para ocupar uno de los 8 puestos." % [h["mentor"]["nombre"], esc]]
+	if c <= 1:
+		return ["Héroe de %s" % esc, "Con una sola línea demostraste que el valor no se mide en líneas. En %s cuentan tu historia a los nuevos." % esc]
+	if c <= 4:
+		return ["Mago respetado", "Caíste y te levantaste. El reino te recuerda como alguien que nunca se rindió."]
+	return ["El más terco del reino", "Caíste muchas veces, pero siempre volviste a levantarte. Nadie entiende cómo, pero ganaste."]

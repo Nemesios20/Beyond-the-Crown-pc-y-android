@@ -1,0 +1,39 @@
+; Beyond the Crown: Línea de Batalla (juego de pelea de lado para Android)
+config_version=5
+
+[application]
+
+config/name="Beyond the Crown: Línea de Batalla"
+config/description="Juego de pelea de lado del mundo de Beyond the Crown."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.png"
+
+[autoload]
+
+Mundo="*res://scripts/mundo.gd"
+Juego="*res://scripts/juego.gd"
+Arte="*res://scripts/arte.gd"
+Sonido="*res://scripts/sonido.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.06, 0.05, 0.1, 1)
