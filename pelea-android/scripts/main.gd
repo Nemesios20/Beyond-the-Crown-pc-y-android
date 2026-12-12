@@ -7,6 +7,7 @@ const Pelea := preload("res://scripts/pelea.gd")
 const Fondo := preload("res://scripts/fondo.gd")
 const Menu := preload("res://scripts/menu.gd")
 const Intro := preload("res://scripts/intro.gd")
+const Epilogo := preload("res://scripts/epilogo.gd")
 
 var pantalla: Node = null
 var capa_toast: CanvasLayer
@@ -106,6 +107,47 @@ func _captura(que: String) -> void:
 			for k in 3:
 				var en = pantalla._crear(tipos_cap[k], 1, hp.p + Vector2(70 + k * 40, (k - 1) * 18))
 				en.dir = -1
+		"mercado", "biblioteca":
+			pelear(5 if que == "mercado" else 6)
+			await get_tree().create_timer(2.5).timeout
+			var hp2 = pantalla.heroe
+			var tipos2 := ["carterista", "mercader", "contrabandista", "carterista"] if que == "mercado" else ["libro", "guardian", "tinta", "libro"]
+			for k in 4:
+				var en2 = pantalla._crear(tipos2[k], 1, hp2.p + Vector2(60 + k * 36, (k % 3 - 1) * 18))
+				en2.dir = -1
+		"caida_final":
+			pelear(2)
+			await get_tree().create_timer(1.0).timeout
+			pantalla._mostrar_caida()
+		"disenos":
+			# muestrario: chicos arriba, chicas abajo, con peinados, accesorios y ropa distintos
+			var c := _pantalla_base(4, 0.55)
+			var grid := GridContainer.new()
+			grid.columns = 9
+			grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			grid.offset_left = 8; grid.offset_top = 6
+			c.add_child(grid)
+			var ec: Dictionary = Mundo.ESCUELAS["E"]
+			for fila in 4:
+				for k in 9:
+					var ap := {"genero": "M" if fila < 2 else "F", "pelo": (k + fila * 3) % Mundo.PELOS.size(), "peinado": k, "ojos": k % Mundo.OJOS.size(), "piel": (k + fila) % 4, "accesorio": k, "estilo": (k + fila) % 4}
+					var tr := TextureRect.new()
+					tr.custom_minimum_size = Vector2(68, 84)
+					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					var esc_c: Dictionary = Mundo.ESCUELAS[["E", "W", "S"][k % 3]]
+					tr.texture = Arte.retrato(ap, esc_c["color"], esc_c["claro"]) if fila % 2 == 0 else Arte.personaje(ap, esc_c["color"], esc_c["claro"], "quieto")
+					grid.add_child(tr)
+		"epilogo_visionario", "epilogo_reconocido", "epilogo_derrota", "epilogo_tirano", "epilogo_sombra":
+			match que:
+				"epilogo_visionario":
+					Juego.partida["prueba1"] = true
+					Juego.partida["prueba2"] = true
+				"epilogo_derrota": Juego.partida["derrota"] = true
+				"epilogo_tirano": Juego.partida["camino"] = "tirano"
+				"epilogo_sombra": Juego.partida["camino"] = "sombra"
+			epilogo()
 		"capitulo":
 			capitulo(2, titulo)
 		"infancia":
@@ -292,7 +334,7 @@ func selector_prueba() -> void:
 	_label(col, "Elige la etapa y tu personaje de prueba. Al terminar vuelves aquí.", 12, Color("#d8cfee"))
 	var escuelas := ["E", "W", "S"]
 	var filas := [
-		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Pruebas", "5 · Torneo", "6 · Ruinas"]],
+		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Mercado", "5 · Biblioteca", "6 · Torneo", "7 · Ruinas", "8 · Pruebas"]],
 		["Escuela", "escuela", escuelas.map(func(e): return Mundo.ESCUELAS[e]["corto"])],
 		["Líneas", "lineas", ["1 línea", "2 líneas", "3 líneas"]],
 		["Magia", "magia", Mundo.MAGIAS.map(func(m): return m[0])],
@@ -370,7 +412,7 @@ func _empezar_prueba() -> void:
 	Juego.crear_personajes()
 	modo_prueba = true
 	reintentos = 0
-	if Juego.CAPITULOS[sel["etapa"]][0] == 5:
+	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PRUEBAS:
 		_prueba(1)  # la Prueba de Ascenso son dos peleas cortas
 		return
 	pelear(Juego.CAPITULOS[sel["etapa"]][0])
@@ -459,7 +501,7 @@ func _capitulo_guardado() -> int:
 	match partes[0]:
 		"prologo": return 1
 		"academia": return 2
-		"pruebas": return 4
+		"pruebas": return Juego.capitulo_de(Juego.ETAPA_PRUEBAS)
 		"pelea", "ganada": return Juego.capitulo_de(int(partes[1]))
 	return 1
 
@@ -521,23 +563,36 @@ func creador() -> void:
 	hb.offset_left = 30; hb.offset_right = -30; hb.offset_top = 10; hb.offset_bottom = -10
 	hb.add_theme_constant_override("separation", 24)
 	c.add_child(hb)
+	# a la izquierda: tu cara de cerca y tu cuerpo entero
+	var lado := VBoxContainer.new()
+	lado.custom_minimum_size = Vector2(150, 0)
+	lado.add_theme_constant_override("separation", 2)
+	hb.add_child(lado)
+	var cara := TextureRect.new()
+	cara.custom_minimum_size = Vector2(0, 100)
+	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cara.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lado.add_child(cara)
 	var vista := TextureRect.new()
-	vista.custom_minimum_size = Vector2(170, 0)
+	vista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vista.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vista.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(vista)
+	lado.add_child(vista)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 3)
 	hb.add_child(col)
 	_label(col, "Crea tu personaje", 22, Color("#ffe38a"))
-	_label(col, "Tú eliges cómo te ves. Todo lo demás lo decide el destino.", 13, Color("#d8cfee"))
+	_label(col, "Tú eliges cómo te ves. Todo lo demás lo decide el destino.", 12, Color("#d8cfee"))
 	var filas := [
 		["Género", "genero", ["Chico", "Chica"]],
 		["Pelo", "pelo", Mundo.PELOS.map(func(x): return x[0])],
 		["Peinado", "peinado", Mundo.PEINADOS],
 		["Ojos", "ojos", Mundo.OJOS.map(func(x): return x[0])],
 		["Piel", "piel", Mundo.PIELES.map(func(x): return x[0])],
+		["Accesorio", "accesorio", Mundo.ACCESORIOS],
+		["Ropa", "estilo", Mundo.ESTILOS],
 	]
 	var ref := [null]
 	var etiquetas := {}
@@ -545,20 +600,21 @@ func creador() -> void:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 6)
 		col.add_child(fila)
-		var nom := _label(fila, fdat[0], 15)
-		nom.custom_minimum_size = Vector2(80, 0)
+		var nom := _label(fila, fdat[0], 14)
+		nom.custom_minimum_size = Vector2(84, 0)
 		var clave: String = fdat[1]
 		var opciones: Array = fdat[2]
 		var valor := Label.new()
 		valor.custom_minimum_size = Vector2(120, 0)
 		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		valor.add_theme_font_size_override("font_size", 14)
 		etiquetas[clave] = [valor, opciones]
 		var menos := Button.new()
 		menos.text = "<"
-		menos.custom_minimum_size = Vector2(46, 36)
+		menos.custom_minimum_size = Vector2(46, 30)
 		var mas := Button.new()
 		mas.text = ">"
-		mas.custom_minimum_size = Vector2(46, 36)
+		mas.custom_minimum_size = Vector2(46, 30)
 		fila.add_child(menos)
 		fila.add_child(valor)
 		fila.add_child(mas)
@@ -566,9 +622,10 @@ func creador() -> void:
 		mas.pressed.connect(func(): _cambiar_aspecto(clave, 1, opciones.size()); ref[0].call())
 	var refrescar := func():
 		for k in etiquetas:
-			var idx: int = (0 if aspecto["genero"] == "M" else 1) if k == "genero" else aspecto[k]
+			var idx: int = (0 if aspecto["genero"] == "M" else 1) if k == "genero" else int(aspecto.get(k, 0))
 			etiquetas[k][0].text = etiquetas[k][1][idx]
 		vista.texture = Arte.personaje(aspecto, Color("#8a84a0"), Color("#e8d9a8"), "quieto")
+		cara.texture = Arte.retrato(aspecto, Color("#8a84a0"), Color("#e8d9a8"))
 	ref[0] = refrescar
 	refrescar.call()
 	var botones := HBoxContainer.new()
@@ -576,11 +633,13 @@ func creador() -> void:
 	col.add_child(botones)
 	_boton(botones, "Aleatorio", func():
 		aspecto = Juego.apariencia_al_azar()
-		refrescar.call())
-	_boton(botones, "Volver", titulo)
+		refrescar.call(), 40)
+	_boton(botones, "Volver", titulo, 40)
 	var ir := _boton(botones, "¡Que decida el destino! >", func():
+		if int(aspecto.get("accesorio", 0)) > 0:
+			Juego.logro("estilo")
 		Juego.nuevo_heroe(aspecto)
-		destino())
+		destino(), 40)
 	ir.add_theme_color_override("font_color", Color("#ffe38a"))
 
 func _cambiar_aspecto(clave: String, d: int, n: int) -> void:
@@ -588,7 +647,7 @@ func _cambiar_aspecto(clave: String, d: int, n: int) -> void:
 	if clave == "genero":
 		aspecto["genero"] = "F" if aspecto["genero"] == "M" else "M"
 	else:
-		aspecto[clave] = posmod(aspecto[clave] + d, n)
+		aspecto[clave] = posmod(int(aspecto.get(clave, 0)) + d, n)
 
 # =========================================================
 # EL DESTINO
@@ -677,7 +736,7 @@ func capitulo(n: int, siguiente: Callable) -> void:
 		siguiente.call()
 		return
 	var cap: Array = Juego.CAPITULOS[n - 1]
-	var c := _pantalla_base(cap[0] if cap[0] <= 4 else 1, 0.75)
+	var c := _pantalla_base(cap[0] if cap[0] < Juego.ETAPA_PRUEBAS else 1, 0.75)
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -703,12 +762,39 @@ func capitulo(n: int, siguiente: Callable) -> void:
 	c.add_child(boton)
 	get_tree().create_timer(4.0).timeout.connect(seguir)
 
-## Capítulo 4: la Prueba de Ascenso (dos peleas; perderlas no detiene la historia)
+## Después de las ruinas: si venciste al villano, llega la Prueba de Ascenso
+func _tras_ruinas() -> void:
+	if Juego.partida.get("camino", "") in ["sombra", "tirano"]:
+		epilogo()   # quien se unió al villano no tiene prueba
+	else:
+		_pruebas_ascenso()
+
+## Último capítulo: la Prueba de Ascenso (dos peleas; perderlas no detiene la historia)
 func _pruebas_ascenso() -> void:
 	Juego.guardar_partida("pruebas", aspecto)
-	capitulo(4, func(): dialogo(Historia.prueba_intro(), 1, func(): _prueba(1)))
+	capitulo(Juego.capitulo_de(Juego.ETAPA_PRUEBAS), func(): dialogo(Historia.prueba_intro(), 1, func(): _prueba(1)))
+
+## La cinemática del final: cómo termina la historia de tu personaje
+func epilogo() -> void:
+	if Juego.prueba:
+		final()
+		return
+	var ep = Epilogo.new()
+	ep.fin = Juego.final()
+	_cambiar(ep)
+	ep.termino.connect(func():
+		pantalla = null
+		final())
+
+## Capítulo 4: empieza el segundo año
+func _segundo_ano() -> void:
+	dialogo(Historia.segundo_ano(), 5, func(): pelear(5))
 
 func _prueba(n: int) -> void:
+	if Juego.prueba:
+		var orden: Array = Juego.partida.get("orden", [])
+		orden.append("P%d" % n)
+		Juego.partida["orden"] = orden
 	var p = Pelea.new()
 	p.mini = (Historia.PRUEBA1 if n == 1 else Historia.PRUEBA2).duplicate(true)
 	_cambiar(p)
@@ -731,9 +817,7 @@ func _prueba(n: int) -> void:
 		if n == 1:
 			dialogo(Historia.tras_prueba(1, gano), 1, func(): _prueba(2))
 		else:
-			var l := Historia.tras_prueba(2, gano)
-			l.append_array(Historia.antes_torneo())
-			dialogo(l, 1, func(): capitulo(5, func(): pelear(1))))
+			dialogo(Historia.tras_prueba(2, gano), 1, epilogo))
 
 ## Capítulo 6: antes de las ruinas, si nadie confía en ti, el villano te tienta
 func _antes_ruinas() -> void:
@@ -837,6 +921,12 @@ func _tras_examen() -> void:
 	dialogo(Historia.academia(), 4, func(): pelear(4))
 
 func pelear(etapa: int) -> void:
+	if Juego.prueba:
+		# el orden de la historia, para comprobarlo al final
+		var orden: Array = Juego.partida.get("orden", [])
+		if orden.is_empty() or orden[-1] != etapa:
+			orden.append(etapa)
+		Juego.partida["orden"] = orden
 	if not modo_prueba:
 		Juego.guardar_partida("pelea|%d" % etapa, aspecto)
 	Juego.etapa = etapa
@@ -851,6 +941,15 @@ func _fin_pelea(etapa: int, r: String) -> void:
 	match r:
 		"titulo":
 			titulo()
+		"rendido":
+			# aceptaste la derrota en las ruinas: no hay Prueba de Ascenso
+			reintentos = 0
+			Juego.partida["derrota"] = true
+			Juego.logro("volvere")
+			if modo_prueba:
+				selector_prueba()
+				return
+			dialogo(Historia.derrota_final(), 2, epilogo)
 		"reintentar":
 			reintentos += 1
 			if Juego.prueba and reintentos > 12:
@@ -869,9 +968,15 @@ func _fin_pelea(etapa: int, r: String) -> void:
 						Juego.logro("hogar")
 					dialogo(Historia.tras_pueblo(), 3, _capitulo_academia)
 				4: dialogo(Historia.tras_patio(), 4, func(): capitulo(3, func(): pelear(0)))
-				0: dialogo(Historia.escena2(), 0, _pruebas_ascenso)
-				1: dialogo(Historia.escena3(), 1, func(): capitulo(6, _antes_ruinas))
-				_: dialogo(Historia.escena_final(), 2, final)
+				0: dialogo(Historia.escena2(), 0, func(): capitulo(Juego.capitulo_de(5), _segundo_ano))
+				5: dialogo(Historia.tras_mercado(), 5, func(): capitulo(Juego.capitulo_de(6), func(): pelear(6)))
+				6:
+					Juego.logro("segundo")
+					var l := Historia.tras_biblioteca()
+					l.append_array(Historia.antes_torneo())
+					dialogo(l, 6, func(): capitulo(Juego.capitulo_de(1), func(): pelear(1)))
+				1: dialogo(Historia.escena3(), 1, func(): capitulo(Juego.capitulo_de(2), _antes_ruinas))
+				_: dialogo(Historia.escena_final(), 2, _tras_ruinas)
 
 func final() -> void:
 	Juego.borrar_partida()
@@ -994,11 +1099,14 @@ func _nueva_historia_prueba() -> void:
 	if historias_prueba % 3 == 1:
 		# una de cada tres historias empieza con todos desconfiando, para probar los caminos oscuros
 		Juego.partida["rel"] = {"familia": -3, "amigo": -3, "amigo2": -3, "mentor": -3}
+	if historias_prueba % 6 == 5:
+		# una de cada seis acepta la derrota en las ruinas: no debe haber Prueba de Ascenso
+		Juego.partida["rendirse"] = true
 	_prologo()
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -1054,7 +1162,23 @@ func _registrar_prueba(fin: Array) -> void:
 		for x in informe:
 			fs += x["fallos_solo"]
 			cv += x["campeones"]
-		print("PRUEBA UNO CONTRA UNO: %d campeones aparecieron en la segunda prueba (2 por historia), %d enemigos de más -> %s" % [cv, fs, "OK" if fs == 0 and cv == informe.size() * 2 else "FALLO"])
+		# el orden de la historia: las pruebas solo después de vencer al villano
+		var mal_orden := 0
+		var con_pruebas := 0
+		var rendidos := 0
+		for x in informe:
+			var o: Array = x["orden"]
+			var sin_pruebas: bool = x["derrota"] or x["camino"] in ["sombra", "tirano"]
+			var esperado: Array = [3, 4, 0, 5, 6, 1, 2] if sin_pruebas else [3, 4, 0, 5, 6, 1, 2, "P1", "P2"]
+			if x["derrota"]:
+				rendidos += 1
+			if not sin_pruebas:
+				con_pruebas += 1
+			if o != esperado:
+				mal_orden += 1
+				print("ORDEN RARO: ", o, " (camino ", x["camino"], ", derrota ", x["derrota"], ")")
+		print("PRUEBA ORDEN: %d historias con Prueba de Ascenso al final, %d se rindieron ante el villano (sin pruebas), %d en mal orden -> %s" % [con_pruebas, rendidos, mal_orden, "OK" if mal_orden == 0 else "FALLO"])
+		print("PRUEBA UNO CONTRA UNO: %d jefes en las pruebas (3 por historia con pruebas), %d enemigos de más -> %s" % [cv, fs, "OK" if fs == 0 and cv == con_pruebas * 3 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()
 		return

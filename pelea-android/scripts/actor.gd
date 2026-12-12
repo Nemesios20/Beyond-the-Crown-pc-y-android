@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -22,6 +22,12 @@ const TIPOS := {
 	"prefecto": {"vida": 230, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.0},
 	"examinador": {"vida": 300, "vel": 46, "dano": 13, "alcance": 18, "cd": 1.0},
 	"campeon": {"vida": 180, "vel": 50, "dano": 12, "alcance": 16, "cd": 1.0},
+	"carterista": {"vida": 24, "vel": 66, "dano": 6, "alcance": 13, "cd": 1.0},
+	"contrabandista": {"vida": 50, "vel": 36, "dano": 10, "alcance": 16, "cd": 1.3},
+	"mercader": {"vida": 250, "vel": 44, "dano": 12, "alcance": 16, "cd": 1.0},
+	"libro": {"vida": 20, "vel": 50, "dano": 6, "alcance": 13, "cd": 1.2},
+	"tinta": {"vida": 34, "vel": 26, "dano": 8, "alcance": 14, "cd": 1.5},
+	"guardian": {"vida": 320, "vel": 24, "dano": 17, "alcance": 26, "cd": 2.0},
 	"rival": {"vida": 240, "vel": 52, "dano": 12, "alcance": 16, "cd": 0.9},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
@@ -200,6 +206,30 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			extra = {"varita": adorno}  # los alumnos también lanzan magia con su varita
 		"gelatina":
 			ropa = [Color("#5fd0a0"), Color("#70a0ff"), Color("#c070e0")][randi() % 3]
+		"tinta":
+			ropa = [Color("#2a2a5a"), Color("#3a1a4a"), Color("#1a2a3a")][randi() % 3]
+		"libro":
+			ropa = [Color("#8a2a2a"), Color("#2a4a8a"), Color("#3a6a3a"), Color("#5a2a6a")][randi() % 4]
+		"guardian":
+			nombre = "El Guardián de Tinta"
+		"carterista":
+			# ladrones rápidos del mercado de noche
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#3a4a3a")
+			adorno = Color("#a0a060")
+			extra = {"capucha": Color("#2a3a2a"), "mascara": Color("#202820")}
+		"contrabandista":
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#5a3a5a")
+			adorno = Color("#d0a040")
+			extra = {"capa": Color("#2a1a2a"), "enfadado": true}
+		"mercader":
+			# vende copias de varas malditas: abrigo morado y una vara que brilla en rojo
+			ap = Juego.apariencia_al_azar()
+			ropa = Color("#5a2a80")
+			adorno = Color("#f0c040")
+			extra = {"capa": Color("#3a1a50"), "varita": Color("#ff4070"), "enfadado": true, "sombrero": Color("#2a1a3a")}
+			nombre = "El Mercader de Varas"
 	if equipo == 1:
 		# la dificultad cambia cuánta vida tienen los enemigos y cuánto pegan
 		var dif := Juego.dificultad()
@@ -217,7 +247,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -581,7 +611,7 @@ func _ia(delta: float) -> void:
 				ya_golpeo = true
 				var c := Color("#c02848") if tipo == "villano" else Color(adorno)
 				pelea.lanzamiento(self, c)
-				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo in ["rival", "campeon"] else ("congela" if tipo == "examinador" else "quema"), 8)
+				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo in ["rival", "campeon"] else ("congela" if tipo == "examinador" else ("atrapa" if tipo == "mercader" else "quema")), 8)
 				if tipo == "villano" and vida < vida_max * 0.5:
 					pelea.disparar(self, c, dano, "quema", 8, -10)
 					pelea.disparar(self, c, dano, "quema", 8, 10)
@@ -605,10 +635,10 @@ func _ia(delta: float) -> void:
 	if jefe and t_habilidad <= 0:
 		t_habilidad = randf_range(4.0, 7.0)
 		match tipo:
-			"golem", "capitan":
+			"golem", "capitan", "guardian":
 				_estado("carga")
 				return
-			"prefecto", "examinador":
+			"prefecto", "examinador", "mercader":
 				if abs(dy) < 14:
 					_estado("magia")
 					return
@@ -631,11 +661,11 @@ func _ia(delta: float) -> void:
 	if tipo == "examinador" and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
 		pelea.invocar_secuaces(self, "alumno")
-	if tipo in ["capitan", "prefecto"] and invoco < 1 and vida < vida_max * 0.5:
+	if tipo in ["capitan", "prefecto", "mercader", "guardian"] and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
-		pelea.invocar_secuaces(self, "saqueador" if tipo == "capitan" else "muneco")
+		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
+	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -645,7 +675,7 @@ func _ia(delta: float) -> void:
 		quiero_x = obj.p.x - sign(dx) * (alcance + 26)
 	var ex := quiero_x - p.x
 	var ey := dy
-	var v := vel * (0.6 if tipo == "gelatina" and int(anim_t * 2) % 2 == 0 else 1.0)
+	var v := vel * (0.6 if tipo in ["gelatina", "tinta"] and int(anim_t * 2) % 2 == 0 else 1.0)
 	if abs(ex) > 3 or abs(ey) > 3:
 		if estado != "camina":
 			_estado("camina")
@@ -681,12 +711,12 @@ func _seguir_heroe(delta: float) -> void:
 		dir = h.dir
 
 func _ia_ataque() -> void:
-	var preparar := 0.35 if tipo != "golem" else 0.55
+	var preparar := 0.35 if not tipo in ["golem", "guardian"] else 0.55
 	if tipo in ["aliado", "rival", "campeon"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3)
+		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")
@@ -779,7 +809,7 @@ func actualizar_sprite() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	sprite.position = Vector2(-w * ESCALA / 2.0, (-h + 1) * ESCALA - round(z))
-	if tipo == "diablillo":
+	if tipo in ["diablillo", "libro"]:
 		sprite.position.y -= 8 + sin(anim_t * 6) * 2
 	if congelado > 0:
 		sprite.modulate = Color(0.6, 0.9, 1.4)
@@ -818,13 +848,15 @@ func _textura() -> Texture2D:
 	if estado == "rueda":
 		fase = int(t_estado * 20)
 	match tipo:
-		"gelatina":
+		"gelatina", "tinta":
 			return Arte.gelatina(ropa, fase if estado != "dolor" else 2)
+		"libro":
+			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
 		"muneco":
 			return Arte.muneco(int(anim_t * 4), estado in ["dolor", "volando", "caido"])
-		"golem":
+		"golem", "guardian":
 			var pose := "quieto"
 			if estado == "carga":
 				pose = "carga"
@@ -832,5 +864,5 @@ func _textura() -> Texture2D:
 				pose = "ataque" if t_estado > 0.3 or estado == "golpe_suelo" else "carga"
 			elif estado in ["dolor", "volando", "caido"]:
 				pose = "dolor"
-			return Arte.golem(pose, int(anim_t * 2))
+			return Arte.golem(pose, int(anim_t * 2), tipo == "guardian")
 	return Arte.personaje(ap, ropa, adorno, _pose(), fase, extra)

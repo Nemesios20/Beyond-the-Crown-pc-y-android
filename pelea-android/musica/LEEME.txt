@@ -8,11 +8,13 @@ El juego busca un archivo con estos nombres exactos:
   intro    -> introducción animada (cómo se creó el mundo)
   pueblo   -> Capítulo 1: el pueblo de tu infancia
   patio    -> Capítulo 2: el patio de la academia
-  bosque   -> Capítulo 3: Bosque de las Linternas
-  torneo   -> Capítulo 4: el torneo
-  ruinas   -> Capítulo 5: las ruinas
-  jefe     -> cuando aparece un jefe
-  final    -> pantalla del final de la historia
+  bosque     -> Capítulo 3: Bosque de las Linternas
+  mercado    -> Capítulo 4: el mercado de noche (segundo año)
+  biblioteca -> Capítulo 5: la biblioteca prohibida (segundo año)
+  torneo     -> Capítulo 6: el torneo
+  ruinas     -> Capítulo 7: las ruinas
+  jefe       -> cuando aparece un jefe
+  final      -> la cinemática y la pantalla del final de la historia
   caida    -> cuando caes en combate
 
 Formatos que sirven: .mp3, .ogg o .wav  (ejemplo: bosque.mp3)

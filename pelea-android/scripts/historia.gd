@@ -219,22 +219,62 @@ static func escena2() -> Array:
 	# el mentor cuenta su historia (del juego de texto original)
 	r.append(L("mentor", "Te diré algo de mí. %s" % Mundo.HISTORIAS_MENTOR[randi() % Mundo.HISTORIAS_MENTOR.size()]))
 	r.append(L("mentor", Mundo.FRASES["mentor"][randi() % Mundo.FRASES["mentor"].size()]))
-	r.append(L("mentor", "Antes del Torneo de las Tres Escuelas, los Visionarios quieren ponerte a prueba. Se llama la Prueba de Ascenso."))
+	r.append(L("mentor", "Algún día, quizá, los Visionarios te pongan a prueba. Hasta entonces, entrena."))
 	r.append(L("amigo", "{H}, prométeme algo: si alguna vez estoy en problemas, no me dejarás atrás."))
 	r.append(L("heroe", "(¿Qué le dices a {F}?)", [["\"Te lo prometo.\"", "promesa"], ["\"No puedo prometer algo así.\"", "nopromesa"]]))
 	return r
 
+# =========================================================
+# CAPÍTULOS 4 Y 5: EL SEGUNDO AÑO (14 años)
+# =========================================================
+static func segundo_ano() -> Array:
+	var r := [L("narrador", "Pasa el invierno. Empieza tu segundo año en {ESC}. Ahora tienes 14 años y los de primero te miran como tú mirabas a los mayores.")]
+	r.append_array(escena_texto("SEGUNDO_ANO", 0))
+	r.append(L("amigo2", "¿Te enteraste? En el mercado de noche venden varas falsas... copias de las varas malditas. Dicen que los compradores vienen de muy lejos."))
+	r.append(L("amigo", "Una vara maldita, aunque sea copia, puede hacer mucho daño. ¿Vamos a ver?"))
+	r.append_array(escena_texto("SEGUNDO_ANO", 1))
+	r.append(L("narrador", "Entre los puestos, un hombre con abrigo morado esconde algo debajo de una manta. Al verte, silba. De las sombras salen sus contrabandistas."))
+	return r
+
+static func tras_mercado() -> Array:
+	var r := [L("narrador", "El Mercader de Varas cae sobre su propio puesto. Las copias de varas malditas ruedan por el suelo y se apagan."),
+		L("narrador", "\"No sé quién las compra\", jadea. \"Solo sé que pagan con monedas de {REINO}... y que buscaban un libro en la biblioteca de la academia.\"")]
+	r.append_array(escena_texto("SEGUNDO_ANO_EXTRA", randi() % Mundo.SEGUNDO_ANO_EXTRA.size()))
+	r.append(L("amigo", "¿Un libro en nuestra biblioteca? Esta noche, cuando todos duerman, vamos a la sección prohibida."))
+	r.append_array(escena_texto("SEGUNDO_ANO", 2))
+	r.append(L("narrador", "De pronto, las páginas de todos los libros empiezan a moverse. La tinta se derrama de las estanterías y toma forma."))
+	return r
+
+static func tras_biblioteca() -> Array:
+	var r := [L("narrador", "El Guardián de Tinta se deshace en un charco negro. En el suelo queda una página arrancada: un mapa de unas ruinas lejanas.")]
+	r.append_array(escena_texto("SEGUNDO_ANO", 3))
+	r.append(L("mentor", "¿Qué hacían en la sección prohibida? ...No importa. Guarden ese mapa. Algo se está moviendo en {REINO}."))
+	r.append(L("narrador", "Pasa el resto del año. Ahora tienes 15 años, y mañana empieza el Torneo de las Tres Escuelas."))
+	return r
+
+static func derrota_final() -> Array:
+	if Juego.partida.get("camino", "") == "sombra":
+		return [L("narrador", "{R} te vence entre las ruinas. Las cadenas de sombra se rompen y {V} huye sin mirarte."),
+			L("rival", "Se acabó, {H}. Vuelve con nosotros... o no vuelvas nunca."),
+			L("narrador", "Te quedas sol{O} entre las piedras, sin bando y sin nombre.")]
+	return [L("narrador", "Caes de rodillas. {V} te mira desde arriba y se ríe."),
+		L("villano", "¿Esto es todo? Ni siquiera vale la pena acabar contigo. Quédate y mira cómo me llevo a {F}."),
+		L("narrador", "{V} desaparece en la oscuridad con {F}. Cuando {M} llega, ya es tarde."),
+		L("mentor", "Sin vencer a {V}, los Visionarios no te dejarán hacer la Prueba de Ascenso. Pero esto no termina aquí."),
+		L("heroe", "Volveré por {F}. Lo juro.")]
+
 # ---------------------------------------------------------
 # La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
 # ---------------------------------------------------------
-const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!"}
+const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true}
 ## La segunda prueba son dos oleadas: un campeón en cada una, siempre uno contra uno
 const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true}
 
 static func prueba_intro() -> Array:
-	var r := [L("narrador", "— La Prueba de Ascenso —\nCada generación, los Visionarios Divinos ponen a prueba a los alumnos más prometedores. Quien supere las dos pruebas podrá ocupar uno de los puestos vacíos."),
+	var r := [L("narrador", "Días después de las ruinas, una carta con el sello de los ocho Visionarios llega a tu cuarto."),
+		L("narrador", "— La Prueba de Ascenso —\nPor vencer a {V}, los Visionarios Divinos te dan una oportunidad que casi nadie recibe. Quien supere las dos pruebas ocupará uno de los puestos vacíos."),
 		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a los dos campeones de {RESC}, los más fuertes de esa escuela. Uno contra uno, primero a uno y después al otro."),
-		L("mentor", "Si pierdes, no pasa nada: la historia sigue. Pero no podrás ser Visionario Divino.")]
+		L("mentor", "Si pierdes, el reino igual recordará lo que hiciste en las ruinas. Pero no podrás ser Visionario Divino.")]
 	if confianza("mentor") <= -2:
 		r.append(L("mentor", "Te seré sincer{O}: no creo que pases. Pero la ley dice que puedes intentarlo."))
 	elif confianza("mentor") >= 2:
@@ -256,9 +296,9 @@ static func tras_prueba(n: int, gano: bool) -> Array:
 		else:
 			r.append(L("narrador", "Los campeones de {RESC} te derrotan. Te levantas despacio, con la cabeza alta."))
 		if Juego.partida.get("prueba1", false) and Juego.partida.get("prueba2", false):
-			r.append(L("mentor", "Pasaste las dos pruebas. Cuando todo esto acabe, hablaremos de tu puesto entre los Visionarios."))
+			r.append(L("mentor", "Pasaste las dos pruebas. Mañana, en el Salón del Consejo, los ocho Visionarios te esperan."))
 		else:
-			r.append(L("mentor", "No pasaste la Prueba de Ascenso. Este año no serás Visionario. Pero mañana es el torneo: no bajes los brazos."))
+			r.append(L("mentor", "No pasaste la Prueba de Ascenso. No serás Visionario Divino... pero salvaste a {F}, y el reino no lo va a olvidar."))
 	return r
 
 ## La noche antes del torneo: otra decisión con consecuencias
@@ -291,7 +331,9 @@ static func antes_ruinas() -> Array:
 const NOMBRE_REL := {"familia": "Tu familia", "amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}"}
 ## Qué persona recuerda cada escena del juego de texto, y cuánto
 const REL_ESCENA := {"HOGAR": ["familia", 1], "PRIMER_ANO|0": ["amigo", 2], "PRIMER_ANO|1": ["amigo2", 2], "PRIMER_ANO|2": ["rival", 1],
-	"PRIMER_ANO_EXTRA|0": ["amigo", 1], "PRIMER_ANO_EXTRA|1": ["mentor", 1], "PRIMER_ANO_EXTRA|2": ["amigo2", 1]}
+	"PRIMER_ANO_EXTRA|0": ["amigo", 1], "PRIMER_ANO_EXTRA|1": ["mentor", 1], "PRIMER_ANO_EXTRA|2": ["amigo2", 1],
+	"SEGUNDO_ANO|0": ["amigo", 1], "SEGUNDO_ANO|1": ["amigo", 1], "SEGUNDO_ANO|2": ["mentor", 1], "SEGUNDO_ANO|3": ["mentor", 1],
+	"SEGUNDO_ANO_EXTRA|0": ["amigo", 1], "SEGUNDO_ANO_EXTRA|1": ["amigo2", 2], "SEGUNDO_ANO_EXTRA|2": ["amigo", 1], "SEGUNDO_ANO_EXTRA|3": ["mentor", 1]}
 
 static func confianza(quien: String) -> int:
 	return int(Juego.partida.get("rel", {}).get(quien, 0))
@@ -390,7 +432,13 @@ static func escena_final() -> Array:
 ## Si ganas pasa lo bueno; si pierdes, lo malo.
 const PELEA_CLASE := {"titulo": "Clase de combate", "e": ["alumno"], "vida": 1.5, "fondo": 4}
 const PELEA_RIVAL := {"titulo": "{R} en el pasillo", "e": ["rival"], "jefe": "rival", "vida": 0.3, "fondo": 4}
+const PELEA_CALLE := {"titulo": "Pelea callejera", "e": ["carterista", "contrabandista", "carterista"], "vida": 1.0, "fondo": 5}
+const PELEA_MONSTRUO := {"titulo": "Una criatura en la práctica", "e": ["gelatina", "diablillo", "gelatina"], "vida": 1.0, "fondo": 0}
 const PELEAS := {
+	"Entrar a la pelea": PELEA_CALLE,
+	"Enfrentarla con tu magia": PELEA_MONSTRUO,
+	"Competir con ellos": PELEA_CLASE,
+	"Atacar con velocidad": PELEA_CLASE,
 	"Retarle a un duelo amistoso": PELEA_RIVAL,
 	"Atacar con todo": PELEA_CLASE,
 	"Defender y esperar": PELEA_CLASE,

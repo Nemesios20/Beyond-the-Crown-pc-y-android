@@ -11,8 +11,8 @@ const Hud := preload("res://scripts/hud.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
-const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios"}
+const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida"]
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta"}
 
 var etapa := 0
 var mundo: Node2D
@@ -89,6 +89,11 @@ func _ready() -> void:
 			heroe.dano *= 1.25
 	if mini.is_empty():
 		_poner_objetos()
+		if Juego.prueba and etapa == 2 and Juego.partida.get("rendirse", false):
+			get_tree().create_timer(1.0).timeout.connect(func():
+				if is_instance_valid(heroe) and heroe.vida > 0:
+					heroe.vida = 1
+					heroe.recibir(9999, 1, 50, true, null))
 	_crear_ui()
 	if not mini.is_empty():
 		anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
@@ -141,6 +146,24 @@ func _olas(e: int) -> Array:
 				{"x": 980, "e": ["gelatina", "gelatina", "diablillo", "diablillo", "gelatina", "diablillo"]},
 				{"x": 1280, "e": ["golem", "gelatina", "gelatina"], "jefe": "golem"},
 			]
+		5:
+			# el mercado de noche: carteristas, contrabandistas y el Mercader de Varas
+			return [
+				{"x": 100, "e": ["carterista", "carterista"]},
+				{"x": 380, "e": ["carterista", "contrabandista", "carterista"]},
+				{"x": 680, "e": ["contrabandista", "carterista", "contrabandista", "carterista"]},
+				{"x": 980, "e": ["carterista", "contrabandista", "carterista", "contrabandista", "carterista"]},
+				{"x": 1280, "e": ["mercader", "contrabandista"], "jefe": "mercader"},
+			]
+		6:
+			# la biblioteca prohibida: libros voladores, manchas de tinta y su guardián
+			return [
+				{"x": 100, "e": ["libro", "libro", "tinta"]},
+				{"x": 380, "e": ["tinta", "libro", "tinta", "libro"]},
+				{"x": 680, "e": ["libro", "libro", "libro", "tinta", "tinta"]},
+				{"x": 980, "e": ["tinta", "libro", "tinta", "libro", "libro", "tinta"]},
+				{"x": 1280, "e": ["guardian", "libro", "libro"], "jefe": "guardian"},
+			]
 		1:
 			return [
 				{"x": 80, "e": ["alumno", "alumno", "alumno"]},
@@ -171,7 +194,7 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
-	if Juego.prueba and mini.get("solo", false) and equipo == 1 and tipo != "campeon":
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador"]:
 		print("FALLO UNO CONTRA UNO: apareció ", tipo)
 		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
 	if mini.get("solo", false) and equipo == 1:
@@ -338,7 +361,7 @@ func _oleadas(delta: float) -> void:
 # ---------------------------------------------------------
 ## Qué objetos hay en cada etapa (tipo y lugar), repartidos por el camino
 func _poner_objetos() -> void:
-	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"], ["barril", "farol"], ["caja", "barril"]][etapa]
+	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"], ["barril", "farol"], ["caja", "barril"], ["caja", "farol"], ["farol", "caja"]][etapa]
 	var xs := []
 	for o in olas:
 		xs.append(o["x"] + 120)
@@ -978,6 +1001,10 @@ func enemigo_vencido(a) -> void:
 	if not a.jefe and randf() < 0.12:
 		soltar("comida" if randf() < 0.5 else "cristal", a.p)
 	Juego.registrar_ko()
+	if a.tipo == "libro":
+		Juego.datos["libros"] = Juego.datos.get("libros", 0) + 1
+		if Juego.datos["libros"] >= 10:
+			Juego.logro("libros10")
 	if a.tipo == "muneco":
 		Juego.datos["munecos"] = Juego.datos.get("munecos", 0) + 1
 		if Juego.datos["munecos"] >= 10:
@@ -990,6 +1017,8 @@ func enemigo_vencido(a) -> void:
 				"villano": Juego.logro("villano")
 				"capitan": Juego.logro("capitan")
 				"prefecto": Juego.logro("prefecto")
+				"mercader": Juego.logro("mercader")
+				"guardian": Juego.logro("tinta")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:
@@ -1249,14 +1278,17 @@ func mostrar_pausa() -> void:
 	])
 
 func _mostrar_caida() -> void:
+	# en las ruinas puedes aceptar la derrota: la historia termina sin la Prueba de Ascenso
+	var final := etapa == 2 and mini.is_empty()
 	if Juego.prueba:
-		terminada.emit("reintentar")
+		terminada.emit("rendido" if final and Juego.partida.get("rendirse", false) else "reintentar")
 		return
 	Sonido.musica("caida")
-	_panel("Has caído", "Pero las leyendas siempre se levantan.", [
-		["Levantarte y reintentar", func(): terminada.emit("reintentar")],
-		["Volver al título", func(): terminada.emit("titulo")],
-	])
+	var botones := [["Levantarte y reintentar", func(): terminada.emit("reintentar")]]
+	if final:
+		botones.append(["Aceptar la derrota", func(): terminada.emit("rendido")])
+	botones.append(["Volver al título", func(): terminada.emit("titulo")])
+	_panel("Has caído", "Pero las leyendas siempre se levantan." if not final else "Si aceptas la derrota, {V} escapará y no habrá Prueba de Ascenso.".replace("{V}", Juego.heroe["villano"]["nombre"]), botones)
 
 # ---------------------------------------------------------
 # Jugador automático para las pruebas

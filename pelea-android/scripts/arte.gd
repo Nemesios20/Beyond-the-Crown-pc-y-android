@@ -45,7 +45,7 @@ func _contorno(img: Image, c: Color = BORDE) -> void:
 		img.set_pixelv(m, c)
 
 func _k(ap: Dictionary) -> String:
-	return "%s%s%s%s%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0)]
+	return "%s%s-%s-%s%s-%s-%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0)]
 
 func _tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
@@ -97,9 +97,15 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	var pelo := Color(Mundo.PELOS[ap.get("pelo", 0)][1])
 	var ojo := Color(Mundo.OJOS[ap.get("ojos", 0)][1])
 	var peinado: int = ap.get("peinado", 0)
+	var fem: bool = ap.get("genero", "M") == "F"
+	var acc: int = ap.get("accesorio", 0) if not extra.has("capucha") else 0
+	var estilo: int = ap.get("estilo", 0)
 	var oscuro := ropa.darkened(0.3)
 	var bota := Color("#3a2a2a")
 	var pantalon := ropa.darkened(0.55)
+	# las chicas llevan medias oscuras y botas altas; los chicos, pantalón
+	if fem:
+		pantalon = Color("#2a2230")
 	var dx := 0      # inclinación del cuerpo
 	var dy := 0      # subir/bajar (respirar, saltar)
 	if pose == "quieto" and fase % 2 == 1:
@@ -121,13 +127,23 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 		_r(img, 6 + dx, 12 + dy, 5, 16, cc)
 		_r(img, 5 + dx, 20 + dy, 4, 9, cc.darkened(0.2))
 
-	# Pelo largo / coleta por detrás
+	# Capa corta del uniforme (estilo 1)
+	if estilo == 1 and not extra.has("capa"):
+		_r(img, 6 + dx, 12 + dy, 4, 9, ropa.darkened(0.45))
+		_r(img, 5 + dx, 15 + dy, 3, 6 + (fase % 2), ropa.darkened(0.55))
+	# Pelo largo / coleta / trenza por detrás
 	if not extra.has("capucha"):
-		if peinado == 1:
-			_r(img, 6 + dx, 4 + dy, 4, 11, pelo.darkened(0.15))
-		elif peinado == 2:
-			_r(img, 5 + dx, 4 + dy, 3, 3, pelo.darkened(0.15))
-			_r(img, 4 + dx, 6 + dy, 3, 7 + (fase % 2), pelo.darkened(0.15))
+		var pd := pelo.darkened(0.15)
+		match peinado:
+			1:
+				_r(img, 6 + dx, 4 + dy, 4, 11, pd)
+			2, 6:
+				_r(img, 5 + dx, 4 + dy, 3, 3, pd)
+				_r(img, 4 + dx, 6 + dy, 3, 7 + (fase % 2), pd)
+			5:
+				for k in 6:
+					_r(img, 5 + dx + (k % 2), 5 + dy + k * 2, 3, 2, pd if k % 2 == 0 else pd.darkened(0.15))
+				_p(img, 6 + dx, 17 + dy, extra.get("adorno_pelo", adorno))
 
 	# Brazo de atrás
 	var b_atras := ropa.darkened(0.45)
@@ -199,18 +215,42 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			if pose == "camina":
 				a = [2, 1, -2, -1][fase % 4]
 				b = -a
-			_r(img, 9 + b, 23, 3, 6, pantalon.darkened(0.15))
-			_r(img, 13 + a, 23, 3, 6, pantalon)
+			var gl := 2 if fem else 3
+			_r(img, 9 + b + (1 if fem else 0), 23, gl, 6, pantalon.darkened(0.15))
+			_r(img, 13 + a, 23, gl, 6, pantalon)
 			_r(img, 9 + b, 29, 3, 2, bota)
 			_r(img, 13 + a, 29, 3, 2, bota)
+			if fem:
+				_r(img, 9 + b + 1, 27, 2, 2, bota)
+				_r(img, 13 + a, 27, 2, 2, bota)
 
-	# Túnica
-	_r(img, 8 + dx, 12 + dy, 8, 11, ropa)
-	_r(img, 8 + dx, 12 + dy, 2, 11, oscuro)
-	if ap.get("genero", "M") == "F":
+	# Túnica: los chicos tienen hombros anchos; las chicas, cintura marcada y falda
+	if fem:
+		_r(img, 9 + dx, 12 + dy, 6, 7, ropa)
+		_r(img, 8 + dx, 12 + dy, 8, 3, ropa)
+		_r(img, 8 + dx, 12 + dy, 2, 3, oscuro)
+		_r(img, 9 + dx, 15 + dy, 1, 4, oscuro)
 		_r(img, 7 + dx, 19 + dy, 10, 5, ropa)
 		_r(img, 7 + dx, 19 + dy, 2, 5, oscuro)
-	_r(img, 8 + dx, 18 + dy, 8, 1, adorno)          # cinturón
+		_r(img, 7 + dx, 23 + dy, 10, 1, ropa.darkened(0.15))
+		_r(img, 9 + dx, 18 + dy, 6, 1, adorno)       # cinturón fino
+	else:
+		_r(img, 8 + dx, 12 + dy, 8, 11, ropa)
+		_r(img, 7 + dx, 12 + dy, 10, 3, ropa)        # hombros anchos
+		_r(img, 7 + dx, 12 + dy, 3, 3, oscuro)
+		_r(img, 8 + dx, 15 + dy, 2, 8, oscuro)
+		_r(img, 8 + dx, 18 + dy, 8, 1, adorno)       # cinturón
+	match estilo:
+		2:
+			# chaleco sobre una camisa clara
+			_r(img, 11 + dx, 12 + dy, 3, 6, Color("#ece4d4"))
+			_p(img, 12 + dx, 14 + dy, adorno)
+			_p(img, 12 + dx, 16 + dy, adorno)
+		3:
+			# abrigo largo hasta las rodillas
+			_r(img, 8 + dx, 22 + dy, 8, 5, ropa.darkened(0.08))
+			_r(img, 8 + dx, 22 + dy, 2, 5, oscuro)
+			_r(img, 13 + dx, 23 + dy, 1, 4, ropa.darkened(0.35))
 	_r(img, 11 + dx, 12 + dy, 3, 1, adorno)         # cuello
 	if extra.has("insignia"):
 		_p(img, 14 + dx, 14 + dy, extra["insignia"])
@@ -230,23 +270,82 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	else:
 		_p(img, hx + 4, hy + 4, ojo)
 		_p(img, hx + 6, hy + 4, ojo)
-		_p(img, hx + 5, hy + 7, piel.darkened(0.3) if pose != "victoria" else Color("#a03030"))
+		if fem:
+			# pestañas y labios
+			_p(img, hx + 7, hy + 3, BORDE)
+			_p(img, hx + 5, hy + 7, Color("#c84a5e") if pose != "victoria" else Color("#a03030"))
+		else:
+			# cejas marcadas
+			_p(img, hx + 4, hy + 3, pelo.darkened(0.35))
+			_p(img, hx + 6, hy + 3, pelo.darkened(0.35))
+			_p(img, hx + 5, hy + 7, piel.darkened(0.3) if pose != "victoria" else Color("#a03030"))
+		match acc:
+			6: # cicatriz
+				_p(img, hx + 5, hy + 5, Color("#a04040"))
+				_p(img, hx + 6, hy + 6, Color("#a04040"))
+			7: # pecas
+				_p(img, hx + 4, hy + 6, piel.darkened(0.28))
+				_p(img, hx + 7, hy + 6, piel.darkened(0.28))
 	# Pelo / capucha
 	if extra.has("capucha"):
 		var cap: Color = extra["capucha"]
 		_r(img, hx - 1, hy - 1, 10, 3, cap)
 		_r(img, hx - 1, hy, 3, 10, cap)
 		_r(img, hx + 7, hy, 2, 3, cap)
+	elif peinado == 7:
+		# rapado: solo una capa fina de pelo
+		_r(img, hx, hy - 1, 8, 2, pelo.darkened(0.1))
+		_r(img, hx, hy + 1, 2, 2, pelo.darkened(0.1))
 	else:
 		_r(img, hx - 1, hy - 1, 10, 3, pelo)
-		_r(img, hx - 1, hy + 1, 3, 4, pelo)
+		_r(img, hx - 1, hy + 1, 3, 4 if not fem else 6, pelo)
 		_r(img, hx + 5, hy + 2, 3, 1, pelo)
 		_p(img, hx + 8, hy + 2, pelo)
-		if peinado == 3:
-			for k in 4:
-				_p(img, hx + k * 2, hy - 2, pelo)
-				_p(img, hx + k * 2 + 1, hy - 3, pelo.lightened(0.15))
+		if fem:
+			# mechón que enmarca la cara
+			_r(img, hx + 8, hy + 2, 1, 4, pelo)
+		match peinado:
+			3:
+				for k in 4:
+					_p(img, hx + k * 2, hy - 2, pelo)
+					_p(img, hx + k * 2 + 1, hy - 3, pelo.lightened(0.15))
+			4:
+				_r(img, hx + 1, hy - 4, 4, 3, pelo)
+				_p(img, hx + 2, hy - 4, pelo.lightened(0.2))
+			6:
+				_r(img, hx + 8, hy + 1, 2, 7 + (fase % 2), pelo.darkened(0.1))
+				_p(img, hx + 8, hy + 1, adorno)
+			8:
+				_r(img, hx + 3, hy + 1, 6, 2, pelo)
+				_p(img, hx + 4, hy + 3, pelo)
+				_p(img, hx + 7, hy + 3, pelo)
 		_r(img, hx + 1, hy - 1, 5, 1, pelo.lightened(0.2))
+	if not extra.has("capucha"):
+		match acc:
+			1: # cinta
+				_r(img, hx - 1, hy + 1, 10, 1, adorno)
+				_p(img, hx - 2, hy + 2, adorno)
+				_p(img, hx - 3, hy + 3, adorno.darkened(0.2))
+			2: # gafas
+				_r(img, hx + 3, hy + 3, 5, 1, Color("#2a2a3a"))
+				_p(img, hx + 3, hy + 4, Color("#2a2a3a"))
+				_p(img, hx + 5, hy + 4, Color("#2a2a3a"))
+			3: # aretes
+				_p(img, hx + 2, hy + 6, Color("#ffd040"))
+			4: # flor
+				_r(img, hx, hy - 2, 3, 3, Color("#ff7aa8"))
+				_p(img, hx + 1, hy - 1, Color("#ffe060"))
+			5: # bufanda
+				_r(img, 9 + dx, 11 + dy, 7, 2, adorno)
+				_r(img, 8 + dx, 13 + dy, 2, 4 + (fase % 2), adorno.darkened(0.15))
+			8: # diadema
+				_r(img, hx + 1, hy - 1, 6, 1, Color("#ffd040"))
+				_p(img, hx + 4, hy - 2, Color("#7af0ff"))
+	if extra.has("sombrero"):
+		var so: Color = extra["sombrero"]
+		_r(img, hx - 2, hy - 1, 12, 1, so)
+		_r(img, hx, hy - 5, 8, 4, so)
+		_r(img, hx, hy - 2, 8, 1, adorno)
 	if extra.has("corona"):
 		var co: Color = extra["corona"]
 		_r(img, hx, hy - 2, 8, 1, co)
@@ -350,24 +449,50 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 	var ojo := Color(Mundo.OJOS[ap.get("ojos", 0)][1])
 	var peinado: int = ap.get("peinado", 0)
 	var fem: bool = ap.get("genero", "M") == "F"
+	var acc: int = ap.get("accesorio", 0) if not extra.has("capucha") else 0
+	var estilo: int = ap.get("estilo", 0)
 	# pelo de atrás
 	if not extra.has("capucha"):
 		if peinado == 1:
 			_r(img, 11, 12, 26, 30, pelo.darkened(0.15))
 		elif peinado == 2:
 			_r(img, 34, 14, 7, 22, pelo.darkened(0.15))
+		elif peinado == 6:
+			_r(img, 6, 15, 6, 20, pelo.darkened(0.15))
+			_r(img, 36, 15, 6, 20, pelo.darkened(0.15))
+			_r(img, 7, 15, 4, 2, adorno)
+			_r(img, 37, 15, 4, 2, adorno)
 	if extra.has("capa"):
 		_r(img, 2, 34, 44, 14, extra["capa"])
-	# hombros
-	_r(img, 6, 38, 36, 10, ropa)
-	_r(img, 6, 38, 6, 10, ropa.darkened(0.3))
+	elif estilo == 1:
+		_r(img, 3, 35, 42, 13, ropa.darkened(0.45))
+	# hombros: anchos en los chicos, estrechos en las chicas
+	var hx0 := 9 if fem else 4
+	_r(img, hx0, 38, 48 - hx0 * 2, 10, ropa)
+	_r(img, hx0, 38, 6, 10, ropa.darkened(0.3))
 	_r(img, 18, 37, 12, 3, adorno)
-	_r(img, 22, 40, 4, 8, adorno.darkened(0.2))
+	match estilo:
+		2:
+			_r(img, 19, 39, 10, 9, Color("#ece4d4"))
+			_r(img, 23, 41, 2, 2, adorno)
+			_r(img, 23, 45, 2, 2, adorno)
+		3:
+			_r(img, 14, 33, 6, 7, ropa.darkened(0.2))
+			_r(img, 28, 33, 6, 7, ropa.darkened(0.2))
+			_r(img, 22, 40, 4, 8, adorno.darkened(0.2))
+		_:
+			_r(img, 22, 40, 4, 8, adorno.darkened(0.2))
+	if estilo == 1 and not extra.has("capa"):
+		_r(img, 22, 37, 4, 3, Color("#ffd040"))
 	if extra.has("insignia"):
 		_r(img, 32, 41, 3, 3, extra["insignia"])
 	# cuello y cara
 	_r(img, 20, 31, 8, 7, piel.darkened(0.15))
 	_elipse(img, 24, 23, 10, 12, piel)
+	if not fem:
+		# mandíbula más cuadrada
+		_r(img, 16, 27, 16, 6, piel)
+		_r(img, 18, 33, 12, 1, piel.darkened(0.12))
 	_r(img, 14, 22, 2, 6, piel.darkened(0.1))
 	# ojos
 	if extra.has("mascara"):
@@ -379,25 +504,68 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			_r(img, ox, 21, 4, 3, Color.WHITE)
 			_r(img, ox + 1, 21, 2, 3, ojo)
 			_p(img, ox + 1, 21, ojo.lightened(0.5))
-			_r(img, ox, 19, 4, 1, pelo.darkened(0.3))
+			if fem:
+				# pestañas y ceja fina
+				_r(img, ox, 20, 4, 1, BORDE)
+				_p(img, ox + (4 if ox > 20 else -1), 20, BORDE)
+				_r(img, ox, 18, 4, 1, pelo.darkened(0.3))
+			else:
+				# cejas gruesas
+				_r(img, ox - 1, 18, 5, 2, pelo.darkened(0.35))
+		if fem:
+			_r(img, 15, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
+			_r(img, 30, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 		if extra.has("enfadado"):
 			_p(img, 20, 18, pelo.darkened(0.3))
 			_p(img, 27, 18, pelo.darkened(0.3))
 		_r(img, 23, 26, 2, 1, piel.darkened(0.25))
 		_r(img, 22, 30, 4, 1, piel.darkened(0.35) if not fem else Color("#c05060"))
+		if fem:
+			_r(img, 23, 31, 2, 1, Color("#d06a78"))
+		match acc:
+			2: # gafas
+				for ox in [17, 27]:
+					_r(img, ox - 1, 20, 6, 1, Color("#2a2a3a"))
+					_r(img, ox - 1, 24, 6, 1, Color("#2a2a3a"))
+					_r(img, ox - 1, 20, 1, 5, Color("#2a2a3a"))
+					_r(img, ox + 4, 20, 1, 5, Color("#2a2a3a"))
+				_r(img, 22, 22, 4, 1, Color("#2a2a3a"))
+			3: # aretes
+				_r(img, 13, 27, 2, 3, Color("#ffd040"))
+				_r(img, 33, 27, 2, 3, Color("#ffd040"))
+			6: # cicatriz
+				_linea(img, Vector2(29, 17), Vector2(31, 28), Color("#a04040"))
+			7: # pecas
+				for q in [[17, 26], [19, 27], [28, 26], [30, 27], [18, 28], [29, 28]]:
+					_p(img, q[0], q[1], piel.darkened(0.3))
 	# pelo / capucha
 	if extra.has("capucha"):
 		var cap: Color = extra["capucha"]
 		_elipse(img, 24, 17, 14, 10, cap)
 		_r(img, 10, 17, 5, 22, cap)
 		_r(img, 33, 17, 5, 22, cap)
+	elif peinado == 7:
+		_elipse(img, 24, 14, 11, 5, pelo.darkened(0.1))
+		_r(img, 14, 14, 2, 5, pelo.darkened(0.1))
 	else:
 		_elipse(img, 24, 14, 12, 7, pelo)
-		_r(img, 13, 13, 4, 12, pelo)
-		_r(img, 31, 13, 4, 10, pelo)
+		_r(img, 13, 13, 4, 12 if not fem else 17, pelo)
+		_r(img, 31, 13, 4, 10 if not fem else 16, pelo)
 		_r(img, 16, 14, 16, 3, pelo)
 		_r(img, 18, 9, 10, 2, pelo.lightened(0.2))
 		match peinado:
+			4:
+				_elipse(img, 24, 5, 6, 5, pelo)
+				_r(img, 21, 3, 4, 2, pelo.lightened(0.2))
+				_r(img, 19, 8, 10, 1, adorno)
+			5:
+				for k in 6:
+					_r(img, 32 + (k % 2), 22 + k * 4, 5, 3, pelo if k % 2 == 0 else pelo.darkened(0.15))
+				_r(img, 33, 46, 3, 2, adorno)
+			8:
+				_r(img, 15, 14, 18, 4, pelo)
+				for k in 5:
+					_r(img, 16 + k * 4, 18, 2, 2, pelo)
 			0:
 				_r(img, 26, 16, 6, 2, pelo)
 			1:
@@ -408,6 +576,25 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			3:
 				for k in 6:
 					_r(img, 13 + k * 4, 4 + (k % 2) * 2, 3, 5, pelo)
+	if not extra.has("capucha"):
+		match acc:
+			1: # cinta
+				_r(img, 12, 14, 24, 3, adorno)
+				_r(img, 9, 16, 4, 6, adorno.darkened(0.2))
+			4: # flor
+				_elipse(img, 33, 10, 4, 4, Color("#ff7aa8"))
+				_r(img, 32, 9, 2, 2, Color("#ffe060"))
+			5: # bufanda
+				_r(img, 12, 33, 24, 6, adorno)
+				_r(img, 30, 37, 5, 10, adorno.darkened(0.15))
+			8: # diadema
+				_r(img, 16, 9, 16, 2, Color("#ffd040"))
+				_r(img, 23, 6, 2, 3, Color("#7af0ff"))
+	if extra.has("sombrero"):
+		var so: Color = extra["sombrero"]
+		_r(img, 6, 12, 36, 3, so)
+		_r(img, 13, 2, 22, 10, so)
+		_r(img, 13, 9, 22, 2, adorno)
 	if extra.has("corona"):
 		var co: Color = extra["corona"]
 		_r(img, 15, 6, 18, 3, co)
@@ -511,14 +698,15 @@ func diablillo(fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
-func golem(pose: String, fase: int) -> ImageTexture:
-	var clave := "golem|%s|%d" % [pose, fase]
+## Gólem de musgo; con tinta = true es el Guardián de Tinta de la biblioteca
+func golem(pose: String, fase: int, tinta: bool = false) -> ImageTexture:
+	var clave := "golem|%s|%d|%s" % [pose, fase, tinta]
 	if cache.has(clave):
 		return cache[clave]
 	var img := _img(40, 44)
-	var piedra := Color("#8a8478")
-	var osc := Color("#5e594f")
-	var musgo := Color("#5fae4a")
+	var piedra := Color("#8a8478") if not tinta else Color("#2e2a52")
+	var osc := Color("#5e594f") if not tinta else Color("#191632")
+	var musgo := Color("#5fae4a") if not tinta else Color("#7a6cff")
 	var dy := 1 if (pose == "quieto" and fase % 2 == 1) else 0
 	# piernas
 	_r(img, 10, 34, 7, 10, osc)
@@ -534,8 +722,18 @@ func golem(pose: String, fase: int) -> ImageTexture:
 	# cabeza
 	_r(img, 13, 3 + dy, 14, 11, piedra)
 	_r(img, 13, 3 + dy, 14, 2, musgo)
-	_r(img, 17, 8 + dy, 3, 2, Color("#80ffb0"))
-	_r(img, 23, 8 + dy, 3, 2, Color("#80ffb0"))
+	var ojo := Color("#80ffb0") if not tinta else Color("#e8e0ff")
+	_r(img, 17, 8 + dy, 3, 2, ojo)
+	_r(img, 23, 8 + dy, 3, 2, ojo)
+	if tinta:
+		# un libro abierto en el pecho y gotas de tinta
+		_r(img, 14, 21 + dy, 12, 8, Color("#e8dcc0"))
+		_r(img, 19, 21 + dy, 2, 8, Color("#8a6a48"))
+		for k in 3:
+			_r(img, 15, 23 + dy + k * 2, 3, 1, Color("#5a4a70"))
+			_r(img, 22, 23 + dy + k * 2, 3, 1, Color("#5a4a70"))
+		_r(img, 9, 35, 2, 3 + fase % 3, musgo)
+		_r(img, 28, 33, 2, 2 + (fase + 1) % 3, musgo)
 	# brazos
 	if pose == "ataque":
 		_r(img, 30, 10 + dy, 10, 7, piedra)
@@ -549,6 +747,40 @@ func golem(pose: String, fase: int) -> ImageTexture:
 	_r(img, 1, 16 + dy, 7, 16, osc)
 	if pose == "dolor":
 		_r(img, 15, 12, 10, 1, Color("#ffffff"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Libro volador de la biblioteca: abre y cierra las tapas como alas
+func libro(fase: int, color: Color) -> ImageTexture:
+	var clave := "libro|%d|%s" % [fase % 4, color.to_html()]
+	if cache.has(clave):
+		return cache[clave]
+	var abierto := [
+		"tt............tt",
+		"ttt..........ttt",
+		".tttpppppppptt..",
+		"..ttpppppppptt..",
+		"...tppleplepptt.",
+		"...tpppppppppt..",
+		"...tpplllllppt..",
+		"....tppppppppt..",
+		".....tttttttt...",
+	]
+	var medio := [
+		"................",
+		"...tt......tt...",
+		"...tttpppptttt..",
+		"....tppppppptt..",
+		"....tppleplept..",
+		"....tpppppppptt.",
+		"....tpplllllpt..",
+		".....tpppppppt..",
+		"......tttttttt..",
+	]
+	var filas: Array = abierto if fase % 4 in [0, 1] else medio
+	var img := _matriz(filas, {"t": color, "p": Color("#efe4c8"), "l": Color("#6a5a7a"), "e": Color("#ff4060")})
 	_contorno(img)
 	var t := _tex(img)
 	cache[clave] = t
@@ -654,6 +886,14 @@ func fondo(etapa: int) -> Dictionary:
 			# el patio de la academia, de día
 			cielo_a = Color("#58a8f0"); cielo_b = Color("#e8f6ff")
 			lejos_c = Color("#7aa070"); suelo_a = Color("#4a8a3a"); suelo_b = Color("#6aa850")
+		5:
+			# el mercado de noche: cielo azul oscuro y tejados de la ciudad
+			cielo_a = Color("#080c2a"); cielo_b = Color("#3a2a6a")
+			lejos_c = Color("#1c1a3a"); suelo_a = Color("#4a4258"); suelo_b = Color("#6a6070")
+		6:
+			# la biblioteca prohibida: paredes de madera, de noche
+			cielo_a = Color("#140c10"); cielo_b = Color("#3a2418")
+			lejos_c = Color("#24160e"); suelo_a = Color("#5a3a22"); suelo_b = Color("#7a5232")
 		_:
 			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
 			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
@@ -670,9 +910,36 @@ func fondo(etapa: int) -> Dictionary:
 		var hh := hgt + sin(i / 320.0 * TAU) * 6
 		_r(lejos, i, int(110 - hh), 1, int(hh), lejos_c)
 		_p(lejos, i, int(110 - hh), lejos_c.lightened(0.15))
-	if etapa in [0, 3]:
+	if etapa == 5:
+		# tejados de la ciudad en vez de montañas
+		lejos = _img(320, 110)
+		var x := 0
+		while x < 320:
+			var ancho := r.randi_range(18, 34)
+			var alto := r.randi_range(30, 70)
+			_r(lejos, x, 110 - alto, ancho, alto, lejos_c)
+			for j in 8:
+				_r(lejos, x - 2 + j, 110 - alto - 8 + j, ancho + 4 - j * 2, 1, lejos_c.lightened(0.08))
+			for v in 3:
+				if r.randf() < 0.5:
+					_r(lejos, x + 4 + v * 8, 110 - alto + 10 + (v % 2) * 12, 3, 4, Color("#ffd27a"))
+			x += ancho + 2
+	elif etapa == 6:
+		# estanterías altas al fondo, en sombra
+		lejos = _img(320, 110)
+		for k in 10:
+			var sx := k * 32
+			_r(lejos, sx + 2, 10, 28, 100, lejos_c)
+			for j in 6:
+				_r(lejos, sx + 2, 22 + j * 15, 28, 2, lejos_c.lightened(0.1))
+				for b in 6:
+					_r(lejos, sx + 4 + b * 4, 12 + j * 15, 3, 10, lejos_c.lightened(0.04 + 0.03 * ((b + j + k) % 3)))
+	if etapa in [0, 3, 5]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
+	if etapa == 5:
+		_elipse(lejos, 260, 16, 9, 9, Color("#f4ecc8"))
+		_elipse(lejos, 263, 14, 7, 7, cielo_a.lerp(cielo_b, 0.1))
 	# capa media
 	var medio := _img(320, 130)
 	match etapa:
@@ -749,6 +1016,56 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, 130 + m * 9, 2, 6, 6, Color("#e0d8c8"))
 			_elipse(medio, 160, 30, 9, 9, Color("#f0e8a0"))
 			_elipse(medio, 160, 30, 7, 7, Color("#c0a040"))
+		5:
+			# puestos del mercado con toldos de rayas, faroles de papel y cuerdas
+			var toldos := [Color("#c0402a"), Color("#2f6fdf"), Color("#e8b000"), Color("#6a3aa0"), Color("#2a9a6a")]
+			for k in 5:
+				var x := k * 64 + 6
+				var col: Color = toldos[k % toldos.size()]
+				_r(medio, x + 2, 80, 4, 50, Color("#4a3020"))
+				_r(medio, x + 50, 80, 4, 50, Color("#4a3020"))
+				for j in 14:
+					_r(medio, x - 4 + j / 2, 66 + j, 64 - j, 1, col if (j / 3) % 2 == 0 else Color("#efe4c8"))
+				_r(medio, x + 4, 104, 48, 26, Color("#6a4a30"))
+				_r(medio, x + 4, 104, 48, 3, Color("#8a6a48"))
+				# cosas a la venta
+				for m in 5:
+					var c2: Color = [Color("#e05050"), Color("#f0c040"), Color("#70c060"), Color("#c070e0"), Color("#70a0ff")][(m + k) % 5]
+					_elipse(medio, x + 10 + m * 9, 101, 3, 3, c2)
+			# cuerda con faroles de papel
+			for i in 320:
+				var yy := 40 + int(sin(i / 320.0 * PI * 4) * 6)
+				_p(medio, i, yy, Color("#2a2030"))
+				if i % 26 == 13:
+					_r(medio, i - 3, yy + 1, 7, 8, [Color("#ff7a40"), Color("#ffd060"), Color("#ff5070")][(i / 26) % 3])
+					_r(medio, i - 1, yy + 3, 3, 4, Color("#fff4c0"))
+		6:
+			# estanterías llenas de libros, velas y ventanas con luz de luna
+			for k in 5:
+				var x := k * 64
+				_r(medio, x + 2, 20, 44, 110, Color("#4a2e1a"))
+				_r(medio, x + 2, 20, 4, 110, Color("#3a2212"))
+				for j in 5:
+					var yy := 28 + j * 20
+					_r(medio, x + 6, yy + 16, 38, 3, Color("#6a4428"))
+					var bx := x + 7
+					while bx < x + 42:
+						var bw := r.randi_range(2, 4)
+						var bh := r.randi_range(10, 15)
+						var c3: Color = [Color("#8a2a2a"), Color("#2a4a8a"), Color("#3a6a3a"), Color("#8a6a2a"), Color("#5a2a6a"), Color("#c8b890")][r.randi() % 6]
+						_r(medio, bx, yy + 16 - bh, bw, bh, c3)
+						_p(medio, bx, yy + 16 - bh + 2, c3.lightened(0.3))
+						bx += bw + 1
+				# ventana arqueada entre estanterías
+				_r(medio, x + 50, 34, 12, 34, Color("#2a3a6a"))
+				_elipse(medio, x + 56, 34, 6, 6, Color("#2a3a6a"))
+				_r(medio, x + 55, 30, 2, 38, Color("#3a2212"))
+				_r(medio, x + 50, 50, 12, 2, Color("#3a2212"))
+				_p(medio, x + 52, 38, Color("#d8e4ff"))
+				# vela
+				_r(medio, x + 54, 92, 4, 8, Color("#efe4c8"))
+				_r(medio, x + 55, 88, 2, 4, Color("#ffd060"))
+				_p(medio, x + 55, 87, Color("#fff4c0"))
 		_:
 			for k in 7:
 				var x := k * 46 + r.randi() % 14
@@ -766,6 +1083,15 @@ func fondo(etapa: int) -> Dictionary:
 			var c := suelo_a.lerp(suelo_b, j / 69.0 * 0.5)
 			if etapa == 1 and (i % 16 == 0 or j % 12 == 0):
 				c = c.darkened(0.15)
+			elif etapa == 5 and ((i + (j / 7) * 4) % 8 == 0 or j % 7 == 0):
+				# adoquines
+				c = c.darkened(0.2)
+			elif etapa == 6:
+				# tablones de madera y una alfombra roja en el medio
+				if j >= 24 and j < 42:
+					c = Color("#7a1e24") if j != 25 and j != 40 else Color("#c09040")
+				elif j % 8 == 0 or (i + (j / 8) * 11) % 32 == 0:
+					c = c.darkened(0.25)
 			elif etapa == 4 and j >= 22 and j < 40:
 				# camino de piedra en el patio
 				c = Color("#b0a898") if (i + (j / 6) * 5) % 12 != 0 and j % 6 != 0 else Color("#8a8478")

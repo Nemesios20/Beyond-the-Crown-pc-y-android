@@ -71,6 +71,12 @@ const LOGROS := [
 	["querido", "Querido por todos", "Termina una historia con mucha confianza de todos.", false],
 	["traidor", "La mano derecha", "Únete al villano.", true],
 	["tirano", "Más allá de la corona", "Quédate con el poder del villano.", true],
+	["mercader", "Mercado cerrado", "Vence al Mercader de Varas en el mercado de noche.", false],
+	["tinta", "Silencio en la biblioteca", "Vence al Guardián de Tinta.", false],
+	["libros10", "Polilla", "Derrota a 10 libros voladores.", false],
+	["segundo", "Segundo año", "Termina el segundo año de la academia.", false],
+	["estilo", "Con estilo", "Crea un personaje con un accesorio.", false],
+	["volvere", "Volveré", "Acepta la derrota contra el villano.", true],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],
@@ -86,13 +92,17 @@ var etapa := 0          # 0 bosque, 1 torneo, 2 ruinas, 3 pueblo, 4 patio
 const CAPITULOS := [
 	[3, "La infancia", "De los 5 a los 12 años"],
 	[4, "La academia", "13 años"],
-	[0, "El Bosque de las Linternas", "14 años"],
-	[5, "La Prueba de Ascenso", "15 años"],
+	[0, "El Bosque de las Linternas", "13 años"],
+	[5, "Segundo año: el mercado de noche", "14 años"],
+	[6, "Segundo año: la biblioteca prohibida", "14 años"],
 	[1, "El Torneo de las Tres Escuelas", "15 años"],
-	[2, "Las Ruinas de {REINO}", "El final"],
+	[2, "Las Ruinas de {REINO}", "15 años"],
+	[7, "La Prueba de Ascenso", "El final"],
 ]
+## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
+const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca"]
 
 ## Número de capítulo (1, 2...) de una etapa
 func capitulo_de(e: int) -> int:
@@ -235,7 +245,9 @@ func elegir_peso(lista: Array, idx_peso: int) -> Array:
 func apariencia_al_azar() -> Dictionary:
 	return {"genero": ["M", "F"][rng.randi() % 2], "pelo": rng.randi() % Mundo.PELOS.size(),
 		"peinado": rng.randi() % Mundo.PEINADOS.size(), "ojos": rng.randi() % Mundo.OJOS.size(),
-		"piel": rng.randi() % Mundo.PIELES.size()}
+		"piel": rng.randi() % Mundo.PIELES.size(),
+		"accesorio": 0 if rng.randf() < 0.5 else 1 + rng.randi() % (Mundo.ACCESORIOS.size() - 1),
+		"estilo": rng.randi() % Mundo.ESTILOS.size()}
 
 func nombre_al_azar(genero: String) -> String:
 	var lista: Array = Mundo.NOMBRES_M if genero == "M" else Mundo.NOMBRES_F
@@ -362,17 +374,23 @@ func final() -> Array:
 	var h := heroe
 	var c: int = partida.get("caidas", 0)
 	var esc: String = Mundo.ESCUELAS[h["escuela"]]["corto"]
+	# el título del final cambia si eres chico o chica
+	var o: String = "o" if h["genero"] == "M" else "a"
+	var of: String = "o" if h["amigo"].get("genero", "M") == "M" else "a"
+	if partida.get("derrota", false):
+		if partida.get("camino", "") == "sombra":
+			return ["Sin bando", "Traicionaste a todos y aun así perdiste. %s huyó, las academias te dieron la espalda, y ahora caminas sol%s por los caminos del reino." % [h["villano"]["nombre"], "o" if h["genero"] == "M" else "a"]]
+		return ["Una historia sin terminar", "No pudiste vencer a %s, y %s sigue prisioner%s en %s. Sin esa victoria, los Visionarios no te dejaron hacer la Prueba de Ascenso. Pero cada mañana entrenas antes que nadie: algún día volverás." % [h["villano"]["nombre"], h["amigo"]["nombre"], of, h["villano"]["reino"]]]
 	match partida.get("camino", ""):
 		"sombra":
 			return ["La mano derecha de %s" % h["villano"]["nombre"], "Nadie confió en ti, y tú dejaste de confiar en todos. Hoy sirves a %s en %s, y las academias cuentan tu historia como una advertencia." % [h["villano"]["nombre"], h["villano"]["reino"]]]
 		"tirano":
-			return ["El nuevo villano", "Venciste a %s y te quedaste con su poder. Las cadenas de sombra ahora obedecen a tu voz. %s tiene un nuevo nombre que temer: el tuyo." % [h["villano"]["nombre"], h["villano"]["reino"]]]
+			return ["El nuevo villano" if o == "o" else "La nueva villana", "Venciste a %s y te quedaste con su poder. Las cadenas de sombra ahora obedecen a tu voz. %s tiene un nuevo nombre que temer: el tuyo." % [h["villano"]["nombre"], h["villano"]["reino"]]]
 	if partida.get("prueba1", false) and partida.get("prueba2", false):
-		return ["Visionario Divino", "Superaste la Prueba de Ascenso y salvaste a %s. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [h["amigo"]["nombre"], h["mentor"]["nombre"], esc]]
+		return ["Visionari%s Divin%s" % [o, o], "Superaste la Prueba de Ascenso y salvaste a %s. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [h["amigo"]["nombre"], h["mentor"]["nombre"], esc]]
 	if partida.get("prueba1", false) or partida.get("prueba2", false):
-		return ["Casi Visionario", "Superaste una de las dos pruebas. Este año no ocuparás un puesto, pero %s dice que el año que viene la Prueba de Ascenso te estará esperando." % h["mentor"]["nombre"]]
-	if c <= 1:
-		return ["Héroe de %s" % esc, "Con una sola línea demostraste que el valor no se mide en líneas. En %s cuentan tu historia a los nuevos." % esc]
-	if c <= 4:
-		return ["Mago respetado", "Caíste y te levantaste. El reino te recuerda como alguien que nunca se rindió."]
-	return ["El más terco del reino", "Caíste muchas veces, pero siempre volviste a levantarte. Nadie entiende cómo, pero ganaste."]
+		return ["Casi Visionari%s" % o, "Superaste una de las dos pruebas. Este año no ocuparás un puesto, pero %s dice que el año que viene la Prueba de Ascenso te estará esperando." % h["mentor"]["nombre"]]
+	# vencer al villano y perder las pruebas: no eres Visionario, pero el reino te reconoce
+	if c >= 5:
+		return ["El más terco del reino" if o == "o" else "La más terca del reino", "Caíste muchas veces, pero siempre volviste a levantarte. No pasaste la Prueba de Ascenso, pero el reino entero conoce tu nombre: venciste a %s." % h["villano"]["nombre"]]
+	return ["Héroe reconocido" if o == "o" else "Heroína reconocida", "No serás Visionario Divino, pero salvaste a %s de %s. El reino te da la Medalla de las Tres Escuelas, y en %s cuentan tu historia a los nuevos." % [h["amigo"]["nombre"], h["villano"]["nombre"], esc]]

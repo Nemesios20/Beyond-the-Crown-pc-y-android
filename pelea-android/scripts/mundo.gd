@@ -118,10 +118,13 @@ const PUESTOS := ["Gran Custodio de las 15 Varas", "Alto Juez de las Academias",
 
 # Aspecto (los mismos del juego de texto)
 const PELOS := [["Negro", "#2b2b3a"], ["Rojo", "#d1453b"], ["Plateado", "#b8bfd0"], ["Castaño", "#7a4b2a"],
-	["Rubio", "#e2b93b"], ["Azul oscuro", "#2a4fb0"], ["Rosa", "#ec6aa8"]]
-const PEINADOS := ["Corto", "Largo", "Coleta", "Puntas"]
+	["Rubio", "#e2b93b"], ["Azul oscuro", "#2a4fb0"], ["Rosa", "#ec6aa8"], ["Blanco", "#eeeae0"], ["Verde", "#3a9a5a"], ["Morado", "#7a3aa0"]]
+const PEINADOS := ["Corto", "Largo", "Coleta", "Puntas", "Moño", "Trenza", "Dos coletas", "Rapado", "Flequillo"]
+## Detalles para el diseño del personaje
+const ACCESORIOS := ["Ninguno", "Cinta", "Gafas", "Aretes", "Flor", "Bufanda", "Cicatriz", "Pecas", "Diadema"]
+const ESTILOS := ["Túnica", "Capa corta", "Chaleco", "Abrigo largo"]
 const OJOS := [["Verdes", "#1fa86b"], ["Dorados", "#e0a020"], ["Azules", "#3a7ee0"], ["Marrones", "#6b3d1f"],
-	["Grises", "#8a93a6"], ["Violetas", "#9a4fd8"]]
+	["Grises", "#8a93a6"], ["Violetas", "#9a4fd8"], ["Rojos", "#c83040"]]
 const PIELES := [["Clara", "#f5d6bd"], ["Trigueña", "#d9a77c"], ["Morena", "#a8704a"], ["Oscura", "#6e4228"]]
 
 ## Examen del caballo: 8 preguntas, se hacen 3 al azar. Cada respuesta suma a E o W.
@@ -221,6 +224,45 @@ const PRIMER_ANO_EXTRA := [
 			["Retar a alguien a un duelo de bromas", "m", "Tu magia hace reír a toda la plaza.", "Tu broma sale mal y alguien se ofende."]]],
 ]
 
+## Segundo año (14 años): escenas del juego de texto original
+const SEGUNDO_ANO := [
+	["Una nota sin firma", "Alguien te deja una nota debajo de la puerta: \"No confíes en todos los que sonríen\".", [
+			["Investigar quién la dejó", "e", "Descubres que la dejó un aliado inesperado, alguien que vigila el mercado de noche.", "Pierdes días sin respuesta."],
+			["Enseñársela a {F}", "r", "{F} te ayuda a buscar pistas y su confianza crece.", "{F} se ofende pensando que desconfías de {OF}."],
+			["Ignorarla", "s", "Sigues tu camino sin que pase nada.", "Algo sale mal por no prestar atención."]]],
+	["Pelea callejera", "En el mercado de noche, una banda del barrio provoca a unos alumnos de primero y empieza un problema grande.", [
+			["Entrar a la pelea", "m", "Ganas y el barrio entero te respeta.", "Te dan una paliza y te regañan en la academia."],
+			["Hacer que se detengan", "r", "Tu voz calma a todos.", "Nadie te escucha."],
+			["Atraerlos a una trampa", "e", "Tu plan los desarma sin violencia.", "El plan se descubre."]]],
+	["Una noche en la biblioteca", "En la sección prohibida encuentras un libro con páginas escritas con tu nombre.", [
+			["Leerlo hasta el final", "e", "Descubres algo de tu pasado que nadie te había contado.", "El libro se cierra solo y te deja un dolor de cabeza."],
+			["Llevarlo a un maestro", "s", "El maestro lo guarda y te agradece la honestidad.", "El maestro dice que no es nada importante... y lo esconde."],
+			["Quemarlo", "m", "Con {MM} destruyes el libro y sientes alivio.", "El libro no se quema, y todos lo ven."]]],
+	["La reliquia prohibida", "Detrás de una estantería encuentras un artefacto antiguo guardado donde no debería estar.", [
+			["Tocarlo", "m", "El artefacto despierta algo en ti.", "El artefacto te quema y alguien te ve."],
+			["Entregarlo a un maestro", "s", "Te felicitan por tu honestidad.", "Nadie te cree y sospechan de ti."],
+			["Estudiarlo a escondidas", "e", "Descubres algo que casi nadie sabe.", "Te descubren y te castigan."]]],
+]
+
+const SEGUNDO_ANO_EXTRA := [
+	["Monstruo en la práctica", "Una criatura mágica ataca a un grupo de alumnos durante una práctica.", [
+			["Enfrentarla con tu magia", "m", "Con {MM} derrotas a la criatura y salvas al grupo.", "La criatura te supera y te tienen que rescatar."],
+			["Guiar al grupo en retirada", "r", "Todos salen ilesos gracias a ti.", "El grupo se dispersa y hay heridos."],
+			["Atraerla a una trampa", "e", "Tu plan funciona y los maestros toman nota.", "La trampa falla por poco."]]],
+	["Práctica conjunta", "La escuela de {F2} invita a los alumnos de {ESC} a una práctica compartida.", [
+			["Aceptar con entusiasmo", "r", "Aprendes técnicas nuevas y {F2} te presenta a sus amigos.", "Te sientes fuera de lugar."],
+			["Probar sus métodos", "m", "Tu magia mejora con su estilo.", "Su estilo no encaja contigo."],
+			["Competir con ellos", "s", "Ganas respeto por tu valentía.", "Pierdes delante de todos."]]],
+	["Guardia de curación", "Un grupo de alumnos regresa herido de una práctica y la enfermería te pide ayuda.", [
+			["Curar a los más graves", "r", "Salvas a los heridos y ganan confianza en ti.", "Tu ayuda llega tarde para uno de ellos."],
+			["Coordinar al equipo", "e", "Todo funciona perfecto bajo tu dirección.", "El orden se pierde en medio del caos."],
+			["Estabilizar a todos con tu magia", "m", "{MM} ayuda más de lo esperado.", "{MM} se vuelve inestable."]]],
+	["Juego de guerra", "Las academias organizan una simulación táctica y tú comandas un equipo.", [
+			["Atacar con velocidad", "m", "Arrasas con la línea enemiga.", "Caes en una emboscada."],
+			["Armar una defensa perfecta", "e", "Tu estrategia gana el juego.", "Se rompe tu línea."],
+			["Negociar una alianza", "r", "Una alianza inesperada te salva.", "La alianza te traiciona."]]],
+]
+
 ## Historias que cuenta el mentor (Visionario) sobre su pasado
 const HISTORIAS_MENTOR := ["Fui un pueblerino sin apellido y me burlaron durante años, hasta que un derrumbe me obligó a proteger una aldea entera.", "Perdí a mi equipo en una misión por confiar demasiado. Por eso hoy vigilo cada detalle.", "Era el peor alumno de mi generación. Entrené el doble que todos y aun así tardé diez años en ser reconocido.", "Nací noble y lo tuve todo, hasta que descubrí que un apellido no vale nada frente a un monstruo.", "Fui un rebelde expulsado de tres escuelas, hasta que un Visionario me dio una segunda oportunidad.", "Mi poder despertó tarde, cuando ya nadie creía en mí."]
 
@@ -241,4 +283,6 @@ func tabla(nombre: String) -> Array:
 		"HOGAR": return HOGAR
 		"PRIMER_ANO": return PRIMER_ANO
 		"PRIMER_ANO_EXTRA": return PRIMER_ANO_EXTRA
+		"SEGUNDO_ANO": return SEGUNDO_ANO
+		"SEGUNDO_ANO_EXTRA": return SEGUNDO_ANO_EXTRA
 	return []
