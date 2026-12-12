@@ -999,20 +999,14 @@ func rayo_remate(h, color: Color) -> void:
 		return
 	var fin_x: float = cam + ancho_vista() + 20 if h.dir > 0 else cam - 20
 	var largo_rayo: float = abs(fin_x - h.p.x)
-	var rayo := ColorRect.new()
-	rayo.color = Color(color.lightened(0.3), 0.9)
-	rayo.size = Vector2(largo_rayo, 10)
-	rayo.position = Vector2(min(h.p.x, fin_x), h.p.y - 22)
+	var rayo = preload("res://scripts/rayo.gd").new()
+	rayo.desde = Vector2(h.p.x + h.dir * 12, h.p.y - 20)
+	rayo.hasta = Vector2(fin_x, h.p.y - 20)
+	rayo.ancho = 14.0
+	rayo.col = color
+	rayo.dur = 0.65
 	rayo.z_index = 400
 	mundo.add_child(rayo)
-	var centro := ColorRect.new()
-	centro.color = Color.WHITE
-	centro.size = Vector2(largo_rayo, 4)
-	centro.position = Vector2(0, 3)
-	rayo.add_child(centro)
-	var tw := create_tween()
-	tw.tween_property(rayo, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(rayo.queue_free)
 	destellar(color, 0.6)
 	shake = 0.4
 	Sonido.tocar("magia", 0.5)

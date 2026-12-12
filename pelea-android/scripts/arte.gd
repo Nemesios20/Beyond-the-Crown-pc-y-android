@@ -500,28 +500,73 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 		_r(img, 18, 21, 3, 2, Color("#ff3050"))
 		_r(img, 27, 21, 3, 2, Color("#ff3050"))
 	else:
+		# expresión: "feliz", "enfado", "triste", "sorpresa" o normal
+		var expr: String = extra.get("expr", "enfado" if extra.has("enfadado") else "")
+		var cerrados: bool = extra.has("cerrados")   # parpadeo
+		var habla: bool = extra.has("habla")         # boca abierta al hablar
+		# cuánto suben (-) o bajan (+) las cejas: [lado de fuera, lado de dentro]
+		var cejas: Array = {"enfado": [-1, 1], "triste": [1, -1], "sorpresa": [-2, -2], "feliz": [-1, -1]}.get(expr, [0, 0])
+		var ceja_col := pelo.darkened(0.35)
 		for ox in [17, 27]:
-			_r(img, ox, 21, 4, 3, Color.WHITE)
-			_r(img, ox + 1, 21, 2, 3, ojo)
-			_p(img, ox + 1, 21, ojo.lightened(0.5))
-			if fem:
-				# pestañas y ceja fina
-				_r(img, ox, 20, 4, 1, BORDE)
-				_p(img, ox + (4 if ox > 20 else -1), 20, BORDE)
-				_r(img, ox, 18, 4, 1, pelo.darkened(0.3))
+			var izq: bool = ox < 24
+			if cerrados:
+				_r(img, ox, 23, 4, 1, BORDE)
+				if fem:
+					_p(img, ox + (4 if not izq else -1), 22, BORDE)
 			else:
-				# cejas gruesas
-				_r(img, ox - 1, 18, 5, 2, pelo.darkened(0.35))
-		if fem:
+				var ey := 21
+				var eh := 3
+				if expr == "sorpresa":
+					ey = 20; eh = 4
+				elif expr == "feliz":
+					ey = 22; eh = 2
+				_r(img, ox, ey, 4, eh, Color.WHITE)
+				_r(img, ox + 1, ey, 2, eh, ojo)
+				_p(img, ox + 1, ey, ojo.lightened(0.5))
+				if fem:
+					_r(img, ox, ey - 1, 4, 1, BORDE)
+					_p(img, ox + (4 if not izq else -1), ey - 1, BORDE)
+			# cejas en dos mitades, para que se inclinen según la expresión
+			var cx0: int = ox - 1 if not fem else ox
+			var cw: int = 5 if not fem else 4
+			var ch: int = 2 if not fem else 1
+			var mitad: int = cw / 2
+			var fuera_dy: int = cejas[0]
+			var dentro_dy: int = cejas[1]
+			if izq:
+				_r(img, cx0, 18 + fuera_dy, mitad, ch, ceja_col)
+				_r(img, cx0 + mitad, 18 + dentro_dy, cw - mitad, ch, ceja_col)
+			else:
+				_r(img, cx0, 18 + dentro_dy, cw - mitad, ch, ceja_col)
+				_r(img, cx0 + cw - mitad, 18 + fuera_dy, mitad, ch, ceja_col)
+		if fem or expr == "feliz":
 			_r(img, 15, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 			_r(img, 30, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
-		if extra.has("enfadado"):
-			_p(img, 20, 18, pelo.darkened(0.3))
-			_p(img, 27, 18, pelo.darkened(0.3))
+		if expr == "triste" and not cerrados:
+			_r(img, 18, 25, 1, 2, Color("#9ad0ff"))
 		_r(img, 23, 26, 2, 1, piel.darkened(0.25))
-		_r(img, 22, 30, 4, 1, piel.darkened(0.35) if not fem else Color("#c05060"))
-		if fem:
-			_r(img, 23, 31, 2, 1, Color("#d06a78"))
+		# boca
+		var labio: Color = piel.darkened(0.35) if not fem else Color("#c05060")
+		var dentro := Color("#4a1a24")
+		if expr == "sorpresa":
+			_r(img, 22, 29, 4, 3, dentro)
+			_r(img, 23, 31, 2, 1, Color("#c05060"))
+		elif habla:
+			var ancho: int = 6 if expr == "feliz" else 4
+			_r(img, 24 - ancho / 2, 30, ancho, 2, dentro)
+			_r(img, 23, 31, 2, 1, Color("#c05060"))
+		elif expr == "feliz":
+			_r(img, 22, 31, 4, 1, labio)
+			_p(img, 21, 30, labio)
+			_p(img, 26, 30, labio)
+		elif expr == "enfado" or expr == "triste":
+			_r(img, 22, 30, 4, 1, labio)
+			_p(img, 21, 31, labio)
+			_p(img, 26, 31, labio)
+		else:
+			_r(img, 22, 30, 4, 1, labio)
+			if fem:
+				_r(img, 23, 31, 2, 1, Color("#d06a78"))
 		match acc:
 			2: # gafas
 				for ox in [17, 27]:

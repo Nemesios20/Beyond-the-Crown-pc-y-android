@@ -20,6 +20,8 @@ var cadenas: Array = []   # [desde, hasta, k]
 var capa_cadenas: Node2D   # las cadenas y los efectos se dibujan encima de los personajes
 var parts: Array = []      # partículas: {p, v, vida, max, col, tam} (en coordenadas del escenario)
 var ambiente := "motas"    # motas de luz flotando; "brasas" cuando el cielo está rojo
+var quienes := {}          # id -> quién es (heroe, amigo, villano...)
+var emotes: Array = []     # globos sobre la cabeza: {id, tipo, vida}
 var estelas: Array = []    # personajes que dejan una estela de chispas al irse
 
 func configurar(etapa_fondo: int) -> void:
@@ -52,11 +54,21 @@ func _process(delta: float) -> void:
 	t += delta
 	temblor = max(0.0, temblor - delta)
 	position = Vector2(randf_range(-3, 3), randf_range(-2, 2)) if temblor > 0 else Vector2.ZERO
-	# los que caminan se balancean
+	# los que caminan mueven las piernas; los quietos respiran
 	for id in actores:
 		var s: Sprite2D = actores[id]
 		if s.has_meta("camina") and s.get_meta("camina"):
-			s.offset.y = -s.texture.get_height() - (1.0 if int(t * 8) % 2 == 0 else 0.0)
+			var fase := int(t * 8) % 4
+			if fase != s.get_meta("fase", -1):
+				s.set_meta("fase", fase)
+				s.texture = _textura(id, "camina", fase)
+			s.offset.y = -s.texture.get_height() - (1.0 if fase % 2 == 0 else 0.0)
+		else:
+			var desfase: float = float(hash(id) % 100) / 15.0
+			s.offset.y = -s.texture.get_height() - (1.0 if sin(t * 2.6 + desfase) > 0.2 else 0.0)
+	for e in emotes:
+		e["vida"] -= delta
+	emotes = emotes.filter(func(e): return e["vida"] > 0)
 	_actualizar_parts(delta)
 	if capa_cadenas != null:
 		capa_cadenas.queue_redraw()
@@ -114,6 +126,7 @@ func _dibujar_efectos() -> void:
 
 func _dibujar_cadenas() -> void:
 	_dibujar_efectos()
+	_dibujar_emotes()
 	# cadenas de sombra entre dos personajes
 	for c in cadenas:
 		if not actores.has(c[0]) or not actores.has(c[1]):
@@ -157,6 +170,7 @@ func _textura(id: String, pose: String, fase: int = 0) -> Texture2D:
 ## Pone un personaje con los pies en (x, SUELO + alto); dir 1 mira a la derecha
 func poner(id: String, quien: String, x: float, dir: int = 1, pose: String = "quieto", alto: float = 0.0) -> Sprite2D:
 	datos[id] = _datos_de(quien)
+	quienes[id] = quien
 	var s := Sprite2D.new()
 	s.texture = _textura(id, pose)
 	s.centered = false
@@ -182,6 +196,56 @@ func mover(id: String, x: float, dur: float) -> void:
 		s.set_meta("camina", false)
 		s.offset.y = -s.texture.get_height()
 		s.texture = _textura(id, "quieto"))
+
+## Quien habla da un saltito y, según cómo se siente, sale un globo sobre su cabeza
+func hablar(q: String, expr: String) -> void:
+	for id in actores:
+		var s: Sprite2D = actores[id]
+		if quienes.get(id, "") != q or s.modulate.a < 0.5 or s.get_meta("camina", false):
+			continue
+		var y0: float = s.position.y
+		var tw := create_tween()
+		tw.tween_property(s, "position:y", y0 - 6, 0.08)
+		tw.tween_property(s, "position:y", y0, 0.12)
+		if expr != "":
+			emotes = emotes.filter(func(e): return e["id"] != id)
+			emotes.append({"id": id, "tipo": expr, "vida": 1.6})
+
+func _dibujar_emotes() -> void:
+	var c := capa_cadenas
+	for e in emotes:
+		if not actores.has(e["id"]):
+			continue
+		var s: Sprite2D = actores[e["id"]]
+		var sube: float = min(1.0, (1.6 - e["vida"]) / 0.15)
+		var p: Vector2 = capa.transform * (s.position + Vector2(10, -s.texture.get_height() * 2 - 6 - sube * 6))
+		p = p.round()
+		var a: float = clamp(e["vida"] / 0.3, 0.0, 1.0)
+		c.draw_rect(Rect2(p + Vector2(-11, -11), Vector2(22, 18)), Color(0, 0, 0, a))
+		c.draw_rect(Rect2(p + Vector2(-10, -10), Vector2(20, 16)), Color(1, 1, 1, a))
+		c.draw_rect(Rect2(p + Vector2(-4, 6), Vector2(4, 4)), Color(1, 1, 1, a))
+		match e["tipo"]:
+			"feliz":  # un corazón
+				var r := Color(0.95, 0.25, 0.4, a)
+				c.draw_rect(Rect2(p + Vector2(-6, -7), Vector2(5, 4)), r)
+				c.draw_rect(Rect2(p + Vector2(1, -7), Vector2(5, 4)), r)
+				c.draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 3)), r)
+				c.draw_rect(Rect2(p + Vector2(-4, -1), Vector2(8, 2)), r)
+				c.draw_rect(Rect2(p + Vector2(-2, 1), Vector2(4, 2)), r)
+			"enfado":  # la marca de enfado
+				var r := Color(0.9, 0.1, 0.15, a)
+				for d in [Vector2(-5, -6), Vector2(2, -6), Vector2(-5, 0), Vector2(2, 0)]:
+					c.draw_rect(Rect2(p + d, Vector2(3, 2)), r)
+					c.draw_rect(Rect2(p + d + Vector2(1, -1), Vector2(1, 4)), r)
+			"triste":  # una gota
+				var r := Color(0.3, 0.6, 1.0, a)
+				c.draw_rect(Rect2(p + Vector2(-1, -8), Vector2(2, 3)), r)
+				c.draw_rect(Rect2(p + Vector2(-3, -5), Vector2(6, 5)), r)
+				c.draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 2)), r)
+			"sorpresa":  # ¡!
+				var r := Color(0.95, 0.6, 0.0, a)
+				c.draw_rect(Rect2(p + Vector2(-1, -8), Vector2(3, 8)), r)
+				c.draw_rect(Rect2(p + Vector2(-1, 2), Vector2(3, 2)), r)
 
 ## Ejecuta las acciones de una línea del diálogo
 func ejecutar(acciones: Array) -> void:

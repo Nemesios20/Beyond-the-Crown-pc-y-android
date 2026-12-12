@@ -9,15 +9,15 @@ signal termino
 ## Para la versión larga, sube LARGO a 1.6.
 const GUIONES := {
 	# vencer a un jefe: cada tipo de jefe tiene su propio remate
-	"jefe": [["cara", 0.55], ["general", 0.45], ["zoom", 0.4], ["choque", 0.55], ["ojos", 0.45], ["golpe", 0.6]],
+	"jefe": [["cara", 0.55], ["general", 0.45], ["zoom", 0.4], ["choque", 0.55], ["golpe", 0.6]],
 	# duelo (rival, prefecto, examinador, campeones): miradas cruzadas y un cruce veloz
-	"jefe_duelo": [["general", 0.5], ["miradas", 0.6], ["choque", 0.55], ["cruce", 0.8], ["ojos", 0.5]],
+	"jefe_duelo": [["general", 0.5], ["miradas", 0.6], ["choque", 0.55], ["cruce", 0.8], ["silueta", 0.7]],
 	# coloso (gólem, guardián de tinta): saltas sobre él y lo partes en pedazos
 	"jefe_coloso": [["coloso", 0.7], ["salto", 0.6], ["impacto", 0.7], ["polvo", 0.8]],
 	# corte (capitán, mercader): un destello y la pantalla se parte en dos
 	"jefe_corte": [["zoom", 0.45], ["destello", 0.45], ["corte", 0.9], ["golpe", 0.6]],
 	# Segunda Piel: las líneas de la piel se encienden, la magia te envuelve y estalla
-	"segunda": [["cara", 0.5], ["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
+	"segunda": [["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
 	# Coronación: se abre un portal, baja la deidad de la Magic Cane y su poder cae
 	"coronacion": [["alzar", 0.55], ["portal", 0.7], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 1.0]],
 	# derrotar al villano: se rompe en pedazos y amanece
@@ -27,6 +27,7 @@ const GUIONES := {
 const ESTILO_JEFE := {"rival": "jefe_duelo", "prefecto": "jefe_duelo", "examinador": "jefe_duelo", "campeon": "jefe_duelo",
 	"golem": "jefe_coloso", "guardian": "jefe_coloso", "capitan": "jefe_corte", "mercader": "jefe_corte"}
 const LARGO := 1.0
+const Rayo := preload("res://scripts/rayo.gd")
 var modo := "jefe"
 var PLANOS: Array = []
 var plano_actual := -1
@@ -174,6 +175,7 @@ func _draw() -> void:
 		"torbellino": _plano_torbellino(W, H, k)
 		"estallido": _plano_estallido(W, H, k)
 		"portal": _plano_portal(W, H, k)
+		"silueta": _plano_silueta(W, H, k)
 	draw_set_transform(Vector2.ZERO)
 	# franjas negras de cine
 	draw_rect(Rect2(0, 0, W, 34), Color.BLACK)
@@ -264,8 +266,9 @@ func _plano_choque(W: float, H: float, k: float) -> void:
 	var izq: Vector2 = Vector2(-40, H / 2).lerp(c, avance)
 	var der: Vector2 = Vector2(W + 40, H / 2).lerp(c, avance)
 	# estelas
-	draw_rect(Rect2(0, izq.y - 10, izq.x, 20), Color(color, 0.5))
-	draw_rect(Rect2(der.x, der.y - 10, W - der.x, 20), Color(color_rival, 0.5))
+	if avance > 0.05:
+		Rayo.dibujar(self, Vector2(-20, H / 2), izq, 18.0, color, t, 1.0)
+		Rayo.dibujar(self, Vector2(W + 20, H / 2), der, 18.0, color_rival, t + 0.5, 1.0)
 	_bola(izq, 26, color)
 	_bola(der, 26, color_rival)
 	if k > 0.45:
@@ -288,8 +291,7 @@ func _plano_golpe(W: float, H: float, k: float) -> void:
 	_figura(tex_golpe, Vector2(W * 0.42, H / 2 + 12.0 * esc), esc, false, Color.WHITE)
 	# el rayo de magia que sale de la varita
 	var x0 := W * 0.42 + 8.0 * esc
-	draw_rect(Rect2(x0, H / 2 - 14, (W - x0) * min(1.0, k * 2.0), 28), Color(color, 0.85))
-	draw_rect(Rect2(x0, H / 2 - 5, (W - x0) * min(1.0, k * 2.0), 10), Color.WHITE)
+	Rayo.dibujar(self, Vector2(x0, H / 2), Vector2(W + 30, H / 2 - 6), 40.0, color, t, min(1.0, k * 2.5))
 	if k > 0.7:
 		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (k - 0.7) / 0.3))
 
@@ -411,8 +413,8 @@ func _juicio_lanzas(W: float, H: float, k: float, suelo: float) -> void:
 	for i in 14:
 		var x := fmod(i * 97.0, W)
 		var largo: float = clamp(k * 3.0 - i * 0.12, 0.0, 1.0) * suelo
-		draw_rect(Rect2(x - 5, 0, 10, largo), Color(color, 0.8))
-		draw_rect(Rect2(x - 2, 0, 4, largo), Color.WHITE)
+		if largo > 2:
+			Rayo.dibujar(self, Vector2(x, -10), Vector2(x, largo), 9.0, color, t + i, 1.0)
 		if largo >= suelo - 1:
 			_chispas_suelo(Vector2(x, suelo), color, i)
 
@@ -782,3 +784,28 @@ func _juicio_hilo(W: float, H: float, k: float, suelo: float) -> void:
 	var c := Vector2(W / 2, suelo + 40)
 	draw_arc(c, W * 0.42, -PI, a, 40, color.lightened(0.4), 10)
 	draw_arc(c, W * 0.42, -PI, a, 40, Color.WHITE, 3)
+
+## Final del duelo: tu silueta de espaldas al sol de tu magia, el rival cae detrás
+func _plano_silueta(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.72
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.7))
+	# cielo en franjas, como un atardecer de tu color
+	for i in 6:
+		draw_rect(Rect2(0, 34 + i * 26, W, 26), color.darkened(0.6 - i * 0.08))
+	var sol := Vector2(W * 0.5, suelo - 10)
+	draw_circle(sol, 90 + k * 10, Color(color.lightened(0.3), 0.5))
+	draw_circle(sol, 66 + k * 8, color.lightened(0.55))
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#0a0812"))
+	# el rival cae de rodillas al fondo, pequeño
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var caida: float = clamp(k / 0.5, 0.0, 1.0)
+	var s := tex.get_size() * 2.5
+	draw_set_transform(off_actual + Vector2(W * 0.74, suelo), caida * PI * 0.45, Vector2.ONE)
+	draw_texture_rect(tex, Rect2(-s.x / 2, -s.y, s.x, s.y), false, Color(0.05, 0.03, 0.08))
+	draw_set_transform(off_actual)
+	# tú, de espaldas y en sombra, con la capa al viento
+	_figura(tex_golpe if tex_golpe else tex_heroe, Vector2(W * 0.36, suelo + 4), 5.0, true, Color(0.04, 0.02, 0.06))
+	for i in 18:
+		var x: float = fmod(i * 61.0 + t * 40.0 * (1 + i % 3), W)
+		var y: float = suelo - fmod(i * 37.0 + t * 30.0, suelo - 40)
+		draw_rect(Rect2(x, y, 2, 2), Color(color.lightened(0.6), 0.8))

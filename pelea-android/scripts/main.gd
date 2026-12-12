@@ -95,6 +95,15 @@ func _captura(que: String) -> void:
 		"examen": examen()
 		"final": final()
 		"dialogo": dialogo(Historia.prologo(), 0, titulo)
+		"caras":
+			var l := [Historia.L("amigo", "¡Lo logramos! Gracias por venir conmigo."), Historia.L("rival", "Esto no ha terminado. La próxima vez será distinto."),
+				Historia.L("mentor", "...Lo siento. No pude llegar a tiempo."), Historia.L("amigo", "¿¡Qué es eso que baja del cielo!?"),
+				Historia.L("heroe", "Tranquilos. Vamos juntos."), Historia.L("villano", "Jaja. Qué tiernos.")]
+			dialogo(l, 4, titulo)
+			for k in 6:
+				await get_tree().create_timer(2.2).timeout
+				if pantalla != null and is_instance_valid(pantalla) and pantalla.has_method("_tocar"):
+					pantalla._tocar()
 		"opciones":
 			var l := Historia.escena3()
 			dialogo(l.slice(l.size() - 6), 1, titulo)
@@ -191,6 +200,24 @@ func _captura(que: String) -> void:
 			Juego.heroe["escuela"] = ""
 			var vc = VaraCine.new()
 			add_child(vc)
+		"pasado":
+			# revisa el recuerdo de las 15 varas y los planos nuevos
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["escuela"] = ""
+			var lista := []
+			for k in 15:
+				lista.append([k, 3, 6.0])
+			lista += [[3, 2, 1.0], [3, 2, 3.0], [3, 4, 1.5], [3, 4, 4.0]]
+			for item in lista:
+				Juego.heroe["vara"] = item[0]
+				var vc2 = VaraCine.new()
+				add_child(vc2)
+				vc2.n = item[1]
+				vc2._empezar_plano()
+				vc2.t = item[2]
+				vc2.texto.visible_characters = -1
+				await get_tree().create_timer(0.4).timeout
+				vc2.queue_free()
 		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion":
 			Juego.heroe["lineas"] = 3
 			Juego.heroe["vara"] = 0 if que == "remate_coronacion" else Juego.heroe["vara"]

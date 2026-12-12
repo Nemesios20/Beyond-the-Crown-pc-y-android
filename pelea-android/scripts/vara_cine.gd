@@ -19,8 +19,12 @@ func _planos() -> Array:
 	var r := [
 		["noche", 6.0, "Tienes 10 años. Una noche sin viento, te despiertas sin saber por qué. Todo el pueblo duerme."],
 		["estrella", 6.0, "Una luz baja del cielo, despacio, y se posa en el patio de tu casa."],
-		["deidad", 8.0, "\"Me llaman %s.\" %s" % [vara[1], historia]],
-		["eleccion", 7.0, "La {VARA} no espera a que la elijas: te elige ella a ti. %s" % vara[2]],
+		# a ti no se presenta del todo: solo una sombra, unos ojos y una voz
+		["susurro", 7.0, "Algo enorme te mira desde dentro de la luz. Una voz tranquila llena el patio: \"Todavía no necesitas saber mi nombre. Solo que llevo mucho tiempo esperándote.\""],
+		# al jugador sí: su pasado, como un recuerdo antiguo
+		["pasado", 10.0, "Lo que la voz no te contó... " + historia],
+		["nacimiento", 6.5, "Así nació la %s. Y dentro de ella despertó %s, que desde entonces busca a quien la merezca." % [vara[0], vara[1]]],
+		["eleccion", 7.0, "La vara no espera a que la elijas: te elige ella a ti. Por ahora, solo sientes su calor."],
 		["manana", 6.0, "Al amanecer, la vara duerme a tu lado. Nadie más puede verla... todavía."],
 	]
 	for k in r.size():
@@ -31,8 +35,12 @@ func _empezar_plano() -> void:
 	super._empezar_plano()
 	match planos[n][0]:
 		"estrella": Sonido.tocar("magia", 0.6)
-		"deidad":
-			Sonido.tocar("poder", 0.7)
+		"susurro":
+			Sonido.tocar("poder", 0.6)
+			sacudida = 0.25
+		"pasado": Sonido.tocar("aire", 0.5)
+		"nacimiento":
+			Sonido.tocar("poder", 0.8)
 			sacudida = 0.3
 		"eleccion": Sonido.tocar("logro", 1.1)
 
@@ -48,6 +56,9 @@ func _draw() -> void:
 		"noche": _noche(w, hh)
 		"estrella": _estrella_cae(w, hh)
 		"deidad": _deidad(w, hh)
+		"susurro": _susurro(w, hh)
+		"pasado": _pasado(w, hh)
+		"nacimiento": _nacimiento(w, hh)
 		"eleccion": _eleccion(w, hh)
 		"manana": _manana(w, hh)
 	draw_set_transform(Vector2.ZERO)
@@ -169,3 +180,279 @@ func _manana(w: float, hh: float) -> void:
 	_casa(w * 0.1, suelo, false)
 	_persona("heroe", Vector2(w * 0.5, suelo + 10), 3.5, "quieto", 1, {"vara": col_vara})
 	draw_circle(Vector2(w * 0.5 + 30, suelo - 110), 10 + abs(sin(total * 2)) * 4, Color(col_vara, 0.35))
+
+# ---------------------------------------------------------
+# La presentación a medias y el recuerdo de cómo nació
+# ---------------------------------------------------------
+## Solo una silueta gigante con ojos de luz, cortada por los bordes: no la ves entera
+func _susurro(w: float, hh: float) -> void:
+	var suelo := hh * 0.8
+	draw_rect(Rect2(0, 0, w, hh), Color("#04030a"))
+	var c := Vector2(w / 2, hh * 0.42)
+	_rayos(c, w, 30, Color(col_vara, 0.12), total * 0.15)
+	draw_circle(c, 120 + sin(total * 2) * 6, Color(col_vara, 0.12))
+	# la deidad, enorme y oscura: solo se ve del pecho hacia arriba
+	var esc := 9.0
+	var s := tex_deidad.get_size() * esc
+	var a: float = clamp(t / 2.0, 0.0, 1.0)
+	var y := hh * 0.05 + sin(total * 1.2) * 5 - (1.0 - a) * 30
+	draw_texture_rect(tex_deidad, Rect2(w / 2 - s.x / 2, y, s.x, s.y), false, Color(0.06, 0.05, 0.1, a))
+	# borde de luz alrededor de la sombra
+	draw_texture_rect(tex_deidad, Rect2(w / 2 - s.x / 2 - 3, y - 3, s.x + 6, s.y + 6), false, Color(col_vara, 0.18 * a))
+	draw_texture_rect(tex_deidad, Rect2(w / 2 - s.x / 2, y, s.x, s.y), false, Color(0.04, 0.03, 0.08, a))
+	# los ojos: se abren despacio y parpadean una vez
+	var abre: float = clamp((t - 1.5) / 0.8, 0.0, 1.0)
+	if fmod(t, 4.0) > 3.85:
+		abre = 0.1
+	if abre > 0:
+		var ojo_y := y + 20.0 * esc
+		for lado in [-1, 1]:
+			var ox: float = w / 2 + lado * 3.2 * esc
+			draw_rect(Rect2(ox - 9, ojo_y - 4 * abre, 18, 8 * abre), col_vara.lightened(0.6))
+			draw_rect(Rect2(ox - 3, ojo_y - 2 * abre, 6, 4 * abre), Color.WHITE)
+			draw_circle(Vector2(ox, ojo_y), 16, Color(col_vara, 0.15 * abre))
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#0a0a12"))
+	# tú, pequeño, mirando hacia arriba
+	_persona("heroe", Vector2(w * 0.5, suelo + 6), 2.2, "quieto", 1, {"sin": true})
+	for k in 24:
+		var x: float = fmod(k * 53.0 + total * 12.0, w)
+		var yy: float = suelo - fmod(k * 29.0 + total * 25.0, suelo)
+		draw_rect(Rect2(x, yy, 2, 2), Color(col_vara.lightened(0.5), 0.6))
+
+# Colores de recuerdo antiguo (sepia): solo la magia conserva su color
+const S0 := Color("#1e140c")
+const S1 := Color("#3e2c1c")
+const S2 := Color("#6e5236")
+const S3 := Color("#a8875c")
+const S4 := Color("#e0c898")
+
+## Persona sencilla, en sombra, para los recuerdos
+func _gente(x: float, suelo: float, alto: float, c: Color, corona := false) -> void:
+	var cab := alto * 0.22
+	draw_rect(Rect2(x - alto * 0.16, suelo - alto * 0.78, alto * 0.32, alto * 0.5), c)
+	draw_rect(Rect2(x - alto * 0.12, suelo - alto * 0.3, alto * 0.09, alto * 0.3), c)
+	draw_rect(Rect2(x + alto * 0.03, suelo - alto * 0.3, alto * 0.09, alto * 0.3), c)
+	draw_circle(Vector2(x, suelo - alto * 0.78 - cab * 0.5), cab * 0.5, c)
+	if corona:
+		var cy := suelo - alto * 0.78 - cab
+		draw_colored_polygon(PackedVector2Array([Vector2(x - cab * 0.5, cy + 3), Vector2(x - cab * 0.5, cy - 6), Vector2(x - cab * 0.2, cy - 1),
+			Vector2(x, cy - 8), Vector2(x + cab * 0.2, cy - 1), Vector2(x + cab * 0.5, cy - 6), Vector2(x + cab * 0.5, cy + 3)]), Color("#ffd65a"))
+
+## Brillo de la magia de la vara (lo único con color en el recuerdo)
+func _brillo(p: Vector2, r: float) -> void:
+	draw_circle(p, r * 1.8, Color(col_vara, 0.18))
+	draw_circle(p, r, Color(col_vara, 0.55))
+	draw_circle(p, r * 0.45, col_vara.lightened(0.6))
+
+## El recuerdo de cómo nació la vara: una escena distinta para cada una de las 15
+func _pasado(w: float, hh: float) -> void:
+	var suelo := hh * 0.7
+	var q: float = clamp(t / 8.5, 0.0, 1.0)
+	_cielo(w, suelo, S1, S2)
+	draw_rect(Rect2(0, suelo, w, hh - suelo), S0)
+	var foco := Vector2(w / 2, suelo - 60)   # dónde se enciende la magia
+	match int(Juego.heroe["vara"]):
+		0:  # la guerrera con su escudo protege a todos de una lluvia de flechas
+			for k in 5:
+				_gente(w * 0.3 + k * 26, suelo, 34, S1)
+			_gente(w * 0.55, suelo, 64, S0)
+			foco = Vector2(w * 0.55 + 22, suelo - 50)
+			draw_rect(Rect2(foco.x - 6, foco.y - 26, 12, 52), S3)
+			for k in 26:
+				var x: float = fmod(k * 41.0, w)
+				var y: float = fmod(k * 67.0 + t * 260.0, suelo)
+				# la cúpula de luz de su escudo para las flechas
+				var cx: float = w * 0.43
+				var dx: float = abs(x - cx)
+				if dx < 120:
+					y = min(y, suelo - sqrt(120.0 * 120.0 - dx * dx))
+				draw_line(Vector2(x, y), Vector2(x - 6, y - 14), S4, 2)
+			draw_arc(Vector2(w * 0.43, suelo), 120, PI, TAU, 40, Color(col_vara, 0.25 + q * 0.4), 3 + q * 3)
+			_brillo(foco, 10 + q * 14)
+		1:  # el reloj gigante: las agujas giran... y se detienen un segundo tarde
+			foco = Vector2(w / 2, suelo - 90)
+			draw_circle(foco, 80, S3)
+			draw_circle(foco, 72, S4)
+			for k in 12:
+				draw_rect(Rect2(foco + Vector2.from_angle(TAU * k / 12.0) * 62 - Vector2(3, 3), Vector2(6, 6)), S1)
+			var giro: float = t * 6.0 if t < 6.0 else 36.0
+			draw_line(foco, foco + Vector2.from_angle(giro - PI / 2) * 60, S0, 3)
+			draw_line(foco, foco + Vector2.from_angle(giro / 12.0 - PI / 2) * 38, S0, 5)
+			_gente(w * 0.2, suelo + 30, 60, S0)
+			if t >= 6.0:
+				_brillo(foco + Vector2.from_angle(giro - PI / 2) * 60, 8 + q * 10)
+		2:  # la reina sin luna y su sombra enorme que la persigue
+			foco = Vector2(w * 0.4, suelo - 40)
+			_cielo(w, suelo, S0, S1)
+			var largo: float = 60 + q * 260
+			draw_colored_polygon(PackedVector2Array([Vector2(w * 0.4 - 8, suelo), Vector2(w * 0.4 + 8, suelo),
+				Vector2(w * 0.4 + largo, suelo + 40), Vector2(w * 0.4 + largo - 40, suelo + 40)]), Color(0, 0, 0, 0.7))
+			_gente(w * 0.4, suelo, 62, S2, true)
+			_brillo(foco + Vector2(0, -50), 6 + q * 16)
+		3:  # el herrero gigante funde las armaduras de un ejército
+			foco = Vector2(w * 0.55, suelo - 30)
+			_gente(w * 0.3, suelo, 150, S1)
+			var golpe: float = abs(sin(t * 3.0))
+			draw_rect(Rect2(w * 0.38, suelo - 140 + golpe * 90, 50, 20), S3)
+			draw_rect(Rect2(w * 0.5, suelo - 30, 60, 30), S2)
+			for k in 7:
+				var cx: float = w * 0.66 + k * 26
+				var der: float = q * 14
+				draw_rect(Rect2(cx, suelo - 26 + der, 18, 26 - der), S3)
+			for k in 10:
+				var ang: float = -PI / 2 + sin(k * 3.1) * 1.2
+				draw_rect(Rect2(foco + Vector2.from_angle(ang) * fmod(t * 120 + k * 17, 70), Vector2(3, 3)), col_vara)
+			_brillo(foco, 8 + q * 12)
+		4:  # el viento que tumba la corona de un rey
+			foco = Vector2(w * 0.62, suelo - 90)
+			_gente(w * 0.4, suelo, 70, S1, t < 4.0)
+			if t >= 4.0:
+				var vuela: float = (t - 4.0) * 80
+				draw_rect(Rect2(w * 0.4 + vuela, suelo - 90 - vuela * 0.3, 14, 8), Color("#ffd65a"))
+			for k in 8:
+				var y: float = suelo - 30 - k * 18
+				var x: float = fmod(t * 300 + k * 90, w + 200) - 100
+				draw_line(Vector2(x, y), Vector2(x + 80, y + sin(t * 4 + k) * 8), Color(col_vara, 0.7), 3)
+			_brillo(foco, 6 + q * 14)
+		5:  # una aldea se esconde tras un muro de piedra
+			for k in 4:
+				draw_rect(Rect2(w * 0.08 + k * 50, suelo - 40, 40, 40), S2)
+				draw_colored_polygon(PackedVector2Array([Vector2(w * 0.08 + k * 50 - 4, suelo - 40), Vector2(w * 0.08 + k * 50 + 20, suelo - 60), Vector2(w * 0.08 + k * 50 + 44, suelo - 40)]), S1)
+			var alto: float = q * 110
+			foco = Vector2(w * 0.62, suelo - alto)
+			for f in int(alto / 14):
+				for c in 4:
+					draw_rect(Rect2(w * 0.56 + c * 22 + (f % 2) * 11, suelo - (f + 1) * 14, 20, 12), S3)
+			for k in 8:
+				var x: float = w - fmod(t * 180 + k * 70, w * 0.4)
+				draw_line(Vector2(x, suelo - 30 - k * 9), Vector2(x + 16, suelo - 34 - k * 9), S4, 2)
+			_brillo(foco, 8 + q * 10)
+		6:  # el primer hechizo sin elemento: un anillo de luz pura que nadie sabe nombrar
+			foco = Vector2(w / 2, suelo - 70)
+			_gente(w / 2, suelo, 66, S0)
+			for k in 4:
+				_gente(w * 0.15 + k * 30 + (w * 0.55 if k > 1 else 0), suelo, 40, S1)
+			for r in 3:
+				var rad: float = fmod(t * 60 + r * 50, 150)
+				draw_arc(foco, rad, 0, TAU, 40, Color(col_vara, 1.0 - rad / 150), 3)
+			_brillo(foco, 10 + q * 10)
+		7:  # el monje enciende el mediodía sobre el pueblo
+			foco = Vector2(w / 2, 70)
+			for k in 6:
+				draw_rect(Rect2(w * 0.05 + k * 100, suelo - 34, 50, 34), S2)
+			_gente(w / 2, suelo, 60, S0)
+			draw_line(Vector2(w / 2 + 14, suelo - 70), Vector2(w / 2 + 14, suelo - 20), S1, 4)
+			for k in 16:
+				var ang: float = PI * k / 15.0
+				draw_line(foco, foco + Vector2(cos(ang), sin(ang)) * (q * 400), Color(col_vara, 0.35), 4)
+			_brillo(foco, 16 + q * 14)
+		8:  # el segador corta conjuros que flotan en el aire
+			foco = Vector2(w * 0.55, suelo - 80)
+			_gente(w * 0.4, suelo, 72, S0)
+			var ang: float = -1.2 + fmod(t * 2.0, 2.4)
+			draw_line(Vector2(w * 0.4, suelo - 50), Vector2(w * 0.4, suelo - 50) + Vector2.from_angle(ang) * 70, S3, 4)
+			for k in 4:
+				var c := Vector2(w * 0.55 + k * 50, suelo - 90 + sin(t + k) * 10)
+				var roto: bool = fmod(t * 2.0, 2.4) > 1.2 + k * 0.25 or t > 7.0
+				draw_arc(c, 16, 0, PI if roto else TAU, 16, S4, 2)
+			_brillo(foco, 6 + q * 12)
+		9:  # una ciudad se hunde en el fondo del mar
+			foco = Vector2(w / 2, suelo + 10)
+			_cielo(w, hh, S1, S0)
+			draw_rect(Rect2(0, 40, w, 4), S3)
+			var hunde: float = q * 60
+			for k in 6:
+				var alto: float = 60 + (k % 3) * 30
+				draw_rect(Rect2(w * 0.2 + k * 50, suelo - alto + hunde, 30, alto), S2)
+				draw_colored_polygon(PackedVector2Array([Vector2(w * 0.2 + k * 50, suelo - alto + hunde), Vector2(w * 0.2 + k * 50 + 15, suelo - alto - 16 + hunde), Vector2(w * 0.2 + k * 50 + 30, suelo - alto + hunde)]), S3)
+			for k in 14:
+				draw_circle(Vector2(fmod(k * 47.0, w), suelo - fmod(t * 50 + k * 31, suelo - 50)), 3, Color(S4, 0.6))
+			_brillo(foco, 10 + q * 14)
+		10:  # un árbol sobrevive al incendio y brota de nuevo
+			foco = Vector2(w / 2, suelo - 100)
+			draw_rect(Rect2(w / 2 - 10, suelo - 110, 20, 110), S1)
+			draw_line(Vector2(w / 2, suelo - 80), Vector2(w / 2 - 40, suelo - 120), S1, 6)
+			draw_line(Vector2(w / 2, suelo - 90), Vector2(w / 2 + 44, suelo - 130), S1, 6)
+			var fuego: float = 1.0 - q
+			for k in 18:
+				var x: float = fmod(k * 37.0, w)
+				var alto: float = (20 + abs(sin(t * 6 + k)) * 30) * fuego
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 8, suelo), Vector2(x, suelo - alto), Vector2(x + 8, suelo)]), S4)
+			if q > 0.5:
+				_brillo(foco, (q - 0.5) * 40)
+		11:  # un rayo cae en la cumbre más alta
+			foco = Vector2(w / 2, suelo - 160)
+			draw_colored_polygon(PackedVector2Array([Vector2(w * 0.1, suelo), Vector2(w / 2, suelo - 160), Vector2(w * 0.9, suelo)]), S1)
+			if fmod(t, 2.5) < 0.25 or (t > 6.0 and t < 6.4):
+				draw_rect(Rect2(0, 0, w, hh), Color(1, 1, 1, 0.3))
+				var p := Vector2(w / 2 + 30, 0)
+				for k in 6:
+					var sig := Vector2(w / 2 + (15 if k % 2 else -15), (foco.y / 6.0) * (k + 1))
+					draw_line(p, sig, col_vara, 4)
+					p = sig
+			_brillo(foco, 6 + q * 12)
+		12:  # el astrónomo ve su propio reflejo en las estrellas
+			foco = Vector2(w * 0.7, 80)
+			_cielo(w, suelo, S0, S1)
+			draw_rect(Rect2(w * 0.15, suelo - 100, 50, 100), S2)
+			_gente(w * 0.15 + 25, suelo - 100, 40, S0)
+			draw_line(Vector2(w * 0.15 + 35, suelo - 125), Vector2(w * 0.15 + 70, suelo - 145), S3, 4)
+			for k in 30:
+				var ang: float = TAU * k / 30.0
+				var r: float = 40 + (k % 3) * 12
+				var p: Vector2 = foco + Vector2(cos(ang) * r * 1.4, sin(ang) * r * 0.7) * q
+				draw_rect(Rect2(p, Vector2(2, 2)), S4)
+			_brillo(foco, 6 + q * 14)
+		13:  # el mariscal junta las espadas rotas de sus soldados
+			foco = Vector2(w / 2, suelo - 80)
+			for k in 9:
+				var x: float = w * 0.1 + k * (w * 0.8 / 8.0)
+				var p := Vector2(x, suelo).lerp(foco, ease(q, 2.0))
+				draw_line(p, p + Vector2(4, -26 * (1.0 - q * 0.5)), S4, 3)
+			_gente(w / 2, suelo + 12, 50, S0)
+			_brillo(foco, 6 + q * 16)
+		_:  # la corona de un linaje que cayó unido
+			foco = Vector2(w / 2, suelo - 110)
+			for k in 5:
+				var a: float = clamp(1.0 - q * 1.4 + k * 0.05, 0.0, 1.0)
+				_gente(w * 0.25 + k * (w * 0.5 / 4.0), suelo, 56, Color(S1, a), true)
+			var c := foco + Vector2(0, sin(t * 2) * 4)
+			draw_rect(Rect2(c.x - 18, c.y, 36, 10), Color("#ffd65a"))
+			for k in 3:
+				draw_colored_polygon(PackedVector2Array([Vector2(c.x - 18 + k * 13, c.y), Vector2(c.x - 12 + k * 13, c.y - 14), Vector2(c.x - 6 + k * 13, c.y)]), Color("#ffd65a"))
+			_brillo(c, 8 + q * 14)
+	# marco de recuerdo: viñeta, rayas de película y grano
+	draw_rect(Rect2(0, 0, w, hh), Color(0.45, 0.3, 0.12, 0.12))
+	for k in 6:
+		draw_rect(Rect2(k * 6, 0, 6, hh), Color(0, 0, 0, 0.35 - k * 0.05))
+		draw_rect(Rect2(w - (k + 1) * 6, 0, 6, hh), Color(0, 0, 0, 0.35 - k * 0.05))
+	var r := RandomNumberGenerator.new()
+	r.seed = int(total * 12)
+	for k in 40:
+		draw_rect(Rect2(r.randf() * w, r.randf() * hh, 1, 1), Color(S4, 0.35))
+	if r.randf() < 0.5:
+		draw_rect(Rect2(r.randf() * w, 0, 1, hh), Color(S4, 0.15))
+	# título para el jugador: el nombre completo de la vara y de quien vive dentro
+	var f := get_theme_default_font()
+	var nom: String = vara[0] + "  ·  " + vara[1]
+	draw_string_outline(f, Vector2(0, 30), nom, HORIZONTAL_ALIGNMENT_CENTER, w, 14, 6, Color.BLACK)
+	draw_string(f, Vector2(0, 30), nom, HORIZONTAL_ALIGNMENT_CENTER, w, 14, S4)
+
+## La vara nace de la luz: el recuerdo se llena de color y aparece la deidad entera
+func _nacimiento(w: float, hh: float) -> void:
+	var c := Vector2(w / 2, hh * 0.42)
+	var q: float = clamp(t / 3.0, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, w, hh), S1.lerp(col_vara.darkened(0.8), q))
+	_rayos(c, 30 + q * w, 26, Color(col_vara, 0.3), total * 0.4)
+	# la deidad aparece completa detrás, para el jugador
+	var esc := 4.0
+	var s := tex_deidad.get_size() * esc
+	draw_texture_rect(tex_deidad, Rect2(w / 2 - s.x / 2, hh * 0.78 - s.y + sin(total * 1.5) * 4, s.x, s.y), false, Color(1, 1, 1, q * 0.9))
+	# la luz se condensa en espiral hasta formar la vara
+	for k in 28:
+		var ang: float = TAU * k / 28.0 + total * 2.0
+		var rad: float = (1.0 - q) * 160 + 14
+		draw_rect(Rect2(c + Vector2.from_angle(ang) * rad, Vector2(3, 3)), col_vara.lightened(0.5))
+	_vara_dibujo(c + Vector2(0, 30), 30 + q * 50, -PI / 2 + 0.15, q)
+	if t < 0.3:
+		draw_rect(Rect2(0, 0, w, hh), Color(1, 1, 1, 1.0 - t / 0.3))

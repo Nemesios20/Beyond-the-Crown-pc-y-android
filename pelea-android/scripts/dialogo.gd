@@ -15,6 +15,9 @@ var i := -1
 var escribiendo := false
 var visibles := 0.0
 var retrato_izq: TextureRect
+var expr_actual := ""
+var cara_estado := ""
+var t_cara := 0.0
 var retrato_der: TextureRect
 var caja: PanelContainer
 var nombre_lbl: Label
@@ -161,7 +164,26 @@ func _retrato(izq: bool) -> TextureRect:
 	return tr
 
 ## Datos de quien habla: [nombre, color, retrato, a la izquierda]
-func _hablante(q: String) -> Array:
+## Expresión de una línea: la que diga la línea ("e") o una que se adivina por el texto
+func _expresion(l: Dictionary) -> String:
+	if l.has("e"):
+		return l["e"]
+	var q: String = l.get("q", "")
+	var tx: String = l.get("t", "").to_lower()
+	var malo: bool = q == "villano" or q == "rival"
+	if tx.contains("jaja") or tx.contains("gracias") or tx.contains("bien hecho") or tx.contains("felicidades"):
+		return "feliz"
+	if tx.contains("¿") and tx.contains("¡") or tx.contains("?!") or tx.contains("qué es eso") or tx.contains("cómo es posible"):
+		return "sorpresa"
+	if tx.begins_with("...") or tx.contains("lo siento") or tx.contains("perdón") or tx.contains("perdóname") or tx.contains("no pude"):
+		return "triste"
+	if malo:
+		return "enfado"
+	if tx.contains("¡"):
+		return "feliz"
+	return ""
+
+func _hablante(q: String, cara: Dictionary = {}) -> Array:
 	var h: Dictionary = Juego.heroe
 	match q:
 		"narrador":
@@ -173,10 +195,11 @@ func _hablante(q: String) -> Array:
 			var ex := {}
 			if h.get("vara", -1) >= 0:
 				ex["insignia"] = Color(Mundo.VARAS[h["vara"]][6])
+			ex.merge(cara, true)
 			return [h["nombre"], e["claro"], Arte.retrato(h, e["color"], e["claro"], ex), false]
 		"villano":
 			var v: Dictionary = h["villano"]
-			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}), true]
+			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}.merged(cara, true)), true]
 	var p: Dictionary = h.get(q, {})
 	var esc: Dictionary = Mundo.ESCUELAS.get(p.get("escuela", "E"), Mundo.ESCUELAS["E"])
 	var ex2 := {}
@@ -184,6 +207,7 @@ func _hablante(q: String) -> Array:
 		ex2["enfadado"] = true
 	if q == "mentor":
 		ex2["insignia"] = Color("#ffd700")
+	ex2.merge(cara, true)
 	var titulo: String = p.get("nombre", "?")
 	if q == "mentor":
 		titulo += " · Visionario Divino"
@@ -204,7 +228,9 @@ func _siguiente() -> void:
 		process_mode = Node.PROCESS_MODE_DISABLED
 		cine_pedida.emit(l["cine"])
 		return
-	var hb := _hablante(l["q"])
+	expr_actual = _expresion(l)
+	cara_estado = ""
+	var hb := _hablante(l["q"], {"expr": expr_actual} if expr_actual != "" else {})
 	nombre_lbl.text = hb[0]
 	nombre_lbl.visible = hb[0] != ""
 	nombre_lbl.add_theme_color_override("font_color", hb[1])
@@ -225,6 +251,7 @@ func _siguiente() -> void:
 		retrato_izq.texture = null
 		retrato_der.texture = null
 		escena.ejecutar(l.get("acc", []))
+		escena.hablar(l["q"], expr_actual)
 	texto_lbl.visible_characters = 0
 	visibles = 0
 	escribiendo = true
@@ -232,6 +259,36 @@ func _siguiente() -> void:
 	for c in opciones_box.get_children():
 		c.queue_free()
 	aviso.visible = false
+
+## Las caras parpadean, mueven la boca mientras hablan y dan saltitos
+func _animar_caras(delta: float) -> void:
+	t_cara += delta
+	if i < 0 or i >= lineas.size() or escena != null:
+		return
+	var l: Dictionary = lineas[i]
+	if not l.has("q") or l["q"] == "narrador" or l["q"] == "caballo":
+		return
+	var parpadea: bool = fmod(t_cara, 3.2) < 0.13
+	var habla: bool = escribiendo and int(t_cara * 9.0) % 2 == 0
+	var estado := "%s%s" % ["c" if parpadea else "", "h" if habla else ""]
+	if estado != cara_estado:
+		cara_estado = estado
+		var cara := {}
+		if expr_actual != "":
+			cara["expr"] = expr_actual
+		if parpadea:
+			cara["cerrados"] = true
+		if habla:
+			cara["habla"] = true
+		var hb := _hablante(l["q"], cara)
+		if hb[3]:
+			retrato_izq.texture = hb[2]
+		else:
+			retrato_der.texture = hb[2]
+		if l["q"] != "heroe":
+			# el héroe que escucha también parpadea (un poco desfasado)
+			var oye: bool = fmod(t_cara + 1.4, 3.2) < 0.13
+			retrato_der.texture = _hablante("heroe", {"cerrados": true} if oye else {})[2]
 
 ## Los retratos se apoyan siempre encima de la caja, aunque ésta crezca
 func _ajustar_retratos() -> void:
@@ -244,10 +301,18 @@ func _ajustar_retratos() -> void:
 			tr.offset_right = tr.offset_left + alto
 		else:
 			tr.offset_left = tr.offset_right - alto
+		# saltito de quien habla y respiración suave de todos
+		var habla_aqui: bool = escribiendo and tr.modulate == Color.WHITE and tr.texture != null
+		var dy: float = sin(t_cara * 2.0 + (0.0 if tr == retrato_izq else 1.7)) * 1.5
+		if habla_aqui:
+			dy -= abs(sin(t_cara * 11.0)) * 3.0
+		tr.offset_top += dy
+		tr.offset_bottom += dy
 
 func _process(delta: float) -> void:
 	if caja != null:
 		_ajustar_retratos()
+		_animar_caras(delta)
 	if i < 0 or i >= lineas.size() or en_pelea:
 		return
 	if escribiendo:
