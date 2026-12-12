@@ -129,8 +129,8 @@ func _olas(e: int) -> Array:
 			return [
 				{"x": 100, "e": ["saqueador", "saqueador"]},
 				{"x": 380, "e": ["saqueador", "diablillo", "saqueador"]},
-				{"x": 680, "e": ["saqueador", "saqueador", "diablillo", "saqueador"]},
-				{"x": 980, "e": ["diablillo", "saqueador", "saqueador", "diablillo", "saqueador"]},
+				{"x": 680, "e": ["saqueador", "goblin", "diablillo", "saqueador"]},
+				{"x": 980, "e": ["goblin", "saqueador", "saqueador", "diablillo", "goblin"]},
 				{"x": 1280, "e": ["capitan", "saqueador"], "jefe": "capitan"},
 			]
 		4:
@@ -144,11 +144,12 @@ func _olas(e: int) -> Array:
 			]
 		0:
 			return [
-				{"x": 100, "e": ["gelatina", "gelatina", "gelatina"]},
-				{"x": 380, "e": ["gelatina", "diablillo", "gelatina", "diablillo"]},
-				{"x": 680, "e": ["diablillo", "diablillo", "diablillo", "gelatina", "gelatina"]},
-				{"x": 980, "e": ["gelatina", "gelatina", "diablillo", "diablillo", "gelatina", "diablillo"]},
-				{"x": 1280, "e": ["golem", "gelatina", "gelatina"], "jefe": "golem"},
+				# el bosque: los monstruos que escaparon (gelatinas, goblins, lobos de sombra, un orco) y el gólem
+				{"x": 100, "e": ["gelatina", "goblin", "gelatina"]},
+				{"x": 380, "e": ["goblin", "lobo", "goblin", "diablillo"]},
+				{"x": 680, "e": ["lobo", "lobo", "goblin", "gelatina", "goblin"]},
+				{"x": 980, "e": ["orco", "goblin", "diablillo", "lobo", "goblin"]},
+				{"x": 1280, "e": ["golem", "goblin", "gelatina"], "jefe": "golem"},
 			]
 		5:
 			# el mercado de noche: carteristas, contrabandistas y el Mercader de Varas
@@ -186,9 +187,9 @@ func _olas(e: int) -> Array:
 		]
 	return [
 		{"x": 100, "e": ["maton", "maton", "maton"]},
-		{"x": 380, "e": ["maton", "diablillo", "maton", "diablillo"]},
-		{"x": 680, "e": ["maton", "maton", "maton", "maton"]},
-		{"x": 980, "e": ["maton", "gelatina", "maton", "diablillo", "maton", "gelatina"]},
+		{"x": 380, "e": ["maton", "goblin", "maton", "goblin"]},
+		{"x": 680, "e": ["orco", "maton", "maton", "lobo"]},
+		{"x": 980, "e": ["orco", "lobo", "maton", "goblin", "orco"]},
 		{"x": 1280, "e": ["villano"], "jefe": "villano"},
 	]
 

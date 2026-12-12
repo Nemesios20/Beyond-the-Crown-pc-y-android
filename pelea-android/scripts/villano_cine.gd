@@ -272,13 +272,26 @@ func _reparto(w: float, hh: float) -> void:
 
 func _ninos(w: float, hh: float) -> void:
 	var suelo := _fondo(w, hh)
-	var apaga: float = clamp((t - 2.0) / 3.0, 0.0, 1.0)
 	for k in 5:
 		var x := w * (0.15 + k * 0.17)
 		_gente(x, suelo + 10, 34, SEPIA_OSCURO.darkened(0.3))
-		# sus líneas brillan en los brazos... y se apagan sin una vara
-		for i in 1 + k % 3:
-			draw_line(Vector2(x - 8, suelo - 12 - i * 4), Vector2(x + 8, suelo - 12 - i * 4), Color(ACENTO.lightened(0.3), 0.9 * (1.0 - apaga)), 2)
+		# todos tienen su vara normal, con una chispa pequeña
+		var punta := Vector2(x + 14, suelo - 30)
+		draw_line(Vector2(x + 8, suelo - 16), punta, SEPIA_CLARO, 2)
+		draw_circle(punta, 2.5 + sin(total * 6 + k), Color(1, 0.95, 0.7, 0.8))
+	# la del centro nació con tres líneas: una Magic Cane de luz se acerca... y se desvanece
+	var cx := w * (0.15 + 2 * 0.17)
+	for i in 3:
+		draw_line(Vector2(cx - 9, suelo - 20 - i * 5), Vector2(cx + 9, suelo - 20 - i * 5), Color(ACENTO.lightened(0.3), 0.9), 2)
+	var baja: float = clamp(t / 2.5, 0.0, 1.0)
+	var se_va: float = clamp((t - 2.8) / 1.8, 0.0, 1.0)
+	var a := 0.8 * (1.0 - se_va)
+	if a > 0:
+		var top := Vector2(cx, lerp(10.0, suelo - 120.0, baja) - se_va * 30)
+		draw_circle(top, 26, Color(1, 0.9, 0.5, 0.15 * a))
+		draw_line(top, top + Vector2(0, 50), Color(1, 0.92, 0.6, a), 4)
+		draw_circle(top, 7, Color(1, 0.97, 0.8, a))
+		draw_arc(top, 11, 0, TAU, 16, Color(1, 0.9, 0.5, a * 0.8), 2)
 
 func _estrellas_nino(w: float, hh: float) -> void:
 	draw_rect(Rect2(0, 0, w, hh), SEPIA_OSCURO.darkened(0.5))

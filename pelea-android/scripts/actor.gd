@@ -13,6 +13,9 @@ const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador"
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
 	"diablillo": {"vida": 22, "vel": 55, "dano": 6, "alcance": 12, "cd": 1.1},
+	"goblin": {"vida": 26, "vel": 60, "dano": 7, "alcance": 14, "cd": 1.0},
+	"orco": {"vida": 78, "vel": 30, "dano": 15, "alcance": 22, "cd": 1.8},
+	"lobo": {"vida": 30, "vel": 74, "dano": 8, "alcance": 15, "cd": 1.1},
 	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
 	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
 	"golem": {"vida": 300, "vel": 22, "dano": 18, "alcance": 26, "cd": 2.0},
@@ -728,12 +731,12 @@ func _seguir_heroe(delta: float) -> void:
 		dir = h.dir
 
 func _ia_ataque() -> void:
-	var preparar := 0.35 if not tipo in ["golem", "guardian"] else 0.55
+	var preparar := 0.35 if not tipo in ["golem", "guardian", "orco"] else 0.55
 	if tipo in ["aliado", "rival", "campeon"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3)
+		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")
@@ -883,6 +886,17 @@ func _textura() -> Texture2D:
 			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
+		"goblin", "orco", "lobo":
+			var pose_m := "quieto"
+			if estado == "camina":
+				pose_m = "camina"
+			elif estado == "ataque" and t_estado > (0.45 if tipo == "orco" else 0.2):
+				pose_m = "ataque"
+			var fase_m := int(anim_t * (8 if tipo == "lobo" else 6))
+			match tipo:
+				"goblin": return Arte.goblin(pose_m, fase_m)
+				"orco": return Arte.orco(pose_m, fase_m)
+				_: return Arte.lobo(pose_m, fase_m)
 		"muneco":
 			return Arte.muneco(int(anim_t * 4), estado in ["dolor", "volando", "caido"])
 		"golem", "guardian":

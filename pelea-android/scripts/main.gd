@@ -22,6 +22,8 @@ var informe: Array = []
 var reintentos := 0
 ## Selector de etapa para pruebas (solo en la versión web)
 var modo_prueba := false
+var en_galeria := false   # viendo escenas sueltas (solo en la web)
+var vara_galeria := 0
 var sel := {"etapa": 0, "escuela": 0, "lineas": 0, "magia": 0, "vara": 0, "poderes": 0}
 ## Opciones extra del selector de pruebas (después de los capítulos)
 const ENTRENOS_PRUEBA := [["Entreno · 2ª Piel", "piel"], ["Entreno · INVOCAR", "invocar"], ["Entreno · INVOCAR 2ª oport.", "invocar2"]]
@@ -166,6 +168,35 @@ func _captura(que: String) -> void:
 			sel["etapa"] = Juego.CAPITULOS.size() + 1
 			sel["lineas"] = 2
 			selector_prueba()
+		"galeria":
+			galeria()
+		"galeria_uno":
+			# un remate y un final, esperando a que terminen solos
+			galeria()
+			await get_tree().create_timer(1.0).timeout
+			_preparar_galeria()
+			_ver_remate(0, "golem", "jefe")
+			await get_tree().create_timer(9.0).timeout
+			print("GALERIA vuelve sola: ", en_galeria and not "heroe" in pantalla)
+		"galeria_todas":
+			# abre cada escena de la galería, espera un poco y vuelve: busca errores
+			galeria()
+			var n := 0
+			for grupo in _escenas_galeria():
+				for e in grupo[1]:
+					await get_tree().create_timer(0.6).timeout
+					print("GALERIA abre: ", e[0])
+					_preparar_galeria()
+					e[1].call()
+					await get_tree().create_timer(5.0).timeout
+					galeria()
+					n += 1
+			print("GALERIA OK ", n)
+		"monstruos":
+			# los monstruos nuevos, para verlos de cerca
+			var pm = Pelea.new()
+			pm.mini = {"olas": [{"x": 0, "e": ["goblin", "orco", "lobo", "goblin", "lobo"]}], "fondo": 0, "titulo": "Monstruos", "vida": 1.0}
+			add_child(pm)
 		"memoria":
 			# cuántas imágenes guarda el juego mientras peleas (para encontrar fugas de memoria)
 			pelear(0)
@@ -581,8 +612,195 @@ func selector_prueba() -> void:
 	var ir := _boton(botones, "¡Pelear! >", _empezar_prueba, 40)
 	ir.add_theme_color_override("font_color", Color("#ffe38a"))
 
+# =========================================================
+# VER ESCENAS (solo en la web): cada cinemática y escena por separado
+# =========================================================
+func galeria() -> void:
+	en_galeria = true
+	modo_prueba = true
+	Juego.galeria = true
+	Sonido.musica("titulo")
+	var c := _pantalla_base(1, 0.75)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 24; vb.offset_right = -24; vb.offset_top = 8; vb.offset_bottom = -8
+	vb.add_theme_constant_override("separation", 6)
+	c.add_child(vb)
+	_label(vb, "Ver escenas", 22, Color("#9ad8ff"))
+	_label(vb, "Toca una escena para verla. Al terminar vuelves aquí. Usa el personaje del selector de pruebas.", 12, Color("#d8cfee"))
+	# la Magic Cane que se verá en sus escenas
+	var fila_vara := HBoxContainer.new()
+	fila_vara.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(fila_vara)
+	var nombre_vara := Label.new()
+	nombre_vara.custom_minimum_size = Vector2(300, 0)
+	nombre_vara.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre_vara.add_theme_font_size_override("font_size", 13)
+	var poner_vara := func():
+		nombre_vara.text = "Magic Cane %d/15: %s" % [vara_galeria + 1, Mundo.VARAS[vara_galeria][0]]
+		nombre_vara.add_theme_color_override("font_color", Color(Mundo.VARAS[vara_galeria][6]))
+	for d in [-1, 1]:
+		var b := Button.new()
+		b.text = "<" if d < 0 else ">"
+		b.custom_minimum_size = Vector2(40, 28)
+		b.pressed.connect(func():
+			vara_galeria = posmod(vara_galeria + d, 15)
+			poner_vara.call())
+		fila_vara.add_child(b)
+		if d < 0:
+			fila_vara.add_child(nombre_vara)
+	poner_vara.call()
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.add_theme_constant_override("separation", 4)
+	scroll.add_child(lista)
+	for grupo in _escenas_galeria():
+		var tit := _label(lista, grupo[0], 14, Color("#ffe38a"))
+		tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 4)
+		lista.add_child(grid)
+		for e in grupo[1]:
+			var b := Button.new()
+			b.text = e[0]
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(0, 30)
+			b.add_theme_font_size_override("font_size", 12)
+			b.clip_text = true
+			var accion: Callable = e[1]
+			b.pressed.connect(func():
+				Sonido.tocar("boton")
+				_preparar_galeria()
+				accion.call())
+			grid.add_child(b)
+	var volver := _boton(vb, "Volver", titulo, 32)
+	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+## Antes de cada escena: un personaje de prueba nuevo, con 3 líneas y la Magic Cane elegida
+func _preparar_galeria() -> void:
+	_heroe_de_prueba()
+	Juego.heroe["lineas"] = 3
+	Juego.heroe["vara"] = vara_galeria
+	Juego.heroe["piel_ok"] = true
+	Juego.heroe["invocar_ok"] = true
+	Juego.partida["aliado"] = "amigo2"
+	reintentos = 0
+
+func _ver_cine(nodo: Node) -> void:
+	_cambiar(nodo)
+	nodo.termino.connect(func():
+		pantalla = null
+		galeria())
+
+func _ver_final(flags: Dictionary) -> void:
+	for k in flags:
+		Juego.partida[k] = flags[k]
+	var ep = Epilogo.new()
+	ep.fin = Juego.final()
+	_ver_cine(ep)
+
+func _ver_remate(etapa: int, tipo: String, modo: String) -> void:
+	# empieza una pelea, pone al rival delante y lanza la escena; al terminar vuelve aquí
+	pelear(etapa)
+	await get_tree().create_timer(1.0).timeout
+	if not en_galeria or pantalla == null or not is_instance_valid(pantalla) or not "heroe" in pantalla:
+		return
+	var hr = pantalla.heroe
+	var j = pantalla._crear(tipo, 1, hr.p + Vector2(70, 0))
+	j.dir = -1
+	var h: Dictionary = Juego.heroe
+	var color := Color(Mundo.magia(h["magia"])[3])
+	var nombre := "¡Ha caído!"
+	match modo:
+		"segunda": nombre = "SEGUNDA PIEL · " + Mundo.SEGUNDA_PIEL[h["magia"]][0]
+		"coronacion":
+			nombre = "INVOCAR · " + Mundo.VARAS[h["vara"]][3]
+			color = Color(Mundo.VARAS[h["vara"]][6])
+	pantalla.remate(hr, j, color, nombre, func():
+		if en_galeria:
+			galeria(), modo)
+
+func _escenas_galeria() -> Array:
+	return [
+		["Cinemáticas", [
+			["Introducción completa", func(): _ver_cine(Intro.new())],
+			["Historia del mundo", func():
+				var it = Intro.new()
+				_ver_cine(it)
+				it.n = 3
+				it.call_deferred("_empezar_plano")],
+			["Magic Cane (la elegida)", func(): _ver_cine(VaraCine.new())],
+			["Pasado: la reliquia", func():
+				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[0]
+				_ver_cine(VillanoCine.new())],
+			["Pasado: la invasión", func():
+				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[1]
+				_ver_cine(VillanoCine.new())],
+			["Pasado: la deuda", func():
+				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[2]
+				_ver_cine(VillanoCine.new())],
+			["Pasado: las Magic Canes", func():
+				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[3]
+				_ver_cine(VillanoCine.new())],
+		]],
+		["Escenas de la historia", [
+			["Infancia", func(): dialogo(Historia.infancia(), 3, galeria)],
+			["El caballo explica el examen", func(): dialogo(Historia.examen_intro(), 1, galeria)],
+			["Llegada del villano", func(): dialogo(Historia.escena3(), 1, galeria)],
+			["Llegada (torneo perdido)", func():
+				Juego.partida["torneo_perdido"] = true
+				dialogo(Historia.escena3(), 1, galeria)],
+			["Villano derrotado", func(): dialogo(Historia.escena_final(), 2, galeria)],
+			["Robarle el poder", func():
+				Juego.partida["camino"] = "tirano"
+				dialogo(Historia.escena_final(), 2, galeria)],
+			["Unirse al villano", func():
+				Juego.partida["camino"] = "sombra"
+				Juego.partida["aliado"] = "rival"
+				dialogo(Historia.escena_final(), 2, galeria)],
+		]],
+		["Remates en la pelea", [
+			["Segunda Piel", func(): _ver_remate(1, "rival", "segunda")],
+			["INVOCAR", func(): _ver_remate(1, "rival", "coronacion")],
+			["Jefe: duelo (rival)", func(): _ver_remate(1, "rival", "jefe")],
+			["Jefe: coloso (gólem)", func(): _ver_remate(0, "golem", "jefe")],
+			["Jefe: corte (capitán)", func(): _ver_remate(3, "capitan", "jefe")],
+			["Jefe: el villano", func(): _ver_remate(2, "villano", "jefe")],
+		]],
+		["Finales", [
+			["Visionario Divino", func(): _ver_final({"prueba1": true, "prueba2": true})],
+			["Reconocido (1 prueba)", func(): _ver_final({"prueba1": true})],
+			["Sin terminar (derrota)", func(): _ver_final({"derrota": true})],
+			["El tirano", func(): _ver_final({"camino": "tirano"})],
+			["Mano derecha del villano", func(): _ver_final({"camino": "sombra"})],
+		]],
+	]
+
 ## Crea el personaje de prueba con lo elegido y empieza la etapa
 func _empezar_prueba() -> void:
+	_heroe_de_prueba()
+	modo_prueba = true
+	reintentos = 0
+	var extra: int = sel["etapa"] - Juego.CAPITULOS.size()
+	if extra >= 0:
+		_probar_entreno(ENTRENOS_PRUEBA[extra][1])
+		return
+	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PRUEBAS:
+		_prueba(1)  # la Prueba de Ascenso son dos peleas cortas
+		return
+	pelear(Juego.CAPITULOS[sel["etapa"]][0])
+
+## El personaje de prueba, con lo elegido en el selector
+func _heroe_de_prueba() -> void:
+	if aspecto.is_empty():
+		aspecto = Juego.apariencia_al_azar()
 	Juego.nuevo_heroe(aspecto)
 	var h: Dictionary = Juego.heroe
 	h["escuela"] = ["E", "W", "S"][sel["escuela"]]
@@ -601,18 +819,10 @@ func _empezar_prueba() -> void:
 	h["piel_ok"] = sel["poderes"] == 0
 	h["invocar_ok"] = sel["poderes"] == 0
 	Juego.crear_personajes()
-	modo_prueba = true
-	reintentos = 0
-	var extra: int = sel["etapa"] - Juego.CAPITULOS.size()
-	if extra >= 0:
-		_probar_entreno(ENTRENOS_PRUEBA[extra][1])
-		return
-	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PRUEBAS:
-		_prueba(1)  # la Prueba de Ascenso son dos peleas cortas
-		return
-	pelear(Juego.CAPITULOS[sel["etapa"]][0])
 
 func titulo() -> void:
+	en_galeria = false
+	Juego.galeria = false
 	Sonido.musica("titulo")
 	var c := Control.new()
 	_cambiar(c)
@@ -656,11 +866,12 @@ func titulo() -> void:
 	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Dificultad: " + Juego.DIFICULTADES[Juego.dificultad()], _cambiar_dificultad], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
 	if OS.has_feature("web"):
 		chicos.append(["Probar una etapa", selector_prueba])
+		chicos.append(["Ver escenas", galeria])
 	for ch in chicos:
 		var b := _boton(fila2, ch[0], ch[1], 30)
 		b.custom_minimum_size.x = 112
 		b.add_theme_font_size_override("font_size", 13)
-		if ch[0] == "Probar una etapa":
+		if ch[0] in ["Probar una etapa", "Ver escenas"]:
 			b.add_theme_color_override("font_color", Color("#9ad8ff"))
 	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 11, Color("#b8acd8"), true)
 	_contorno(pie, 6)
@@ -1223,6 +1434,9 @@ func pelear(etapa: int) -> void:
 	p.terminada.connect(func(r): _fin_pelea(etapa, r))
 
 func _fin_pelea(etapa: int, r: String) -> void:
+	if en_galeria:
+		galeria()
+		return
 	if modo_prueba and r in ["titulo", "ganada"]:
 		selector_prueba()
 		return

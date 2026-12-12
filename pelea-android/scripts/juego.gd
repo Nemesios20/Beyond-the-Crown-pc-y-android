@@ -87,6 +87,7 @@ const LOGROS := [
 	["pacifico", "Palabras, no puños", "Secreto.", true],
 ]
 
+var galeria := false   # viendo escenas sueltas: no se guarda ni se ganan logros
 var datos := {"logros": {}, "kos": 0, "historias": 0, "ultimo": {}}
 var heroe := {}
 var etapa := 0          # 0 bosque, 1 torneo, 2 ruinas, 3 pueblo, 4 patio
@@ -174,7 +175,7 @@ func guardar() -> void:
 const RUTA_PARTIDA := "user://partida.dat"
 
 func guardar_partida(punto: String, aspecto: Dictionary = {}) -> void:
-	if prueba:
+	if prueba or galeria:
 		return
 	var f := FileAccess.open(RUTA_PARTIDA, FileAccess.WRITE)
 	if f:
@@ -233,6 +234,8 @@ func logros_conseguidos() -> int:
 	return n
 
 func logro(id: String) -> void:
+	if galeria:
+		return  # viendo escenas sueltas no se ganan logros
 	if info_logro(id)[2] == "":
 		return  # logro que no está en la lista (por ejemplo, apagado)
 	if tiene(id):

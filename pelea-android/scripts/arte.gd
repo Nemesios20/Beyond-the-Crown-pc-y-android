@@ -767,6 +767,152 @@ func diablillo(fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## Goblin: pequeño, verde, orejas puntiagudas y una daga. pose: "quieto", "camina" o "ataque"
+func goblin(pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "goblin|%s|%d" % [pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(24, 24)
+	var piel := Color("#6aa84f")
+	var piel_osc := Color("#3e7a30")
+	var trapo := Color("#7a5a3a")
+	var trapo_osc := Color("#4e3826")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	# piernas
+	_r(img, 8 - paso, 19, 3, 5, piel_osc)
+	_r(img, 13 + paso, 19, 3, 5, piel_osc)
+	# túnica de trapo con borde roto
+	_r(img, 7, 12, 10, 8, trapo)
+	_r(img, 7, 18, 10, 2, trapo_osc)
+	_p(img, 9, 20, trapo_osc)
+	_p(img, 14, 20, trapo_osc)
+	_r(img, 7, 14, 10, 1, Color("#3a2a1a"))
+	# cabeza grande con orejas puntiagudas
+	_r(img, 7, 4, 10, 8, piel)
+	_r(img, 7, 10, 10, 2, piel_osc)
+	_r(img, 3, 5, 4, 2, piel)
+	_r(img, 1, 4, 2, 1, piel)
+	_r(img, 17, 5, 4, 2, piel)
+	_r(img, 21, 4, 2, 1, piel)
+	# ojos amarillos y dientes
+	_r(img, 12, 6, 2, 2, Color("#ffe040"))
+	_r(img, 15, 6, 2, 2, Color("#ffe040"))
+	_p(img, 13, 7, BORDE)
+	_p(img, 16, 7, BORDE)
+	_r(img, 12, 10, 4, 1, Color("#f0e8d0"))
+	# brazo y daga
+	if pose == "ataque":
+		_r(img, 16, 13, 5, 2, piel)
+		_r(img, 21, 12, 3, 1, Color("#d8d8e8"))
+		_r(img, 20, 13, 1, 2, Color("#5a3a20"))
+	else:
+		_r(img, 16, 13, 2, 5, piel)
+		_r(img, 17, 17, 1, 4, Color("#d8d8e8"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Orco: grande, con colmillos, armadura de cuero y un garrote
+func orco(pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "orco|%s|%d" % [pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(36, 40)
+	var piel := Color("#7d9a5e")
+	var piel_osc := Color("#55703c")
+	var cuero := Color("#5a4232")
+	var hierro := Color("#8a8a98")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	# piernas gruesas y botas
+	_r(img, 10 - paso, 30, 6, 8, cuero.darkened(0.3))
+	_r(img, 19 + paso, 30, 6, 8, cuero.darkened(0.3))
+	_r(img, 9 - paso, 37, 8, 3, BORDE)
+	_r(img, 18 + paso, 37, 8, 3, BORDE)
+	# cuerpo ancho con armadura
+	_r(img, 7, 15, 22, 16, cuero)
+	_r(img, 7, 15, 22, 3, hierro)
+	_r(img, 16, 18, 4, 12, hierro.darkened(0.2))
+	_r(img, 7, 28, 22, 3, Color("#3a2a20"))
+	_r(img, 17, 28, 2, 3, Color("#d0a040"))
+	# hombros de hierro
+	_r(img, 4, 14, 6, 5, hierro)
+	_r(img, 26, 14, 6, 5, hierro)
+	# cabeza
+	_r(img, 11, 4, 14, 11, piel)
+	_r(img, 11, 12, 14, 3, piel_osc)
+	_r(img, 11, 4, 14, 2, Color("#2a2a2a"))
+	# cejas enfadadas y ojos rojos
+	_r(img, 13, 7, 4, 1, BORDE)
+	_r(img, 19, 7, 4, 1, BORDE)
+	_r(img, 14, 8, 2, 2, Color("#ff4030"))
+	_r(img, 20, 8, 2, 2, Color("#ff4030"))
+	# colmillos
+	_r(img, 13, 12, 2, 3, Color("#f4ecd8"))
+	_r(img, 21, 12, 2, 3, Color("#f4ecd8"))
+	# brazo con garrote
+	if pose == "ataque":
+		_r(img, 28, 16, 6, 4, piel)
+		_r(img, 30, 2, 5, 15, Color("#7a5230"))
+		_r(img, 29, 1, 7, 5, Color("#5a3a20"))
+		_p(img, 30, 3, hierro)
+		_p(img, 34, 4, hierro)
+	else:
+		_r(img, 28, 18, 5, 10, piel)
+		_r(img, 30, 22, 5, 16, Color("#7a5230"))
+		_r(img, 29, 32, 7, 6, Color("#5a3a20"))
+	_r(img, 3, 18, 5, 10, piel)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## Lobo de sombra: oscuro, con ojos que brillan y humo en el lomo
+func lobo(pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "lobo|%s|%d" % [pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(32, 20)
+	var pelo := Color("#3a3448")
+	var pelo_osc := Color("#241f30")
+	var pelo_claro := Color("#5a5070")
+	var paso := 2 if fase == 1 else 0
+	var ataque := pose == "ataque"
+	# patas
+	_r(img, 6 + paso, 14, 3, 6, pelo_osc)
+	_r(img, 10 - paso, 14, 3, 6, pelo_osc)
+	_r(img, 19 + paso, 14, 3, 6, pelo_osc)
+	_r(img, 23 - paso, 14, 3, 6, pelo_osc)
+	# cuerpo
+	_r(img, 5, 8, 22, 7, pelo)
+	_r(img, 5, 8, 22, 2, pelo_claro)
+	# cola
+	_r(img, 1, 6, 5, 3, pelo)
+	_r(img, 0, 5, 2, 2, pelo_claro)
+	# cabeza (más adelante si ataca, con la boca abierta)
+	var hx := 25 if ataque else 23
+	_r(img, hx, 5, 7, 6, pelo)
+	_r(img, hx + 1, 2, 2, 3, pelo)
+	_r(img, hx + 4, 2, 2, 3, pelo)
+	_r(img, hx + 4, 6, 2, 1, Color("#ff3058"))
+	if ataque:
+		_r(img, hx + 3, 10, 4, 2, Color("#2a0a10"))
+		_p(img, hx + 4, 10, Color("#f4ecd8"))
+		_p(img, hx + 6, 10, Color("#f4ecd8"))
+	else:
+		_r(img, hx + 3, 10, 4, 1, pelo_osc)
+	# humo de sombra sobre el lomo
+	_p(img, 9, 7, Color(0.6, 0.5, 0.9, 0.6))
+	_p(img, 14, 6, Color(0.6, 0.5, 0.9, 0.5))
+	_p(img, 19, 7, Color(0.6, 0.5, 0.9, 0.6))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Gólem de musgo; con tinta = true es el Guardián de Tinta de la biblioteca
 func golem(pose: String, fase: int, tinta: bool = false) -> ImageTexture:
 	fase = posmod(fase, 6)

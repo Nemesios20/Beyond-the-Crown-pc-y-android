@@ -500,8 +500,8 @@ const PASADOS := [
 	["Los muros del tratado se levantaron con la magia de los magos de {REINO}.",
 		"Los alzaron hasta quedarse sin fuerzas. Muchos no volvieron a levantarse.",
 		"Nadie escribió sus nombres. Solo hay una piedra lisa, y las flores que llevamos los que quedamos."],
-	["Cuando las quince Magic Canes bajaron del cielo, se repartieron entre los reinos que firmaron el tratado.",
-		"A {REINO} no le tocó ninguna. Nuestros niños nacen con líneas, y sin una vara su luz se apaga.",
+	["Cuando las quince Magic Canes bajaron del cielo, se quedaron en los otros reinos. Allí esperan a quien nazca con tres líneas y las merezca.",
+		"A {REINO} no le tocó ninguna. Aquí todos tenemos varas, pero quien nace con tres líneas nunca encuentra una Magic Cane que lo elija. Su mayor poder se queda dormido.",
 		"Una noche, mirando las estrellas, juré que algún día traería las varas a casa."],
 ]
 
@@ -557,7 +557,7 @@ static func escena_final() -> Array:
 const PELEA_CLASE := {"titulo": "Clase de combate", "e": ["alumno"], "vida": 1.5, "fondo": 4}
 const PELEA_RIVAL := {"titulo": "{R} en el pasillo", "e": ["rival"], "jefe": "rival", "vida": 0.3, "fondo": 4}
 const PELEA_CALLE := {"titulo": "Pelea callejera", "e": ["carterista", "contrabandista", "carterista"], "vida": 1.0, "fondo": 5}
-const PELEA_MONSTRUO := {"titulo": "Una criatura en la práctica", "e": ["gelatina", "diablillo", "gelatina"], "vida": 1.0, "fondo": 0}
+const PELEA_MONSTRUO := {"titulo": "Una criatura en la práctica", "e": ["goblin", "lobo", "goblin"], "vida": 1.0, "fondo": 0}
 const PELEAS := {
 	"Entrar a la pelea": PELEA_CALLE,
 	"Enfrentarla con tu magia": PELEA_MONSTRUO,
