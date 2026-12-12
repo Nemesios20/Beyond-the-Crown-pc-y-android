@@ -128,6 +128,9 @@ func invocar_listo() -> bool:
 
 func _ready() -> void:
 	rng.randomize()
+	# en el navegador, 60 cuadros por segundo como máximo para no cargar de más la computadora
+	if OS.has_feature("web"):
+		Engine.max_fps = 60
 	_crear_controles()
 	cargar()
 	prueba = "--prueba" in OS.get_cmdline_user_args()
@@ -196,6 +199,8 @@ func cargar_partida() -> String:
 		return ""
 	heroe = d["heroe"]
 	partida = d["partida"]
+	if heroe.has("mentor"):
+		heroe["mentor"]["adulto"] = true
 	return d["punto"]
 
 func borrar_partida() -> void:
@@ -323,6 +328,7 @@ func crear_personajes() -> void:
 	var rival := npc(otras[rng.randi() % 2], usados); usados.append(rival["nombre"])
 	var mentor := npc(["E", "W", "S"][rng.randi() % 3], usados); usados.append(mentor["nombre"])
 	mentor["puesto"] = Mundo.PUESTOS[rng.randi() % Mundo.PUESTOS.size()]
+	mentor["adulto"] = true  # los Visionarios ya no visten como alumnos
 	var villano := npc("V", usados)
 	villano["reino"] = Mundo.REINOS[rng.randi() % Mundo.REINOS.size()]
 	villano["motivo"] = Mundo.MOTIVOS[rng.randi() % Mundo.MOTIVOS.size()]

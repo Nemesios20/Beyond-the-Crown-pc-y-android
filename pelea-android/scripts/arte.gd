@@ -45,9 +45,12 @@ func _contorno(img: Image, c: Color = BORDE) -> void:
 		img.set_pixelv(m, c)
 
 func _k(ap: Dictionary) -> String:
-	return "%s%s-%s-%s%s-%s-%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0)]
+	return "%s%s-%s-%s%s-%s-%s%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0), "A" if ap.get("adulto", false) else ""]
 
 func _tex(img: Image) -> ImageTexture:
+	# red de seguridad: si algún día se guardan demasiadas imágenes, se vacía el almacén
+	if cache.size() > 2500:
+		cache.clear()
 	return ImageTexture.create_from_image(img)
 
 ## Dibuja una matriz de texto con una paleta (cada letra es un color)
@@ -67,6 +70,8 @@ func _matriz(filas: Array, paleta: Dictionary, escala: int = 1) -> Image:
 ## ap: aspecto (genero, pelo, peinado, ojos, piel). ropa/adorno: colores de la túnica.
 ## pose: quieto, camina, golpe1, golpe2, golpe3, salto, patada, magia, dolor, suelo, victoria
 func personaje(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int = 0, extra: Dictionary = {}) -> ImageTexture:
+	# el dibujo solo usa fase % 2 y fase % 4: sin esto, cada cuadro creaba una imagen nueva para siempre
+	fase = posmod(fase, 4)
 	var clave := "pj|%s|%s|%s|%s|%d|%s" % [_k(ap), ropa.to_html(), adorno.to_html(), pose, fase, str(extra)]
 	if cache.has(clave):
 		return cache[clave]
@@ -251,6 +256,18 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			_r(img, 8 + dx, 22 + dy, 8, 5, ropa.darkened(0.08))
 			_r(img, 8 + dx, 22 + dy, 2, 5, oscuro)
 			_r(img, 13 + dx, 23 + dy, 1, 4, ropa.darkened(0.35))
+	# Los Visionarios Divinos ya son adultos: túnica larga de gala con bordes dorados
+	if ap.get("adulto", false):
+		var manto := ropa.darkened(0.45)
+		var oro := Color("#e8c860")
+		_r(img, 7 + dx, 12 + dy, 10, 14, manto)
+		_r(img, 7 + dx, 12 + dy, 2, 14, manto.darkened(0.3))
+		_r(img, 11 + dx, 15 + dy, 2, 11, oro.darkened(0.25))
+		_r(img, 7 + dx, 25 + dy, 10, 1, oro)
+		_r(img, 6 + dx, 12 + dy, 12, 3, ropa)
+		_r(img, 6 + dx, 12 + dy, 2, 3, ropa.darkened(0.3))
+		_r(img, 6 + dx, 14 + dy, 12, 1, oro)
+		_p(img, 12 + dx, 17 + dy, oro.lightened(0.4))
 	_r(img, 11 + dx, 12 + dy, 3, 1, adorno)         # cuello
 	if extra.has("insignia"):
 		_p(img, 14 + dx, 14 + dy, extra["insignia"])
@@ -286,6 +303,11 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			7: # pecas
 				_p(img, hx + 4, hy + 6, piel.darkened(0.28))
 				_p(img, hx + 7, hy + 6, piel.darkened(0.28))
+	# Los adultos: barba (algunos hombres) o un mechón canoso
+	if ap.get("adulto", false) and not extra.has("mascara"):
+		if not fem and int(ap.get("pelo", 0)) % 2 == 0:
+			_r(img, hx + 2, hy + 7, 6, 2, pelo.darkened(0.15))
+			_p(img, hx + 5, hy + 7, piel.darkened(0.3))
 	# Pelo / capucha
 	if extra.has("capucha"):
 		var cap: Color = extra["capucha"]
@@ -688,6 +710,7 @@ func caballo() -> ImageTexture:
 # MONSTRUOS
 # =========================================================
 func gelatina(color: Color, fase: int) -> ImageTexture:
+	fase = posmod(fase, 4)
 	var clave := "gel|%s|%d" % [color.to_html(), fase]
 	if cache.has(clave):
 		return cache[clave]
@@ -708,6 +731,7 @@ func gelatina(color: Color, fase: int) -> ImageTexture:
 	return t
 
 func diablillo(fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
 	var clave := "diab|%d" % fase
 	if cache.has(clave):
 		return cache[clave]
@@ -745,6 +769,7 @@ func diablillo(fase: int) -> ImageTexture:
 
 ## Gólem de musgo; con tinta = true es el Guardián de Tinta de la biblioteca
 func golem(pose: String, fase: int, tinta: bool = false) -> ImageTexture:
+	fase = posmod(fase, 6)
 	var clave := "golem|%s|%d|%s" % [pose, fase, tinta]
 	if cache.has(clave):
 		return cache[clave]

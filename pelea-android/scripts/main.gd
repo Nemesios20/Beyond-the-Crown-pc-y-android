@@ -165,6 +165,18 @@ func _captura(que: String) -> void:
 			sel["etapa"] = Juego.CAPITULOS.size() + 1
 			sel["lineas"] = 2
 			selector_prueba()
+		"memoria":
+			# cuántas imágenes guarda el juego mientras peleas (para encontrar fugas de memoria)
+			pelear(0)
+			for k in 6:
+				await get_tree().create_timer(10.0).timeout
+				print("MEMORIA %ds: imagenes=%d memoria=%.1f MB" % [(k + 1) * 10, Arte.cache.size(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+			get_tree().quit()
+		"intro_mundo":
+			var it = Intro.new()
+			_cambiar(it)
+			it.n = 3
+			it.call_deferred("_empezar_plano")
 		"hogares":
 			for cl in ["Pueblerino", "Clase normal", "Noble"]:
 				Juego.heroe["clase"] = cl
@@ -323,6 +335,15 @@ func _captura(que: String) -> void:
 					pantalla._elegir("gritar")
 				else:
 					pantalla._tocar()
+		"final_normal", "final_tirano":
+			Juego.partida["camino"] = "tirano" if que == "final_tirano" else ""
+			Juego.partida["aliado"] = "amigo2"
+			dialogo(Historia.escena_final(), 2, titulo)
+			for k in 40:
+				await get_tree().create_timer(2.2).timeout
+				if pantalla == null or not is_instance_valid(pantalla) or not pantalla.has_method("_tocar"):
+					return
+				pantalla._tocar()
 		"magia1", "magia2", "magia3":
 			Juego.heroe["lineas"] = int(que[-1])
 			Juego.heroe["magia"] = ["Fuego", "Escarcha", "Trueno"][int(que[-1]) - 1]
@@ -1385,6 +1406,7 @@ func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
 	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", [])})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
+	print("MEMORIA: estatica=%.1f MB objetos=%d recursos=%d nodos=%d texturas_video=%.1f MB cache_arte=%d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Arte.cache.size() if "cache" in Arte else -1])
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
 		var caidas := 0

@@ -23,6 +23,9 @@ var ambiente := "motas"    # motas de luz flotando; "brasas" cuando el cielo est
 var quienes := {}          # id -> quién es (heroe, amigo, villano...)
 var emotes: Array = []     # globos sobre la cabeza: {id, tipo, vida}
 var estelas: Array = []    # personajes que dejan una estela de chispas al irse
+var robos: Array = []      # chorros de poder: [desde, hasta, tiempo que queda, color]
+var auras := {}            # id -> color del aura que brilla alrededor
+var recuerdo: ColorRect    # tono sepia cuando alguien recuerda su pasado
 
 func configurar(etapa_fondo: int) -> void:
 	capa = Node2D.new()
@@ -102,6 +105,23 @@ func _actualizar_parts(delta: float) -> void:
 		if actores.has(e) and actores[e].modulate.a > 0.05:
 			var sp: Sprite2D = actores[e]
 			_brotar(sp.position + Vector2(randf_range(-10, 10), -40), 2, Color("#c02848"), 20, 3, 0.6)
+	# el poder que pasa de un personaje a otro, como un río de chispas
+	for rb in robos:
+		rb[2] -= delta
+		if actores.has(rb[0]) and actores.has(rb[1]):
+			var desde: Vector2 = actores[rb[0]].position + Vector2(0, -44)
+			var hasta: Vector2 = actores[rb[1]].position + Vector2(0, -44)
+			for k in 4:
+				var p0 := desde + Vector2(randf_range(-12, 12), randf_range(-20, 20))
+				var vida := 0.55
+				parts.append({"p": p0, "v": (hasta - p0) / vida + Vector2(0, randf_range(-40, 40)), "vida": vida, "max": vida,
+					"col": rb[3] if randf() < 0.7 else Color.WHITE, "tam": randf_range(3, 6), "g": 0.0})
+	robos = robos.filter(func(rb): return rb[2] > 0)
+	for id in auras:
+		if actores.has(id) and randf() < 0.6:
+			var sa: Sprite2D = actores[id]
+			parts.append({"p": sa.position + Vector2(randf_range(-18, 18), randf_range(-70, 0)), "v": Vector2(0, randf_range(-50, -20)),
+				"vida": 0.7, "max": 0.7, "col": auras[id], "tam": 3.0, "g": 0.0})
 	for q in parts:
 		q["vida"] -= delta
 		q["v"].y += q["g"] * delta
@@ -297,6 +317,54 @@ func ejecutar(acciones: Array) -> void:
 				if actores.has(a[2]):
 					_brotar(actores[a[2]].position + Vector2(0, -40), 24, Color("#8040c0"), 90, 4, 0.8)
 				Sonido.tocar("dano", 0.5)
+			"soltar":
+				# las cadenas que atrapaban a alguien se rompen
+				cadenas = cadenas.filter(func(c): return c[1] != a[1])
+				if actores.has(a[1]):
+					_brotar(actores[a[1]].position + Vector2(0, -40), 30, Color("#b070ff"), 140, 4, 0.7)
+				Sonido.tocar("romper", 0.6)
+			"robar":
+				# el poder de a[1] pasa a a[2] durante unos segundos
+				var col_r := Color(a[3]) if a.size() > 3 else Color("#a040ff")
+				robos.append([a[1], a[2], 2.4, col_r])
+				if actores.has(a[1]):
+					actores[a[1]].texture = _textura(a[1], "dolor")
+				if actores.has(a[2]):
+					actores[a[2]].texture = _textura(a[2], "magia")
+				temblor = 2.4
+				Sonido.tocar("poder", 0.7)
+				var tw4 := create_tween()
+				for k in 3:
+					tw4.tween_interval(0.7)
+					tw4.tween_callback(func(): Sonido.tocar("magia", 0.5))
+			"desvanecer":
+				# alguien se deshace en chispas y desaparece
+				if actores.has(a[1]):
+					var s5: Sprite2D = actores[a[1]]
+					cadenas = cadenas.filter(func(c): return c[0] != a[1])
+					var col_d := Color("#c02848") if quienes.get(a[1], "") == "villano" else Color.WHITE
+					for k in 5:
+						_brotar(s5.position + Vector2(randf_range(-14, 14), -10 - k * 16), 8, col_d, 50, 4, 1.4, -30)
+					var tw5 := create_tween()
+					tw5.tween_property(s5, "modulate", Color(col_d, 0.0), 1.2)
+					Sonido.tocar("ko", 0.5)
+			"aura":
+				auras[a[1]] = Color(a[2])
+			"recuerdo":
+				# la imagen se vuelve de otro tono mientras alguien cuenta su pasado
+				if recuerdo == null:
+					recuerdo = ColorRect.new()
+					recuerdo.size = Vector2(2000, 1000)
+					recuerdo.position = Vector2(-500, -500)
+					recuerdo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					recuerdo.color = Color(Color(a[1]), 0.0)
+					add_child(recuerdo)
+				create_tween().tween_property(recuerdo, "color:a", 0.28, 0.8)
+				ambiente = "brasas"
+			"fin_recuerdo":
+				if recuerdo != null:
+					create_tween().tween_property(recuerdo, "color:a", 0.0, 0.8)
+				ambiente = "motas"
 			"llevarse":
 				# el villano se lleva a alguien: los dos se desvanecen hacia arriba
 				for id in [a[1], a[2]]:

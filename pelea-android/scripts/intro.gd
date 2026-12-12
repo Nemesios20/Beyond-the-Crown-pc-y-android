@@ -10,8 +10,14 @@ const PLANOS := [
 	["origen", 6.0, "Al principio, el dios de este mundo estaba solo, con todo su poder."],
 	["lineas", 6.5, "Un día decidió repartirlo entre los humanos, en forma de líneas. Nadie sabe por qué eligió a quienes eligió."],
 	["tres", 7.0, "Casi todos recibieron 1 línea. Unos pocos, 2: elegidos por un poder mayor. Y muy pocos, 3: elegidos por el mismo dios."],
+	["reinos", 7.0, "Con los siglos, las líneas dieron forma a cinco reinos: Aurenmark, Valderach, Isla Brumosa, Cenizal y Mareluz."],
+	["guerra", 7.0, "Durante años pelearon entre ellos por tierras y por poder. El cielo se llenó de fuego y de magia."],
+	["tratado", 7.5, "Hasta que los cinco reyes se sentaron a la misma mesa y firmaron un tratado de paz."],
+	["muros", 6.5, "En cada frontera levantaron muros, para no volver a cruzarlas con odio."],
+	["primeros", 8.0, "Esos cinco reyes fueron los primeros Visionarios Divinos. Un Visionario puede venir de cualquier reino, pero jura respetar a los demás."],
+	["marca", 7.0, "Pero la paz no curó todas las heridas. En algunos reinos quedó una marca que nunca se borró."],
 	["escuelas", 6.5, "Hoy, tres academias forman a quienes quieren más: Easton, Walkis y Saint Ars."],
-	["visionarios", 6.5, "Ocho Visionarios Divinos sostienen el reino. Pero se murmura que no todos son lo que parecen."],
+	["visionarios", 6.5, "Hoy son ocho Visionarios Divinos los que sostienen la paz. Pero se murmura que no todos son lo que parecen."],
 	["varas", 6.5, "Quince varas esperan a quien las merezca. Y hay otras, más oscuras, de las que nadie habla en voz alta."],
 	["tu", 8.0, "Esta es tu historia: crecerás desde niño, elegirás tu camino y pelearás por él. Más allá de la corona."],
 ]
@@ -87,6 +93,9 @@ func _empezar_plano() -> void:
 		"lineas": Sonido.tocar("magia", 0.8)
 		"escuelas": Sonido.tocar("logro", 0.9)
 		"visionarios": Sonido.tocar("ko", 0.5)
+		"guerra": Sonido.tocar("golpe_fuerte", 0.7)
+		"tratado": Sonido.tocar("logro", 0.8)
+		"marca": Sonido.tocar("alarma", 0.6)
 		"tu":
 			Sonido.tocar("poder", 1.2)
 			sacudida = 0.4
@@ -163,6 +172,12 @@ func _draw() -> void:
 		"escuelas": _escuelas(w, h)
 		"visionarios": _visionarios(w, h)
 		"varas": _varas(w, h)
+		"reinos": _mapa(w, h, false)
+		"guerra": _guerra(w, h)
+		"tratado": _tratado(w, h)
+		"muros": _muros(w, h)
+		"primeros": _primeros(w, h)
+		"marca": _mapa(w, h, true)
 		"tu": _tu(w, h)
 	draw_set_transform(Vector2.ZERO)
 	# franja de cine arriba y abajo
@@ -257,6 +272,210 @@ func _tres(w: float, h: float) -> void:
 		# la de 3 líneas brilla como el dios
 		var b: float = clamp((t - 4.2) / 0.8, 0.0, 1.0)
 		_rayos(Vector2(w / 2 + 150, suelo - 40), 90, 12, Color(ORO, 0.3 * b), total * 0.5)
+
+# ---------------------------------------------------------
+# La historia del mundo: cinco reinos, la guerra, el tratado y la marca
+# ---------------------------------------------------------
+## Cada reino: nombre, color, posición en el mapa (0-1) y su dibujo
+const REINOS_MAPA := [
+	["Aurenmark", Color("#e8b84a"), Vector2(0.5, 0.42), "castillo"],
+	["Valderach", Color("#c8d8f0"), Vector2(0.24, 0.3), "montes"],
+	["Isla Brumosa", Color("#5fbf7a"), Vector2(0.16, 0.66), "isla"],
+	["Cenizal", Color("#ff6a3a"), Vector2(0.8, 0.3), "volcan"],
+	["Mareluz", Color("#4ad0d0"), Vector2(0.78, 0.66), "barco"],
+]
+
+func _mancha(c: Vector2, r: float, col: Color, semilla: int) -> void:
+	var pts := PackedVector2Array()
+	var rr := RandomNumberGenerator.new()
+	rr.seed = semilla
+	for k in 14:
+		var ang := TAU * k / 14
+		pts.append(c + Vector2(cos(ang), sin(ang) * 0.75) * r * rr.randf_range(0.8, 1.15))
+	draw_colored_polygon(pts, col)
+
+func _icono_reino(tipo: String, c: Vector2, col: Color) -> void:
+	var o := col.darkened(0.55)
+	match tipo:
+		"castillo":
+			draw_rect(Rect2(c.x - 12, c.y - 8, 24, 14), o)
+			for k in 3:
+				draw_rect(Rect2(c.x - 12 + k * 9, c.y - 14, 6, 6), o)
+		"montes":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-18, 8), c + Vector2(-6, -12), c + Vector2(6, 8)]), o)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-2, 8), c + Vector2(10, -8), c + Vector2(20, 8)]), o)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -7), c + Vector2(-6, -12), c + Vector2(-3, -7)]), Color.WHITE)
+		"isla":
+			draw_circle(c, 9, o)
+			for k in 3:
+				draw_circle(c + Vector2(-14 + k * 14, -10), 6, Color(1, 1, 1, 0.25))
+		"volcan":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-16, 8), c + Vector2(-5, -10), c + Vector2(5, -10), c + Vector2(16, 8)]), o)
+			draw_circle(c + Vector2(0, -14 - fmod(total * 10, 8)), 3, Color("#ffb040"))
+		"barco":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-14, 2), c + Vector2(14, 2), c + Vector2(9, 9), c + Vector2(-9, 9)]), o)
+			draw_line(c + Vector2(0, 2), c + Vector2(0, -14), o, 2)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(1, -14), c + Vector2(11, -2), c + Vector2(1, -2)]), Color(1, 1, 1, 0.8))
+
+## El mapa de los cinco reinos; con "herida", una grieta roja se extiende por uno de ellos
+func _mapa(w: float, h: float, herida: bool) -> void:
+	draw_rect(Rect2(0, 0, w, h), Color("#0a1428"))
+	for k in 8:
+		draw_line(Vector2(0, h * 0.1 * k + fmod(total * 6, h * 0.1)), Vector2(w, h * 0.1 * k + fmod(total * 6, h * 0.1)), Color(1, 1, 1, 0.03), 1)
+	var f := get_theme_default_font()
+	for k in REINOS_MAPA.size():
+		var r: Array = REINOS_MAPA[k]
+		var c: Vector2 = r[2] * Vector2(w, h * 0.86)
+		var a: float = 1.0 if herida else clamp((t - 0.5 - k * 0.8) / 0.5, 0.0, 1.0)
+		if a <= 0:
+			continue
+		var col: Color = r[1]
+		_mancha(c, 70, Color(col.darkened(0.45), a), k)
+		_mancha(c, 58, Color(col.darkened(0.2), a), k + 10)
+		_icono_reino(r[3], c + Vector2(0, -6), Color(col, a))
+		draw_string_outline(f, Vector2(c.x - 70, c.y + 32), r[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 14, 5, Color(0, 0, 0, a))
+		draw_string(f, Vector2(c.x - 70, c.y + 32), r[0], HORIZONTAL_ALIGNMENT_CENTER, 140, 14, Color(col.lightened(0.4), a))
+	if herida:
+		# la herida que no cicatrizó: una grieta roja que late y humo oscuro
+		var b: float = clamp((t - 1.0) / 2.5, 0.0, 1.0)
+		var rr := RandomNumberGenerator.new()
+		rr.seed = 7
+		# la herida quedó en más de un reino: nadie sabe de cuál vendrá el peligro
+		var pulso := 0.6 + 0.4 * sin(total * 5)
+		for idx in [1, 3]:
+			var centro: Vector2 = REINOS_MAPA[idx][2] * Vector2(w, h * 0.86) + Vector2(0, -10)
+			var p := centro
+			for k in int(12 * b):
+				var q := p + Vector2(rr.randf_range(-24, 24), rr.randf_range(-14, 14))
+				draw_line(p, q, Color("#ff2848", pulso), 2)
+				p = q
+			for k in 8:
+				var sube := fmod(total * 0.5 + k * 0.12, 1.0)
+				draw_circle(centro + Vector2(sin(k * 2.0) * 26, -sube * 60), 5 + sube * 12, Color("#2a0a18", 0.5 * b * (1.0 - sube)))
+		if t > 4.0:
+			# unos ojos rojos que miran desde la oscuridad, entre los reinos
+			var e: float = clamp((t - 4.0) / 0.8, 0.0, 1.0)
+			draw_rect(Rect2(w * 0.5 - 10, h * 0.7, 6, 3), Color("#ff3048", e * pulso))
+			draw_rect(Rect2(w * 0.5 + 4, h * 0.7, 6, 3), Color("#ff3048", e * pulso))
+
+## La guerra: dos ejércitos chocan bajo un cielo rojo
+func _guerra(w: float, h: float) -> void:
+	for k in 10:
+		draw_rect(Rect2(0, h * 0.07 * k, w, h * 0.07 + 1), Color("#1a0608").lerp(Color("#a8301a"), k / 10.0))
+	var suelo := h * 0.7
+	draw_rect(Rect2(0, suelo, w, h - suelo), Color("#1a0e10"))
+	var avance: float = clamp(t / 2.0, 0.0, 1.0)
+	var lados := [[REINOS_MAPA[0][1], -1], [REINOS_MAPA[3][1], 1]]
+	for lado in lados:
+		var col: Color = lado[0]
+		var sgn: int = lado[1]
+		for k in 9:
+			var x: float = w * 0.5 + sgn * (w * 0.45 - avance * w * 0.33 + (k % 3) * 22 + (k / 3) * 8)
+			var y: float = suelo - 10 - (k / 3) * 8 + sin(total * 8 + k) * 1.5
+			draw_rect(Rect2(x - 4, y - 14, 8, 14), col.darkened(0.5))
+			draw_circle(Vector2(x, y - 18), 4, col.darkened(0.5))
+			draw_line(Vector2(x, y - 30), Vector2(x, y - 6), Color("#8a8a90"), 1)
+		# su estandarte
+		var bx: float = w * 0.5 + sgn * (w * 0.48 - avance * w * 0.3)
+		draw_line(Vector2(bx, suelo - 70), Vector2(bx, suelo), Color("#5a4030"), 2)
+		draw_rect(Rect2(bx - (16 if sgn > 0 else 0), suelo - 70, 16, 12), col)
+	if t > 1.6:
+		# rayos de magia que cruzan el cielo
+		for k in 6:
+			var u := fmod(total * 0.9 + k * 0.17, 1.0)
+			var a := Vector2(w * (0.15 + 0.12 * k), suelo - 40)
+			var b := Vector2(w * (0.85 - 0.1 * k), h * 0.1)
+			draw_line(a, a.lerp(b, u), Color([Color("#ffd23a"), Color("#ff6a3a"), Color("#8fe3ff")][k % 3], 0.8 * (1.0 - u)), 2)
+		draw_circle(Vector2(w * 0.5, suelo - 20), 20 + 10 * sin(total * 12), Color(1, 0.8, 0.4, 0.35))
+		sacudida = max(sacudida, 0.08)
+
+## El tratado: cinco reyes alrededor de una mesa y un pergamino que brilla
+func _tratado(w: float, h: float) -> void:
+	draw_rect(Rect2(0, 0, w, h), Color("#140c08"))
+	var c := Vector2(w / 2, h * 0.5)
+	var luz: float = clamp((t - 3.0) / 1.5, 0.0, 1.0)
+	_rayos(c + Vector2(0, -10), 60 + 160 * luz, 18, Color(ORO, 0.2 * luz), total * 0.2)
+	draw_circle(c + Vector2(0, -30), 120, Color("#ffcf7a", 0.06 + 0.08 * luz))
+	# la mesa
+	draw_rect(Rect2(c.x - 150, c.y + 10, 300, 14), Color("#5a3820"))
+	draw_rect(Rect2(c.x - 150, c.y + 24, 300, 4), Color("#2a1a10"))
+	# el pergamino
+	draw_rect(Rect2(c.x - 26, c.y - 2, 52, 14), Color("#efe0b8").lerp(Color.WHITE, luz))
+	for k in 3:
+		draw_line(Vector2(c.x - 18, c.y + 2 + k * 3), Vector2(c.x + 18 - k * 6, c.y + 2 + k * 3), Color("#7a6040"), 1)
+	# los cinco reyes, cada uno con el color de su reino
+	for k in 5:
+		var r: Array = REINOS_MAPA[k]
+		var x := c.x - 130 + k * 65
+		var a: float = clamp((t - 0.3 - k * 0.35) / 0.5, 0.0, 1.0)
+		var col: Color = r[1]
+		draw_rect(Rect2(x - 10, c.y - 34, 20, 44), Color(col.darkened(0.5), a))
+		draw_rect(Rect2(x - 10, c.y - 34, 20, 4), Color(col, a))
+		draw_circle(Vector2(x, c.y - 44), 8, Color("#e8c0a0", a))
+		# corona
+		draw_rect(Rect2(x - 7, c.y - 56, 14, 4), Color(ORO, a))
+		for i in 3:
+			draw_rect(Rect2(x - 7 + i * 5, c.y - 60, 3, 4), Color(ORO, a))
+		# firman uno tras otro: chispa dorada en el pergamino
+		if t > 1.8 + k * 0.3 and t < 2.3 + k * 0.3:
+			draw_line(Vector2(x, c.y - 20), c + Vector2(-20 + k * 10, 4), Color(ORO, 0.9), 2)
+
+## Los muros: crecen murallas de piedra en las fronteras del mapa
+func _muros(w: float, h: float) -> void:
+	_mapa_quieto(w, h)
+	var fronteras := [[Vector2(0.37, 0.2), Vector2(0.37, 0.62)], [Vector2(0.63, 0.2), Vector2(0.63, 0.62)], [Vector2(0.2, 0.5), Vector2(0.4, 0.5)], [Vector2(0.6, 0.5), Vector2(0.82, 0.5)]]
+	for k in fronteras.size():
+		var a: Vector2 = fronteras[k][0] * Vector2(w, h)
+		var b: Vector2 = fronteras[k][1] * Vector2(w, h)
+		var crece: float = clamp((t - 0.5 - k * 0.6) / 0.9, 0.0, 1.0)
+		var largo := a.distance_to(b)
+		var dirv := (b - a).normalized()
+		var bloques := int(largo / 10)
+		for i in bloques:
+			var p := a + dirv * (i * 10 + 5)
+			var alto := 14.0 * crece
+			draw_rect(Rect2(p.x - 5, p.y - alto, 10, alto), Color("#9a90a8").darkened(0.15 * (i % 2)))
+			if i % 2 == 0 and crece >= 1.0:
+				draw_rect(Rect2(p.x - 5, p.y - alto - 4, 4, 4), Color("#9a90a8"))
+		if crece > 0 and crece < 1.0:
+			sacudida = max(sacudida, 0.05)
+
+func _mapa_quieto(w: float, h: float) -> void:
+	draw_rect(Rect2(0, 0, w, h), Color("#0a1428"))
+	for k in REINOS_MAPA.size():
+		var r: Array = REINOS_MAPA[k]
+		var c: Vector2 = r[2] * Vector2(w, h * 0.86)
+		_mancha(c, 70, Color(r[1]).darkened(0.55), k)
+		_icono_reino(r[3], c + Vector2(0, -6), Color(r[1]).darkened(0.2))
+
+## Los primeros Visionarios: los cinco reyes se vuelven siluetas de luz y juran respeto
+func _primeros(w: float, h: float) -> void:
+	draw_rect(Rect2(0, 0, w, h), Color("#0c0a1a"))
+	var c := Vector2(w / 2, h * 0.56)
+	var luz: float = clamp((t - 1.5) / 2.0, 0.0, 1.0)
+	for k in 5:
+		var r: Array = REINOS_MAPA[k]
+		var ang := PI + PI * (k + 0.5) / 5.0
+		var p := c + Vector2(cos(ang) * w * 0.3, sin(ang) * h * 0.32)
+		var col: Color = Color(r[1]).lerp(ORO, luz * 0.6)
+		draw_circle(p + Vector2(0, -6), 26 + 8 * luz, Color(col, 0.12 + 0.1 * luz))
+		# de rey a Visionario: la túnica se alarga
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 26), p + Vector2(0, -12), p + Vector2(12, 26)]), col.darkened(0.3 * (1.0 - luz)))
+		draw_circle(p + Vector2(0, -16), 8, col.lightened(0.2))
+		if luz < 0.6:
+			draw_rect(Rect2(p.x - 6, p.y - 28, 12, 4), Color(ORO, 1.0 - luz))
+		# los hilos del juramento, de cada uno a todos los demás
+		if t > 3.5:
+			var j: float = clamp((t - 3.5) / 1.5, 0.0, 1.0)
+			for k2 in range(k + 1, 5):
+				var ang2 := PI + PI * (k2 + 0.5) / 5.0
+				var p2 := c + Vector2(cos(ang2) * w * 0.3, sin(ang2) * h * 0.32)
+				draw_line(p + Vector2(0, -16), p + Vector2(0, -16) + (p2 - p) * j, Color(ORO, 0.5), 1.5)
+	if t > 5.0:
+		var a: float = clamp((t - 5.0) / 0.8, 0.0, 1.0)
+		var f := get_theme_default_font()
+		draw_string_outline(f, Vector2(0, c.y + 26), "«Respeto a los cinco reinos»", HORIZONTAL_ALIGNMENT_CENTER, w, 18, 6, Color(0, 0, 0, a))
+		draw_string(f, Vector2(0, c.y + 26), "«Respeto a los cinco reinos»", HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(ORO, a))
 
 ## 4. Las tres academias: caen sus estandartes
 func _escuelas(w: float, h: float) -> void:

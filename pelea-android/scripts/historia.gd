@@ -454,8 +454,10 @@ static func escena3() -> Array:
 	if v.get("previo", false):
 		r.append(L("narrador", "Ese rostro... es {V}. Hace años fue protagonista de otra historia, en esta misma academia. Algo l{OV} cambió para siempre."))
 	# primero habla, luego atrapa a tu amigo, y solo al final desaparece
-	r.append(LA("villano", "Soy {V}, de {REINO}. Vine a {MOTIVO}. Y empezaré llevándome a alguien que te importa.",
+	# solo da pistas: su pasado lo cuenta cuando lo derrotas
+	r.append(LA("villano", "Soy {V}. Los reyes firmaron la paz hace cien años... pero hay marcas que ningún tratado borró. Vengo a cobrar lo que quedó pendiente.",
 		[["zoom_a", "villano", 2.0, 0.8]]))
+	r.append(L("villano", "Y empezaré llevándome a alguien que te importa."))
 	r.append(LA("narrador", "Unas cadenas de sombra salen del suelo y atrapan a {F}.",
 		[["zoom", 1.0, 320, 0.6], ["cadenas", "villano", "amigo"], ["pose", "amigo", "dolor"], ["destello", "#c02848"], ["temblor", 0.4]]))
 	if confianza("amigo") <= -2:
@@ -487,31 +489,68 @@ static func despertar() -> Array:
 		L("villano", "¿Una tercera línea? ¡Imposible!"),
 	]
 
+## Lo que el villano cuenta de su pasado al caer, según por qué vino
+const PASADOS := [
+	["Cuando se firmó el tratado, los otros reinos se llevaron el Corazón de {REINO}, la reliquia que protegía nuestras tierras. Dijeron que era para guardar la paz.",
+		"Desde entonces mi tierra se apaga, año tras año. Yo solo quería devolverla a casa."],
+	["Hace cien años, antes del tratado, las academias marcharon sobre {REINO}. Quemaron nuestros campos.",
+		"El tratado los perdonó a ellos... no a nosotros. Mi abuela murió esperando una disculpa que nunca llegó."],
+	["Los muros del tratado se levantaron con la magia de {REINO}. Nuestros magos los alzaron, y muchos no volvieron.",
+		"Nadie nos dio las gracias. Ni un nombre en una piedra. Yo vine a cobrar esa deuda."],
+	["Las quince Magic Canes se repartieron entre los reinos que firmaron... y a {REINO} no le tocó ninguna.",
+		"Nuestros niños nacen con líneas y mueren sin saber usarlas. Por eso vine por las varas."],
+]
+
+static func _pasado_villano() -> Array:
+	var v: Dictionary = Juego.heroe["villano"]
+	var k: int = max(0, Mundo.MOTIVOS.find(v.get("motivo", "")))
+	return PASADOS[k]
+
 static func escena_final() -> Array:
+	# Escena animada en las ruinas: el villano cae y, según tu camino, pasa una cosa u otra
+	var colocar := [["poner", "heroe", "heroe", 230], ["poner", "villano", "villano", 400, -1, "dolor"],
+		["poner", "amigo", "amigo", 520, -1, "dolor"], ["cadenas", "villano", "amigo"]]
+	var aliado: String = Juego.partida.get("aliado", "amigo2")
+	if aliado in ["amigo2", "rival"]:
+		colocar.append(["poner", aliado, aliado, 160])
 	match Juego.partida.get("camino", ""):
 		"sombra":
-			return [L("narrador", "{R} cae entre las ruinas. \"¿Por qué, {H}? Todos creíamos en ti...\""),
+			return [LA("narrador", "{R} cae entre las ruinas. “¿Por qué, {H}? Todos creíamos en ti...”", colocar),
 				L("heroe", "Nadie creyó en mí. Nunca."),
-				L("villano", "Bien hecho. Desde hoy eres mi mano derecha. Juntos, {REINO} será solo el comienzo."),
+				LA("villano", "Bien hecho. Desde hoy eres mi mano derecha. Juntos, {REINO} será solo el comienzo.",
+					[["pose", "villano", "quieto"], ["zoom_a", "villano", 1.6, 0.8]]),
 				L("narrador", "Desde una celda de sombra, {F} te mira sin decir nada.")]
 		"tirano":
-			return [L("narrador", "{V} cae de rodillas. Te acercas despacio... y las cadenas de sombra se enroscan en tu brazo."),
-				L("villano", "¿Qué haces? ¡Ese poder es mío!"),
-				L("heroe", "Ya no."),
-				L("narrador", "Absorbes todo su poder. {V} se desvanece. Las ruinas tiemblan, y {F}, libre, retrocede asustad{OF}."),
-				L("amigo", "{H}... ¿qué te has hecho?")]
+			# cinemática: le robas el poder al villano
+			return [LA("narrador", "{V} cae de rodillas. Te acercas despacio...", colocar + [["mover", "heroe", 340, 1.4]]),
+				LA("narrador", "...y las cadenas de sombra sueltan a {F} y se enroscan en tu brazo.",
+					[["soltar", "amigo"], ["cadenas", "villano", "heroe"], ["zoom_a", "heroe", 1.6, 0.8]]),
+				LA("villano", "¿Qué haces? ¡Ese poder es mío!", [["zoom_a", "villano", 1.8, 0.5], ["temblor", 0.3]]),
+				LA("heroe", "Ya no.", [["robar", "villano", "heroe"], ["cielo", "#40108099", 1.5], ["zoom", 1.3, 370, 2.0]]),
+				LA("narrador", "Absorbes todo su poder. {V} se desvanece como humo. Las ruinas tiemblan.",
+					[["desvanecer", "villano"], ["aura", "heroe", "#a040ff"], ["temblor", 0.8], ["destello", "#a040ff"], ["zoom", 1.0, 320, 1.0]]),
+				LA("amigo", "{H}... ¿qué te has hecho?", [["pose", "amigo", "quieto"], ["mover", "amigo", 600, 0.8], ["mirar", "amigo", -1]])]
+	var pasado := _pasado_villano()
 	var r := [
-		L("narrador", "{V} cae de rodillas entre las ruinas. Las cadenas de sombra se deshacen."),
-		L("villano", "Así que esta es la fuerza de {ESC}... Hoy pierdo yo. Pero {REINO} no olvidará tu nombre, {H}."),
+		LA("narrador", "{V} cae de rodillas entre las ruinas. Las cadenas de sombra se deshacen.", colocar + [["soltar", "amigo"]]),
+		LA("villano", "Así que esta es la fuerza de {ESC}... Escucha, {H}. Antes de irme, sabrás por qué vine.",
+			[["zoom_a", "villano", 1.7, 0.8]]),
+		LA("villano", pasado[0], [["recuerdo", "#c02848"]]),
+		L("villano", pasado[1]),
+		LA("villano", "La marca de {REINO} sigue ahí. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
+			[["fin_recuerdo"], ["zoom", 1.0, 320, 0.8]]),
+		LA("narrador", "{V} se deshace en ceniza roja. El viento se la lleva hacia el horizonte.",
+			[["desvanecer", "villano"], ["destello", "#c02848"]]),
 	]
 	if Juego.partida.get("promesa", false):
-		r.append(L("amigo", "¡{H}! Viniste... Cumpliste tu promesa."))
+		r.append(LA("amigo", "¡{H}! Viniste... Cumpliste tu promesa.", [["pose", "amigo", "quieto"], ["mover", "amigo", 300, 0.9]]))
 	else:
-		r.append(L("amigo", "Viniste por mí... Gracias, {H}."))
-	match Juego.partida.get("aliado", "amigo2"):
+		r.append(LA("amigo", "Viniste por mí... Gracias, {H}.", [["pose", "amigo", "quieto"], ["mover", "amigo", 300, 0.9]]))
+	match aliado:
 		"amigo2": r.append(L("amigo2", "¡Lo logramos! Espera a que se enteren en {F2ESC}."))
 		"rival": r.append(L("rival", "No te acostumbres. La próxima vez que nos veamos, seremos rivales otra vez."))
-	r.append(L("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo.")))
+	r.append(LA("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo."),
+		[["poner", "mentor", "mentor", -40], ["mover", "mentor", 100, 1.2]]))
 	return r
 
 ## Lo que pasa al elegir una opción
