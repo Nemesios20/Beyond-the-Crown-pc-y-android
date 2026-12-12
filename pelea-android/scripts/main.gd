@@ -7,6 +7,7 @@ const Pelea := preload("res://scripts/pelea.gd")
 const Fondo := preload("res://scripts/fondo.gd")
 const Menu := preload("res://scripts/menu.gd")
 const Intro := preload("res://scripts/intro.gd")
+const VaraCine := preload("res://scripts/vara_cine.gd")
 const Epilogo := preload("res://scripts/epilogo.gd")
 
 var pantalla: Node = null
@@ -184,6 +185,25 @@ func _captura(que: String) -> void:
 					jf.p.x = hj.p.x + 20
 					jf.p.y = hj.p.y
 					pantalla._avisar_inmune(hj, 30)
+		"vara":
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["vara"] = 3
+			Juego.heroe["escuela"] = ""
+			var vc = VaraCine.new()
+			add_child(vc)
+		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion":
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["vara"] = 0 if que == "remate_coronacion" else Juego.heroe["vara"]
+			Juego.heroe["magia"] = "Fuego"
+			pelear(1)
+			await get_tree().create_timer(1.5).timeout
+			var hr = pantalla.heroe
+			var tipo_r: String = {"remate_duelo": "rival", "remate_coloso": "golem", "remate_corte": "capitan"}.get(que, "rival")
+			var jr = pantalla._crear(tipo_r, 1, hr.p + Vector2(60, 0))
+			jr.dir = -1
+			var modo_r: String = {"remate_segunda": "segunda", "remate_coronacion": "coronacion"}.get(que, "jefe")
+			var nombre_r: String = {"remate_segunda": "SEGUNDA PIEL · Llama Viva", "remate_coronacion": "INVOCAR · " + Mundo.VARAS[0][3]}.get(que, "¡Ha caído!")
+			pantalla.remate(hr, jr, Color(Mundo.magia("Fuego")[3]) if modo_r != "coronacion" else Color(Mundo.VARAS[0][6]), nombre_r, Callable(), modo_r)
 		"escena3", "escena3_perdido":
 			if que == "escena3_perdido":
 				Juego.partida["torneo_perdido"] = true
@@ -742,6 +762,20 @@ func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
 		pantalla = null
 		siguiente.call())
 	d.pelea_pedida.connect(func(datos, efecto): _pelea_corta(d, datos, efecto))
+	d.cine_pedida.connect(func(nombre): _cine_en_dialogo(d, nombre))
+
+## Una cinemática en mitad de un diálogo (por ahora, la de la Magic Cane)
+func _cine_en_dialogo(d: Node, nombre: String) -> void:
+	if Juego.prueba or nombre != "vara":
+		Juego.partida["cine_vara"] = Juego.partida.get("cine_vara", 0) + 1
+		d.call_deferred("tras_cine")
+		return
+	var c = VaraCine.new()
+	add_child(c)
+	c.termino.connect(func():
+		Sonido.musica("titulo")
+		if is_instance_valid(d):
+			d.tras_cine())
 
 ## Una opción de pelea del diálogo: el diálogo se esconde, peleas, y vuelve
 func _pelea_corta(d: Node, datos: Dictionary, efecto: String) -> void:
@@ -1143,6 +1177,7 @@ func _nueva_historia_prueba() -> void:
 	if historias_prueba % 3 == 1:
 		# una de cada tres historias empieza con todos desconfiando, para probar los caminos oscuros
 		Juego.partida["rel"] = {"familia": -3, "amigo": -3, "amigo2": -3, "mentor": -3}
+	Juego.partida["tres_desde_inicio"] = int(Juego.heroe["lineas"]) == 3
 	if historias_prueba % 4 == 2:
 		# una de cada cuatro pierde el torneo: la historia debe seguir igual
 		Juego.partida["perder_torneo"] = true
@@ -1153,7 +1188,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -1237,6 +1272,14 @@ func _registrar_prueba(fin: Array) -> void:
 		for x in informe:
 			ft += x["fallos_texto"]
 		print("PRUEBA TEXTOS: %d frases con un nombre sin cambiar (como {F}) -> %s" % [ft, "OK" if ft == 0 else "FALLO"])
+		var vara_ok := true
+		var con_tres := 0
+		for x in informe:
+			if x["tres_desde_inicio"]:
+				con_tres += 1
+			if (x["cine_vara"] == 1) != x["tres_desde_inicio"]:
+				vara_ok = false
+		print("PRUEBA MAGIC CANE: %d historias con 3 líneas desde el principio; la cinemática salió solo en esas -> %s" % [con_tres, "OK" if vara_ok else "FALLO"])
 		print("PRUEBA COLOR Y QUEMADURA: %d fotogramas revisados, %d con el héroe pintado sin motivo, %d con quemadura o aturdimiento de más -> %s" % [mc, fc, fq, "OK" if fc == 0 and fq == 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])
 		get_tree().quit()

@@ -8,15 +8,24 @@ signal termino
 ## Guion de cada escena: [plano, segundos] (versión corta para probar).
 ## Para la versión larga, sube LARGO a 1.6.
 const GUIONES := {
-	# vencer a un jefe (gólem o rival): el golpe final
+	# vencer a un jefe: cada tipo de jefe tiene su propio remate
 	"jefe": [["cara", 0.55], ["general", 0.45], ["zoom", 0.4], ["choque", 0.55], ["ojos", 0.45], ["golpe", 0.6]],
-	# Segunda Piel: la transformación y el rayo
-	"segunda": [["cara", 0.5], ["aura", 0.8], ["ojos", 0.45], ["golpe", 0.7]],
-	# Coronación: la deidad de la Magic Cane baja del cielo
-	"coronacion": [["alzar", 0.55], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 0.8]],
+	# duelo (rival, prefecto, examinador, campeones): miradas cruzadas y un cruce veloz
+	"jefe_duelo": [["general", 0.5], ["miradas", 0.6], ["choque", 0.55], ["cruce", 0.8], ["ojos", 0.5]],
+	# coloso (gólem, guardián de tinta): saltas sobre él y lo partes en pedazos
+	"jefe_coloso": [["coloso", 0.7], ["salto", 0.6], ["impacto", 0.7], ["polvo", 0.8]],
+	# corte (capitán, mercader): un destello y la pantalla se parte en dos
+	"jefe_corte": [["zoom", 0.45], ["destello", 0.45], ["corte", 0.9], ["golpe", 0.6]],
+	# Segunda Piel: las líneas de la piel se encienden, la magia te envuelve y estalla
+	"segunda": [["cara", 0.5], ["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
+	# Coronación: se abre un portal, baja la deidad de la Magic Cane y su poder cae
+	"coronacion": [["alzar", 0.55], ["portal", 0.7], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 1.0]],
 	# derrotar al villano: se rompe en pedazos y amanece
 	"villano": [["choque", 0.55], ["grieta", 0.8], ["desvanece", 0.9], ["amanecer", 0.8]],
 }
+## Qué remate tiene cada jefe
+const ESTILO_JEFE := {"rival": "jefe_duelo", "prefecto": "jefe_duelo", "examinador": "jefe_duelo", "campeon": "jefe_duelo",
+	"golem": "jefe_coloso", "guardian": "jefe_coloso", "capitan": "jefe_corte", "mercader": "jefe_corte"}
 const LARGO := 1.0
 var modo := "jefe"
 var PLANOS: Array = []
@@ -36,9 +45,17 @@ var sacudida := 0.0
 var listo := false
 var ya_sono := {}
 var off_actual := Vector2.ZERO
+var efecto_magia := ""          # para que la Segunda Piel cambie según tu magia
+var efecto_vara := "dano"       # para que la Coronación cambie según tu Magic Cane
 
 func preparar(h, rival, c: Color, nombre: String, m: String = "jefe") -> void:
 	modo = m if GUIONES.has(m) else "jefe"
+	if modo == "jefe" and rival != null and is_instance_valid(rival):
+		modo = ESTILO_JEFE.get(rival.tipo, "jefe")
+	if not h.magia_info.is_empty():
+		efecto_magia = h.magia_info[4]
+	if Juego.heroe.get("vara", -1) >= 0:
+		efecto_vara = Mundo.VARAS[Juego.heroe["vara"]][5]
 	PLANOS = GUIONES[modo].map(func(x): return x[1])
 	tex_deidad = Arte.deidad(c)
 	color = c
@@ -145,6 +162,18 @@ func _draw() -> void:
 		"grieta": _plano_grieta(W, H, k)
 		"desvanece": _plano_desvanece(W, H, k)
 		"amanecer": _plano_amanecer(W, H, k)
+		"miradas": _plano_miradas(W, H, k)
+		"cruce": _plano_cruce(W, H, k)
+		"coloso": _plano_coloso(W, H, k)
+		"salto": _plano_salto(W, H, k)
+		"impacto": _plano_impacto(W, H, k)
+		"polvo": _plano_polvo(W, H, k)
+		"destello": _plano_destello(W, H, k)
+		"corte": _plano_corte(W, H, k)
+		"pulso": _plano_pulso(W, H, k)
+		"torbellino": _plano_torbellino(W, H, k)
+		"estallido": _plano_estallido(W, H, k)
+		"portal": _plano_portal(W, H, k)
 	draw_set_transform(Vector2.ZERO)
 	# franjas negras de cine
 	draw_rect(Rect2(0, 0, W, 34), Color.BLACK)
@@ -295,6 +324,18 @@ func _al_entrar(nombre: String) -> void:
 			sacudida = 0.4
 		"desvanece": Sonido.tocar("ko", 0.5)
 		"amanecer": Sonido.tocar("logro", 0.9)
+		"cruce", "corte":
+			Sonido.tocar("aire", 1.2)
+			sacudida = 0.3
+		"impacto":
+			Sonido.tocar("golpe", 0.45)
+			sacudida = 0.6
+		"salto", "destello": Sonido.tocar("aire", 0.9)
+		"pulso": Sonido.tocar("poder", 1.6)
+		"estallido":
+			Sonido.tocar("golpe", 0.7)
+			sacudida = 0.45
+		"portal": Sonido.tocar("magia", 0.5)
 
 # ---------------- Segunda Piel ----------------
 ## El cuerpo se llena de luz desde los pies, con anillos y chispas que suben
@@ -347,20 +388,33 @@ func _plano_mirada(W: float, H: float, k: float) -> void:
 	for ox in [29, 35]:
 		_estrella(pos + Vector2(ox, 20) * esc, 8 + k * 50, Color(1, 1, 1, 0.9))
 
-## Lluvia de luz sobre los enemigos y destello final
+## El poder de la Magic Cane cae sobre los enemigos: cambia según la vara
 func _plano_juicio(W: float, H: float, k: float) -> void:
 	draw_rect(Rect2(0, 0, W, H), Color("#0c0818"))
 	var suelo := H * 0.8
 	draw_rect(Rect2(0, suelo, W, H), Color("#1a1626"))
 	for i in 5:
-		_figura(tex_rival if tex_rival else tex_heroe, Vector2(W * (0.2 + i * 0.15), suelo), 2.5, true, Color(0.08, 0.04, 0.12))
+		var tiembla := Vector2(randf_range(-2, 2), 0) if k > 0.3 else Vector2.ZERO
+		_figura(tex_rival if tex_rival else tex_heroe, Vector2(W * (0.2 + i * 0.15), suelo) + tiembla, 2.5, true, Color(0.08, 0.04, 0.12))
+	match efecto_vara:
+		"congela": _juicio_tiempo(W, H, k, suelo)
+		"empuja": _juicio_viento(W, H, k, suelo)
+		"escudo": _juicio_muro(W, H, k, suelo)
+		"cura": _juicio_sol(W, H, k, suelo)
+		"remata": _juicio_hilo(W, H, k, suelo)
+		_: _juicio_lanzas(W, H, k, suelo)
+	if k > 0.72:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (k - 0.72) / 0.28))
+
+## Lanzas de luz que caen del cielo
+func _juicio_lanzas(W: float, H: float, k: float, suelo: float) -> void:
 	for i in 14:
 		var x := fmod(i * 97.0, W)
 		var largo: float = clamp(k * 3.0 - i * 0.12, 0.0, 1.0) * suelo
 		draw_rect(Rect2(x - 5, 0, 10, largo), Color(color, 0.8))
 		draw_rect(Rect2(x - 2, 0, 4, largo), Color.WHITE)
-	if k > 0.65:
-		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (k - 0.65) / 0.35))
+		if largo >= suelo - 1:
+			_chispas_suelo(Vector2(x, suelo), color, i)
 
 # ---------------- Villano ----------------
 ## El villano, enorme, se agrieta con luz
@@ -405,3 +459,326 @@ func _plano_amanecer(W: float, H: float, k: float) -> void:
 	_rayos(Vector2(W * 0.7, H * 0.78), t * 0.3, Color(1, 0.95, 0.7, 0.25 * k), Color(1, 1, 1, 0), W)
 	draw_rect(Rect2(0, H * 0.78, W, H), Color("#3a2a3a"))
 	_figura(tex_heroe, Vector2(W * 0.4, H * 0.78), 5.0, false, Color(1, 1, 1).lerp(Color(0.15, 0.1, 0.2), 0.6 - k * 0.6))
+
+# =========================================================
+# Ayudas de efectos
+# =========================================================
+## Chispas que saltan del suelo en un punto
+func _chispas_suelo(p: Vector2, col: Color, semilla: int) -> void:
+	for j in 5:
+		var a := -PI * (0.15 + 0.7 * fmod(j * 0.37 + semilla * 0.11, 1.0))
+		var r := 8.0 + fmod(t * 90.0 + j * 13.0 + semilla * 7.0, 26.0)
+		draw_rect(Rect2(p + Vector2.from_angle(a) * r, Vector2(3, 3)), col.lightened(0.5))
+
+## Una partícula con la forma de tu magia (cristal, llama, rayo, hoja...)
+func _particula(p: Vector2, tam: float, col: Color, giro: float) -> void:
+	match efecto_magia:
+		"congela":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -tam), p + Vector2(tam * 0.5, 0), p + Vector2(0, tam), p + Vector2(-tam * 0.5, 0)]), col)
+		"quema":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -tam * 1.4), p + Vector2(tam * 0.6, tam * 0.4), p + Vector2(-tam * 0.6, tam * 0.4)]), col)
+			draw_circle(p + Vector2(0, tam * 0.3), tam * 0.35, col.lightened(0.5))
+		"aturde":
+			var q := p
+			for j in 3:
+				var nq := q + Vector2(tam * (0.6 if j % 2 == 0 else -0.6), tam * 0.6)
+				draw_line(q, nq, col, 2)
+				q = nq
+		"atrapa":
+			draw_arc(p, tam, giro, giro + PI, 8, col, 2)
+			draw_circle(p + Vector2.from_angle(giro) * tam, 2, col.lightened(0.4))
+		"empuja":
+			draw_arc(p, tam, giro, giro + PI * 0.6, 8, col, 2)
+		"rebota":
+			draw_rect(Rect2(p - Vector2(tam, tam) * 0.5, Vector2(tam, tam)), col)
+			draw_rect(Rect2(p - Vector2(tam, tam) * 0.5, Vector2(tam * 0.4, tam * 0.4)), Color.WHITE)
+		_:
+			_estrella(p, tam, col)
+
+# =========================================================
+# Remate de duelo
+# =========================================================
+## Pantalla partida: los ojos del héroe arriba y los del rival abajo
+func _plano_miradas(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+	var mitad := H / 2
+	var entra: float = ease(clamp(k * 2.5, 0.0, 1.0), 0.3)
+	# franja de arriba: tu cara muy cerca, a la altura de los ojos
+	var esc := 11.0
+	var px: float = lerpf(-W, 0, entra)
+	draw_rect(Rect2(px, 34, W, mitad - 36), color.darkened(0.6))
+	draw_set_transform(off_actual + Vector2(px, 0))
+	draw_texture_rect_region(retrato, Rect2(W * 0.5 - 24 * esc, 34, 48 * esc, mitad - 36), Rect2(0, 16, 48, (mitad - 36) / esc))
+	draw_set_transform(off_actual)
+	# franja de abajo: el rival, desde el otro lado
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var px2: float = lerpf(W, 0, entra)
+	draw_rect(Rect2(px2, mitad + 2, W, mitad - 36), color_rival.darkened(0.6))
+	var esc2 := 9.0
+	var ts := tex.get_size()
+	draw_set_transform(off_actual + Vector2(px2 + W, 0), 0, Vector2(-1, 1))
+	draw_texture_rect_region(tex, Rect2(W * 0.5 - ts.x * esc2 / 2, mitad + 2, ts.x * esc2, mitad - 36), Rect2(0, 2, ts.x, (mitad - 36) / esc2))
+	draw_set_transform(off_actual)
+	# la línea que separa las dos miradas, eléctrica
+	draw_rect(Rect2(0, mitad - 2, W, 4), Color.WHITE)
+	for i in 12:
+		var x := fmod(i * 61.0 + t * 400.0, W)
+		draw_line(Vector2(x, mitad), Vector2(x + 14, mitad + (8 if i % 2 == 0 else -8)), color.lightened(0.4), 2)
+
+## Los dos se lanzan, se cruzan en un destello, y el rival cae
+func _plano_cruce(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#120c22"))
+	var suelo := H * 0.7
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#241c38"))
+	var q: float = clamp(k / 0.35, 0.0, 1.0)
+	var hx: float = lerpf(W * 0.15, W * 0.8, ease(q, 0.25))
+	var rx: float = lerpf(W * 0.85, W * 0.2, ease(q, 0.25))
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	if q < 1.0:
+		# estelas de la carrera
+		draw_rect(Rect2(W * 0.15, suelo - 40, hx - W * 0.15, 6), Color(color, 0.6))
+		draw_rect(Rect2(rx, suelo - 50, W * 0.85 - rx, 6), Color(color_rival, 0.6))
+	_figura(tex_golpe if q >= 1.0 else tex_heroe, Vector2(hx, suelo), 4.0, true, Color.WHITE)
+	var caida: float = clamp((k - 0.55) / 0.3, 0.0, 1.0)
+	if caida <= 0:
+		_figura(tex, Vector2(rx, suelo), 4.0, false, Color.WHITE)
+	else:
+		# el rival se tambalea y cae de lado
+		var s := tex.get_size() * 4.0
+		draw_set_transform(off_actual + Vector2(rx, suelo), caida * PI * 0.5, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(-s.x / 2, -s.y, s.x, s.y), false, Color(1, 1, 1).lerp(color_rival.darkened(0.4), caida * 0.5))
+		draw_set_transform(off_actual)
+	if q >= 1.0 and k < 0.6:
+		# el tajo de luz que queda en el aire
+		var a: float = (k - 0.35) / 0.25
+		draw_line(Vector2(W * 0.1, suelo - 100), Vector2(W * 0.9, suelo - 20), Color(1, 1, 1, 1.0 - a), 8.0 * (1.0 - a) + 2)
+		draw_line(Vector2(W * 0.1, suelo - 100), Vector2(W * 0.9, suelo - 20), Color(color, 1.0 - a), 3)
+
+# =========================================================
+# Remate de coloso
+# =========================================================
+## El jefe gigante te mira desde arriba; el suelo se agrieta
+func _plano_coloso(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color_rival.darkened(0.8))
+	var suelo := H * 0.86
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var esc := lerpf(5.6, 6.2, k)
+	_figura(tex, Vector2(W * 0.62, suelo + 4), esc, true, Color.WHITE)
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#1a1420"))
+	for i in 5:
+		var x0 := W * (0.1 + i * 0.2)
+		var p := Vector2(x0, suelo)
+		for j in int(k * 6):
+			var nq := p + Vector2(sin(i * 4.1 + j * 2.3) * 14, 6)
+			draw_line(p, nq, color_rival.lightened(0.3), 2)
+			p = nq
+	_figura(tex_heroe, Vector2(W * 0.2, suelo), 3.0, false, Color.WHITE)
+
+## Saltas muy alto, recortado contra la luna
+func _plano_salto(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#0c1030"))
+	var luna := Vector2(W * 0.5, H * 0.42)
+	draw_circle(luna, 92, Color(color.lightened(0.6), 0.25))
+	draw_circle(luna, 74, color.lightened(0.7))
+	var y: float = lerpf(H + 60, luna.y + 70, ease(k, 0.3))
+	_figura(tex_golpe, Vector2(W * 0.5, y), 5.0, false, Color(0.04, 0.02, 0.08))
+	for i in 10:
+		var x := W * 0.5 + (i - 4.5) * 14
+		draw_line(Vector2(x, y + 10), Vector2(x, y + 60 + (i % 3) * 20), Color(1, 1, 1, 0.35), 2)
+
+## Bajas con todo: el coloso se rompe en pedazos que salen volando
+func _plano_impacto(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color.WHITE.lerp(color_rival.darkened(0.7), clamp(k * 3.0, 0.0, 1.0)))
+	var c := Vector2(W / 2, H * 0.55)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var esc := 7.0
+	var s := tex.get_size()
+	# el dibujo del jefe se parte en trozos de 8x8 que salen disparados
+	var trozo := 8
+	for gy in range(0, int(s.y), trozo):
+		for gx in range(0, int(s.x), trozo):
+			var dir := (Vector2(gx, gy) - s / 2).normalized()
+			var vuela := dir * k * k * 420 + Vector2(0, k * k * 160)
+			var dst := Rect2(c + (Vector2(gx, gy) - s / 2) * esc + vuela, Vector2(trozo, trozo) * esc)
+			draw_texture_rect_region(tex, dst, Rect2(gx, gy, trozo, trozo), Color(1, 1, 1, 1.0 - k * 0.6))
+	_rayos(c, t * 4.0, Color(color, 0.5 * (1.0 - k)), Color(1, 1, 1, 0.3 * (1.0 - k)), W)
+	draw_circle(c, 20 + k * W * 0.7, Color(color.lightened(0.5), 0.6 * (1.0 - k)))
+
+## El polvo se asienta y tú quedas de pie
+func _plano_polvo(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color_rival.darkened(0.82))
+	var suelo := H * 0.8
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#1e1828"))
+	for i in 7:
+		draw_rect(Rect2(W * 0.3 + i * 34 + sin(i) * 10, suelo - 8 - (i % 3) * 5, 18, 10), color_rival.darkened(0.3))
+	_figura(tex_heroe, Vector2(W * 0.5, suelo - 14), 5.0, false, Color.WHITE)
+	for i in 30:
+		var x := fmod(i * 47.0 + k * 40.0, W)
+		var y := suelo - 10 - fmod(i * 23.0, 120.0) * (1.0 - k * 0.5)
+		draw_circle(Vector2(x, y), 6 + (i % 4) * 3, Color(0.7, 0.65, 0.6, 0.35 * (1.0 - k)))
+
+# =========================================================
+# Remate de corte
+# =========================================================
+## Un destello recorre la varita
+func _plano_destello(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#08060e"))
+	var esc := 7.0
+	_figura(tex_golpe, Vector2(W * 0.4, H * 0.5 + 12.0 * esc), esc, false, Color(0.15, 0.1, 0.2))
+	var p := Vector2(W * 0.4 + 9 * esc, H * 0.5 - 4 * esc)
+	_estrella(p + Vector2(0, -60 * k), 10 + 40 * sin(k * PI), Color.WHITE)
+	draw_line(p, p + Vector2(0, -60 * k), color.lightened(0.5), 4)
+
+## La pantalla se parte en diagonal: la mitad de arriba se desliza y cae
+func _plano_corte(W: float, H: float, k: float) -> void:
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var fondo := color_rival.darkened(0.6)
+	var esc := 7.0
+	var s := tex.get_size() * esc
+	var pie := Vector2(W / 2, H * 0.5 + s.y / 2)
+	var linea_a := Vector2(-20, H * 0.75)
+	var linea_b := Vector2(W + 20, H * 0.25)
+	var corte: float = clamp(k / 0.25, 0.0, 1.0)
+	var desliza: float = clamp((k - 0.3) / 0.7, 0.0, 1.0)
+	# mitad de abajo (quieta)
+	draw_rect(Rect2(0, 0, W, H), fondo)
+	_figura(tex, pie, esc, true, Color.WHITE)
+	# mitad de arriba: se tapa lo de abajo con un polígono y se dibuja de nuevo desplazada
+	var mov := Vector2(-60, -40) * desliza * desliza
+	draw_colored_polygon(PackedVector2Array([Vector2(-20, -20), Vector2(W + 20, -20), linea_b, linea_a]), Color.BLACK)
+	draw_set_transform(off_actual + mov)
+	draw_colored_polygon(PackedVector2Array([Vector2(-20, -20), Vector2(W + 20, -20), linea_b, linea_a]), fondo.lightened(0.1))
+	draw_set_transform(off_actual)
+	# el tajo de luz
+	draw_line(linea_a, linea_a.lerp(linea_b, corte), Color.WHITE, 6)
+	draw_line(linea_a, linea_a.lerp(linea_b, corte), color, 2)
+	if corte >= 1.0 and k < 0.45:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, 0.8 * (1.0 - (k - 0.25) / 0.2)))
+
+# =========================================================
+# Segunda Piel
+# =========================================================
+## Las líneas de tu piel se encienden con cada latido
+func _plano_pulso(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#05030a"))
+	var c := Vector2(W / 2, H * 0.52)
+	var latido := pow(abs(sin(k * PI * 3.0)), 6.0)
+	for i in 3:
+		draw_arc(c, 40 + i * 40 + latido * 20, 0, TAU, 48, Color(color, (0.5 - i * 0.12) * (0.4 + latido)), 3)
+	_figura(tex_heroe, Vector2(c.x, H * 0.84), 5.0, false, color.darkened(0.55))
+	# las líneas de la piel: trazos de luz que crecen por el cuerpo
+	var lineas: int = int(Juego.heroe.get("lineas", 2))
+	for i in lineas:
+		var x0 := c.x - 20 + i * 20
+		var largo: float = 150.0 * clamp(k * 1.6 - i * 0.2, 0.0, 1.0)
+		var p := Vector2(x0, H * 0.82)
+		var paso := 10.0
+		var hecho := 0.0
+		while hecho < largo:
+			var nq := p + Vector2(sin(hecho * 0.08 + i) * 6, -paso)
+			draw_line(p, nq, color.lightened(0.3 + latido * 0.5), 3)
+			p = nq
+			hecho += paso
+
+## Un torbellino de partículas con la forma de tu magia te rodea
+func _plano_torbellino(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.88))
+	var c := Vector2(W / 2, H * 0.55)
+	for i in 60:
+		var a: float = i * 0.7 + t * (4.0 + (i % 5))
+		var r: float = lerpf(W * 0.55, 30.0, ease(k, 0.6)) * (0.6 + 0.4 * fmod(i * 0.13, 1.0))
+		var p := c + Vector2(cos(a) * r, sin(a) * r * 0.45 - (i % 7) * 8)
+		_particula(p, 5 + (i % 3) * 2, color.lightened(0.2 + (i % 4) * 0.15), a)
+	_figura(tex_heroe, Vector2(c.x, H * 0.82), 5.0, false, Color.WHITE.lerp(color.lightened(0.5), k * 0.6))
+
+## La magia estalla hacia afuera y aparece el nombre de tu Segunda Piel
+func _plano_estallido(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.7))
+	var c := Vector2(W / 2, H * 0.55)
+	_rayos(c, t * 2.0, color.darkened(0.2), color.darkened(0.5), W)
+	for i in 40:
+		var a := TAU * i / 40.0
+		var r := 20 + ease(k, 0.3) * W * 0.6 * (0.5 + 0.5 * fmod(i * 0.29, 1.0))
+		_particula(c + Vector2.from_angle(a) * r, 6 + (i % 3) * 3, color.lightened(0.4), a)
+	_figura(tex_heroe, Vector2(c.x, H * 0.84), 5.5, false, Color.WHITE)
+	_figura(tex_heroe, Vector2(c.x, H * 0.84), 5.5, false, Color(color.lightened(0.6), 0.5 + 0.3 * sin(t * 20)))
+	if k < 0.25:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, 1.0 - k / 0.25))
+	# nombre grande de la transformación
+	var f := get_theme_default_font()
+	var nombre := titulo.replace("SEGUNDA PIEL · ", "")
+	var a2: float = clamp((k - 0.2) / 0.2, 0.0, 1.0)
+	draw_string_outline(f, Vector2(0, H * 0.24), nombre.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, W, 24, 8, Color(0, 0, 0, a2))
+	draw_string(f, Vector2(0, H * 0.24), nombre.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, W, 24, Color(color.lightened(0.6), a2))
+
+# =========================================================
+# Coronación
+# =========================================================
+## Un círculo de runas se abre en el cielo
+func _plano_portal(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#08060f"))
+	var c := Vector2(W / 2, H * 0.4)
+	var r: float = ease(k, 0.4) * 130
+	draw_circle(c, r, Color(color, 0.18))
+	draw_arc(c, r, 0, TAU, 64, color.lightened(0.3), 3)
+	draw_arc(c, r * 0.75, 0, TAU, 64, Color(color, 0.8), 2)
+	for i in 12:
+		var a := TAU * i / 12.0 + t * 0.8
+		var p := c + Vector2.from_angle(a) * r * 0.87
+		draw_rect(Rect2(p - Vector2(4, 6), Vector2(8, 12)), color.lightened(0.5))
+		draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 6)), Color.WHITE)
+	for i in 6:
+		var a := TAU * i / 6.0 - t * 1.2
+		draw_line(c + Vector2.from_angle(a) * r * 0.2, c + Vector2.from_angle(a) * r * 0.75, Color(1, 1, 1, 0.6), 2)
+	draw_rect(Rect2(0, H * 0.82, W, H), Color("#1a1626"))
+	_figura(tex_golpe, Vector2(W / 2, H * 0.82), 3.0, false, Color(0.05, 0.03, 0.1))
+	draw_line(Vector2(W / 2 + 12, H * 0.82 - 60), c, Color(color, 0.5 + 0.5 * k), 3)
+
+## El tiempo se detiene: todo se vuelve gris y un reloj enorme gira
+func _juicio_tiempo(W: float, H: float, k: float, suelo: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color(0.5, 0.55, 0.6, 0.45 * clamp(k * 2.0, 0.0, 1.0)))
+	var c := Vector2(W / 2, H * 0.4)
+	draw_arc(c, 110, 0, TAU, 64, color, 4)
+	for i in 12:
+		var a := TAU * i / 12.0
+		draw_line(c + Vector2.from_angle(a) * 96, c + Vector2.from_angle(a) * 108, color.lightened(0.4), 3)
+	var giro: float = (1.0 - ease(k, 0.2)) * TAU * 3.0
+	draw_line(c, c + Vector2.from_angle(giro - PI / 2) * 90, Color.WHITE, 4)
+	draw_line(c, c + Vector2.from_angle(giro * 0.2 - PI / 2) * 60, color.lightened(0.5), 6)
+	for i in 20:
+		draw_rect(Rect2(fmod(i * 71.0, W), fmod(i * 37.0, suelo), 3, 3), Color(1, 1, 1, 0.7))
+
+## Una ráfaga gigante arrastra a todos
+func _juicio_viento(W: float, H: float, k: float, suelo: float) -> void:
+	for i in 26:
+		var y := fmod(i * 29.0, suelo)
+		var x := fmod(t * 900.0 + i * 151.0, W + 200) - 100
+		draw_line(Vector2(x, y), Vector2(x + 90, y - 6), Color(color.lightened(0.4), 0.8), 3)
+		draw_arc(Vector2(x + 90, y - 20), 14, PI * 0.5, PI * 1.5, 8, Color(1, 1, 1, 0.5), 2)
+
+## Muros de roca o espejos suben del suelo
+func _juicio_muro(W: float, H: float, k: float, suelo: float) -> void:
+	for i in 8:
+		var alto: float = clamp(k * 3.0 - i * 0.15, 0.0, 1.0) * (100 + (i % 3) * 30)
+		var x := W * (0.06 + i * 0.12)
+		draw_rect(Rect2(x, suelo - alto, 50, alto), color.darkened(0.2))
+		draw_rect(Rect2(x + 6, suelo - alto + 6, 10, max(0.0, alto - 12)), color.lightened(0.4))
+
+## Un segundo sol se enciende y todo se llena de luz que cura
+func _juicio_sol(W: float, H: float, k: float, suelo: float) -> void:
+	var c := Vector2(W / 2, H * 0.3)
+	_rayos(c, t * 0.6, Color(color, 0.4), Color(1, 1, 1, 0.1), W)
+	draw_circle(c, 30 + k * 60, color.lightened(0.5))
+	for i in 24:
+		var p := Vector2(fmod(i * 53.0, W), suelo - fmod(t * 60.0 + i * 31.0, suelo))
+		draw_circle(p, 3, Color(0.6, 1.0, 0.6, 0.8))
+
+## Una guadaña de luz corta el hilo de los más débiles
+func _juicio_hilo(W: float, H: float, k: float, suelo: float) -> void:
+	for i in 5:
+		var x := W * (0.2 + i * 0.15)
+		draw_line(Vector2(x, 0), Vector2(x, suelo - 70), Color(1, 1, 1, 0.6 if k < 0.5 else 0.0), 1)
+	var a: float = lerpf(-PI * 0.9, -PI * 0.1, ease(clamp(k * 1.5, 0.0, 1.0), 0.3))
+	var c := Vector2(W / 2, suelo + 40)
+	draw_arc(c, W * 0.42, -PI, a, 40, color.lightened(0.4), 10)
+	draw_arc(c, W * 0.42, -PI, a, 40, Color.WHITE, 3)

@@ -17,7 +17,10 @@ var datos := {}           # id -> [ap, ropa, adorno, extra]
 var temblor := 0.0
 var t := 0.0
 var cadenas: Array = []   # [desde, hasta, k]
-var capa_cadenas: Node2D   # las cadenas se dibujan encima de los personajes
+var capa_cadenas: Node2D   # las cadenas y los efectos se dibujan encima de los personajes
+var parts: Array = []      # partículas: {p, v, vida, max, col, tam} (en coordenadas del escenario)
+var ambiente := "motas"    # motas de luz flotando; "brasas" cuando el cielo está rojo
+var estelas: Array = []    # personajes que dejan una estela de chispas al irse
 
 func configurar(etapa_fondo: int) -> void:
 	capa = Node2D.new()
@@ -54,10 +57,63 @@ func _process(delta: float) -> void:
 		var s: Sprite2D = actores[id]
 		if s.has_meta("camina") and s.get_meta("camina"):
 			s.offset.y = -s.texture.get_height() - (1.0 if int(t * 8) % 2 == 0 else 0.0)
+	_actualizar_parts(delta)
 	if capa_cadenas != null:
 		capa_cadenas.queue_redraw()
 
+# ---------------------------------------------------------
+# Efectos: partículas, polvo, chispas y viñeta
+# ---------------------------------------------------------
+func _brotar(pos: Vector2, n: int, col: Color, fuerza: float, tam: float = 3.0, vida: float = 0.8, gravedad: float = 0.0) -> void:
+	for k in n:
+		var a := randf() * TAU
+		parts.append({"p": pos, "v": Vector2.from_angle(a) * fuerza * randf_range(0.4, 1.0), "vida": vida * randf_range(0.6, 1.0),
+			"max": vida, "col": col, "tam": tam * randf_range(0.6, 1.2), "g": gravedad})
+
+func _polvo(x: float, n: int = 6) -> void:
+	for k in n:
+		parts.append({"p": Vector2(x + randf_range(-10, 10), SUELO + 2), "v": Vector2(randf_range(-30, 30), randf_range(-26, -8)),
+			"vida": 0.7, "max": 0.7, "col": Color(0.85, 0.8, 0.7, 0.7), "tam": randf_range(3, 6), "g": 20.0})
+
+func _actualizar_parts(delta: float) -> void:
+	# ambiente: motas de luz o brasas que caen
+	if randf() < 0.35:
+		var cam_x: float = -capa.position.x / max(0.01, capa.scale.x)
+		var x: float = cam_x + randf() * 700
+		if ambiente == "brasas":
+			parts.append({"p": Vector2(x, -10), "v": Vector2(randf_range(-10, 10), randf_range(20, 45)), "vida": 4.0, "max": 4.0,
+				"col": Color("#ff6a3a"), "tam": 2.5, "g": 0.0})
+		else:
+			parts.append({"p": Vector2(x, randf_range(40, 260)), "v": Vector2(randf_range(-6, 6), randf_range(-10, -3)), "vida": 3.0, "max": 3.0,
+				"col": Color(1, 0.95, 0.75, 0.5), "tam": 2.0, "g": 0.0})
+	for e in estelas:
+		if actores.has(e) and actores[e].modulate.a > 0.05:
+			var sp: Sprite2D = actores[e]
+			_brotar(sp.position + Vector2(randf_range(-10, 10), -40), 2, Color("#c02848"), 20, 3, 0.6)
+	for q in parts:
+		q["vida"] -= delta
+		q["v"].y += q["g"] * delta
+		q["p"] += q["v"] * delta
+	parts = parts.filter(func(q): return q["vida"] > 0)
+	if parts.size() > 400:
+		parts = parts.slice(parts.size() - 400)
+
+func _dibujar_efectos() -> void:
+	for q in parts:
+		var c: Color = q["col"]
+		c.a *= clamp(q["vida"] / (q["max"] * 0.5), 0.0, 1.0)
+		var pp: Vector2 = capa.transform * q["p"]
+		var tt: float = q["tam"] * capa.scale.x * 0.5
+		capa_cadenas.draw_rect(Rect2(pp - Vector2(tt, tt) * 0.5, Vector2(tt, tt)), c)
+	# viñeta: los bordes un poco más oscuros, como en el cine
+	var tam := get_viewport_rect().size
+	for k in 6:
+		var a := 0.07 * (6 - k) / 6.0
+		capa_cadenas.draw_rect(Rect2(0, 0, 18 + k * 10, tam.y), Color(0, 0, 0, a))
+		capa_cadenas.draw_rect(Rect2(tam.x - 18 - k * 10, 0, 18 + k * 10, tam.y), Color(0, 0, 0, a))
+
 func _dibujar_cadenas() -> void:
+	_dibujar_efectos()
 	# cadenas de sombra entre dos personajes
 	for c in cadenas:
 		if not actores.has(c[0]) or not actores.has(c[1]):
@@ -119,6 +175,7 @@ func mover(id: String, x: float, dur: float) -> void:
 	s.scale.x = 2 * (1 if x > s.position.x else -1)
 	s.set_meta("camina", true)
 	s.texture = _textura(id, "camina", 0)
+	_polvo(s.position.x)
 	var tw := create_tween()
 	tw.tween_property(s, "position:x", x, dur)
 	tw.tween_callback(func():
@@ -142,12 +199,16 @@ func ejecutar(acciones: Array) -> void:
 					actores[a[1]].texture = _textura(a[1], a[2])
 			"cielo":
 				create_tween().tween_property(tinte, "color", Color(a[1]), a[2])
+				ambiente = "brasas" if Color(a[1]).a > 0.2 else "motas"
 			"temblor":
 				temblor = a[1]
 				Sonido.tocar("golpe", 0.5)
+				for x in range(0, 700, 60):
+					_polvo(x - capa.position.x / max(0.01, capa.scale.x), 3)
 			"destello":
 				flash.color = Color(Color(a[1]), 0.9)
 				create_tween().tween_property(flash, "color:a", 0.0, 0.6)
+				_brotar(Vector2(320, 120), 30, Color(a[1]).lightened(0.4), 160, 4, 0.9)
 			"aparece":
 				# aparece flotando con un destello y un sonido
 				var s := poner(a[1], a[2], a[3], -1, "quieto", a[4])
@@ -156,6 +217,10 @@ func ejecutar(acciones: Array) -> void:
 				flash.color = Color(1, 0.3, 0.4, 0.8)
 				create_tween().tween_property(flash, "color:a", 0.0, 0.7)
 				Sonido.tocar("poder", 0.6)
+				# anillo de chispas y columna de luz donde aparece
+				var centro := s.position + Vector2(0, -40)
+				_brotar(centro, 40, Color("#ff4060"), 140, 4, 0.9)
+				_brotar(centro, 20, Color("#ffffff"), 80, 3, 0.6)
 			"zoom":
 				_zoom(a[1], a[2], a[3])
 			"zoom_a":
@@ -165,6 +230,8 @@ func ejecutar(acciones: Array) -> void:
 					_zoom(a[2], s2.position.x, a[3], s2.position.y - 40)
 			"cadenas":
 				cadenas.append([a[1], a[2]])
+				if actores.has(a[2]):
+					_brotar(actores[a[2]].position + Vector2(0, -40), 24, Color("#8040c0"), 90, 4, 0.8)
 				Sonido.tocar("dano", 0.5)
 			"llevarse":
 				# el villano se lleva a alguien: los dos se desvanecen hacia arriba
@@ -175,9 +242,12 @@ func ejecutar(acciones: Array) -> void:
 						tw.tween_interval(0.6)
 						tw.tween_property(s3, "position:y", s3.position.y - 80, 0.8)
 						tw.parallel().tween_property(s3, "modulate:a", 0.0, 0.8)
+				estelas = [a[1], a[2]]
 				var tw2 := create_tween()
 				tw2.tween_interval(1.4)
-				tw2.tween_callback(func(): cadenas.clear())
+				tw2.tween_callback(func():
+					cadenas.clear()
+					estelas.clear())
 				Sonido.tocar("ko", 0.5)
 
 ## Acerca o aleja la cámara: escala y punto (en pantalla) que queda en el centro

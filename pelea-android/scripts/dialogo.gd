@@ -4,6 +4,7 @@ extends Control
 signal terminado
 ## Una opción de pelea pide una pelea corta; al terminarla se llama a tras_pelea()
 signal pelea_pedida(datos: Dictionary, efecto: String)
+signal cine_pedida(nombre: String)  # una línea que es una cinemática (por ejemplo, la Magic Cane)
 
 const Historia := preload("res://scripts/historia.gd")
 const EscenaAnimada := preload("res://scripts/escena_animada.gd")
@@ -51,6 +52,9 @@ static func paginar_lineas(l: Array) -> Array:
 	var out: Array = []
 	for x in l:
 		var pags := paginar(x["t"])
+		if pags.is_empty() or x.has("cine"):
+			out.append(x)
+			continue
 		for k in pags.size():
 			var nueva: Dictionary = x.duplicate()
 			nueva["t"] = pags[k]
@@ -194,6 +198,12 @@ func _siguiente() -> void:
 		queue_free()
 		return
 	var l: Dictionary = lineas[i]
+	if l.has("cine"):
+		# el diálogo se esconde, se ve la cinemática y luego sigue
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		cine_pedida.emit(l["cine"])
+		return
 	var hb := _hablante(l["q"])
 	nombre_lbl.text = hb[0]
 	nombre_lbl.visible = hb[0] != ""
@@ -340,3 +350,9 @@ func _saltar() -> void:
 	i = j - 1
 	_siguiente()
 	_fin_escritura()
+
+## Vuelve de una cinemática y sigue con la línea siguiente
+func tras_cine() -> void:
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_siguiente()

@@ -137,7 +137,9 @@ static func infancia() -> Array:
 	r.append(L("narrador", "Tienes 9 años."))
 	r.append_array(escena_texto("HOGAR", orden[1]))
 	if h["lineas"] == 3:
-		r.append(L("narrador", "A los 10 años, una vara te eligió en sueños: la {VARA}, de {DEIDAD}. {PODERVARA}"))
+		# naciste con 3 líneas: a los 10 años la Magic Cane te elige y te cuenta su historia (cinemática)
+		r.append({"q": "narrador", "t": "", "op": [], "cine": "vara"})
+		r.append(L("narrador", "Desde esa noche, la {VARA} va contigo a todas partes."))
 	# el momento decisivo de los 12 años
 	r.append(L("narrador", "— Un desconocido a medianoche —\nA los 12 años, un viajero encapuchado llama a tu puerta. Dice que tu poder merece algo mejor que este pueblo y te ofrece llevarte consigo. Tus padres duermen."))
 	r.append(L("heroe", "(¿Qué haces?)", [["Irte con el desconocido.", "km_str"], ["Quedarte con tu familia.", "km_fam"]]))

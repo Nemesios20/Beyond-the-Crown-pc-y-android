@@ -99,6 +99,25 @@ const VARAS := [
 	["Sovereign-Crown Cane", "Voluntad del Linaje", "Potencia el trabajo en equipo de tus aliados.", "Voluntad de la Corona", "Todos tus aliados aparecen a tu lado y atacan a la vez.", "dano", "#ffd700"],
 ]
 
+## La historia de cada Magic Cane (del juego de texto original), en el mismo orden que VARAS
+const HISTORIAS_VARA := [
+	"Dicen que una guerrera juró no dejar caer a nadie, y su juramento quedó guardado en la vara.",
+	"Un relojero perdió a su familia por llegar un segundo tarde; la vara guarda ese segundo.",
+	"Nació de una noche sin luna, cuando una reina se escondió de su propia sombra.",
+	"Un herrero gigante la forjó con su último aliento para fundir las armaduras de un ejército.",
+	"Cuentan que fue el silbido de un viento que se negó a obedecer a cualquier rey.",
+	"Una aldea entera se escondió tras un muro de piedra, y la vara recuerda ese muro.",
+	"Surgió del primer hechizo sin elemento, cuando nadie sabía cómo nombrarlo.",
+	"Un monje la encendió al mediodía para purificar un pueblo entero.",
+	"Un segador la usó para cortar los conjuros de sus enemigos y jamás descansó.",
+	"Nació en el fondo de un mar donde se hundió una ciudad entera.",
+	"Un árbol que sobrevivió a un incendio le dio vida a esta vara.",
+	"Un rayo cayó en la cumbre más alta y la vara salió del hueco que dejó.",
+	"Un astrónomo vio su reflejo en las estrellas, y la vara guardó esa mirada.",
+	"Un mariscal la forjó con las espadas rotas de sus soldados caídos.",
+	"Fue la corona de un linaje que cayó unido, y su voluntad sigue viva.",
+]
+
 const NOMBRES_M := ["Kael", "Bram", "Orin", "Corwin", "Dax", "Fenn", "Rowan", "Taro", "Hale", "Odan", "Ivo", "Brandt", "Tobin", "Gael"]
 const NOMBRES_F := ["Liora", "Nessa", "Tamsin", "Elara", "Mirela", "Isolde", "Sabine", "Yara", "Wren", "Lysa", "Selene", "Maelis", "Ariel", "Neris"]
 const APELLIDOS := ["Ashgrove", "Hollin", "Tallow", "Marrow", "Reedwater", "Corvane", "Vexley", "Stonebrook", "Fernwick", "Thistle", "Brackwater", "Oakhelm", "Lowmere", "Pennyfold", "Gravel", "Windlow"]

@@ -15,6 +15,7 @@ El juego busca un archivo con estos nombres exactos:
   ruinas     -> Capítulo 7: las ruinas
   jefe       -> cuando aparece un jefe
   final      -> la cinemática y la pantalla del final de la historia
+  vara       -> la cinemática de la Magic Cane (si naciste con 3 líneas)
   caida    -> cuando caes en combate
 
 Formatos que sirven: .mp3, .ogg o .wav  (ejemplo: bosque.mp3)
