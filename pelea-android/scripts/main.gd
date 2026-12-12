@@ -21,7 +21,9 @@ var informe: Array = []
 var reintentos := 0
 ## Selector de etapa para pruebas (solo en la versión web)
 var modo_prueba := false
-var sel := {"etapa": 0, "escuela": 0, "lineas": 0, "magia": 0, "vara": 0}
+var sel := {"etapa": 0, "escuela": 0, "lineas": 0, "magia": 0, "vara": 0, "poderes": 0}
+## Opciones extra del selector de pruebas (después de los capítulos)
+const ENTRENOS_PRUEBA := [["Entreno · 2ª Piel", "piel"], ["Entreno · INVOCAR", "invocar"], ["Entreno · INVOCAR 2ª oport.", "invocar2"]]
 var t_prueba := 0
 
 func _ready() -> void:
@@ -108,6 +110,60 @@ func _captura(que: String) -> void:
 			var l := Historia.escena3()
 			dialogo(l.slice(l.size() - 6), 1, titulo)
 		"selector":
+			selector_prueba()
+		"qte_piel", "qte_invocar":
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["vara"] = 2
+			entrenamiento("piel" if que == "qte_piel" else "invocar", func(_e): pass)
+		"qte_tipos":
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["vara"] = 5
+			entrenamiento("piel", func(_e): pass)
+			pantalla.demo = true
+			pantalla.t_orden = 2.2
+		"qte_input":
+			# prueba de toques reales: simula el dedo para cada tipo de orden
+			Juego.heroe["lineas"] = 3
+			Juego.heroe["vara"] = 5
+			for modo in ["piel", "invocar"]:
+				var hecho := [false, false]
+				entrenamiento(modo, func(e): hecho[0] = true; hecho[1] = e)
+				var q = pantalla
+				var ultimo := -1
+				var tiempo := 0.0
+				while not hecho[0] and tiempo < 90.0:
+					await get_tree().process_frame
+					tiempo += get_process_delta_time()
+					if not is_instance_valid(q):
+						break
+					if q.estado == "orden" and q.n != ultimo:
+						ultimo = q.n
+						var tipo: String = q.actual["tipo"]
+						var p: Vector2 = q.actual["pos"]
+						match tipo:
+							"toca":
+								q._gui_input(_raton(p, true)); q._gui_input(_raton(p, false))
+							"rafaga":
+								for k in q.veces_rafaga:
+									q._gui_input(_raton(p, true)); q._gui_input(_raton(p, false))
+							"desliza":
+								q._gui_input(_raton(p, true))
+								var m := InputEventMouseMotion.new()
+								m.position = p + q.actual["dir"] * 80
+								q._gui_input(m)
+								q._gui_input(_raton(p + q.actual["dir"] * 80, false))
+							"manten":
+								q._gui_input(_raton(p, true))
+								var meta: float = q.actual["zona"] + 0.1
+								while is_instance_valid(q) and q.estado == "orden" and q.actual["lleno"] < meta:
+									await get_tree().process_frame
+								if is_instance_valid(q) and q.estado == "orden":
+									q._gui_input(_raton(p, false))
+				print("QTE_INPUT ", modo, ": terminado=", hecho[0], " exito=", hecho[1], " tiempo=", snappedf(tiempo, 0.1))
+			get_tree().quit()
+		"selector_entreno":
+			sel["etapa"] = Juego.CAPITULOS.size() + 1
+			sel["lineas"] = 2
 			selector_prueba()
 		"hogares":
 			for cl in ["Pueblerino", "Clase normal", "Noble"]:
@@ -431,14 +487,15 @@ func selector_prueba() -> void:
 	col.add_theme_constant_override("separation", 3)
 	hb.add_child(col)
 	_label(col, "Probar una etapa", 22, Color("#9ad8ff"))
-	_label(col, "Elige la etapa y tu personaje de prueba. Al terminar vuelves aquí.", 12, Color("#d8cfee"))
+	var ayuda := _label(col, "", 12, Color("#d8cfee"))
 	var escuelas := ["E", "W", "S"]
 	var filas := [
-		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Mercado", "5 · Biblioteca", "6 · Torneo", "7 · Ruinas", "8 · Pruebas"]],
+		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Mercado", "5 · Biblioteca", "6 · Torneo", "7 · Ruinas", "8 · Pruebas"] + ENTRENOS_PRUEBA.map(func(x): return x[0])],
 		["Escuela", "escuela", escuelas.map(func(e): return Mundo.ESCUELAS[e]["corto"])],
 		["Líneas", "lineas", ["1 línea", "2 líneas", "3 líneas"]],
 		["Magia", "magia", Mundo.MAGIAS.map(func(m): return m[0])],
 		["Magic Cane", "vara", Mundo.VARAS.map(func(v): return v[0])],
+		["Poderes", "poderes", ["Ya aprendidos", "Sin aprender"]],
 	]
 	var ref := [null]
 	var etiquetas := {}
@@ -468,6 +525,13 @@ func selector_prueba() -> void:
 	var refrescar := func():
 		for k in etiquetas:
 			etiquetas[k][0].text = etiquetas[k][1][sel[k]]
+		# qué se prueba con cada entrenamiento
+		var n_cap: int = Juego.CAPITULOS.size()
+		match sel["etapa"] - n_cap:
+			0: ayuda.text = "Entrenamiento de la Segunda Piel (2.º año, con tu mentor). Necesita 2 o 3 líneas. No te puedes rendir."
+			1: ayuda.text = "Entrenamiento del INVOCAR (la vara te habla). Necesita 3 líneas. Difícil: puedes reintentar o rendirte."
+			2: ayuda.text = "Segunda oportunidad del INVOCAR, antes de las ruinas. Aún más difícil. Necesita 3 líneas."
+			_: ayuda.text = "Elige la etapa y tu personaje. \"Poderes\": si ya sabes usar la 2ª Piel y el INVOCAR."
 		# la Magic Cane solo existe con 3 líneas
 		etiquetas["vara"][2].modulate.a = 1.0 if sel["lineas"] == 2 else 0.3
 		var m: Array = Mundo.MAGIAS[sel["magia"]]
@@ -508,9 +572,15 @@ func _empezar_prueba() -> void:
 	h["magia"] = Mundo.MAGIAS[sel["magia"]][0]
 	h["vara"] = sel["vara"] if h["lineas"] == 3 else -1
 	h["destino3"] = false
+	h["piel_ok"] = sel["poderes"] == 0
+	h["invocar_ok"] = sel["poderes"] == 0
 	Juego.crear_personajes()
 	modo_prueba = true
 	reintentos = 0
+	var extra: int = sel["etapa"] - Juego.CAPITULOS.size()
+	if extra >= 0:
+		_probar_entreno(ENTRENOS_PRUEBA[extra][1])
+		return
 	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PRUEBAS:
 		_prueba(1)  # la Prueba de Ascenso son dos peleas cortas
 		return
@@ -933,11 +1003,90 @@ func _prueba(n: int) -> void:
 
 ## Capítulo 6: antes de las ruinas, si nadie confía en ti, el villano te tienta
 func _antes_ruinas() -> void:
+	# segunda oportunidad del INVOCAR si te rendiste la primera vez
+	if Juego.heroe["lineas"] == 3 and not Juego.invocar_listo() and Juego.heroe.get("invocar_rendido", false) and not Juego.partida.get("invocar2_hecho", false):
+		Juego.partida["invocar2_hecho"] = true
+		_si_entreno_invocar(true, _antes_ruinas)
+		return
 	var l := Historia.antes_ruinas()
 	if l.is_empty():
 		pelear(2)
 	else:
 		dialogo(l, 2, func(): pelear(2))
+
+# ---------------------------------------------------------
+# Entrenamientos con quick time events
+# ---------------------------------------------------------
+## La Segunda Piel: solo con 2 o 3 líneas y si aún no la aprendiste
+func _si_entreno_piel(siguiente: Callable) -> void:
+	if Juego.heroe["lineas"] < 2 or Juego.piel_lista():
+		siguiente.call()
+		return
+	dialogo(Historia.entreno_piel_intro(), 4, func(): entrenamiento("piel", func(_exito):
+		Juego.heroe["piel_ok"] = true
+		Juego.logro("entreno_piel")
+		Juego.partida["qte_piel"] = true
+		dialogo(Historia.entreno_piel_fin(), 4, siguiente)))
+
+## El INVOCAR: solo con 3 líneas. Puedes rendirte; hay una segunda oportunidad más difícil.
+func _si_entreno_invocar(segunda: bool, siguiente: Callable) -> void:
+	if Juego.heroe["lineas"] != 3 or Juego.invocar_listo():
+		siguiente.call()
+		return
+	dialogo(Historia.entreno_invocar_intro(segunda), 4 if not segunda else 2, func(): entrenamiento("invocar2" if segunda else "invocar", func(exito):
+		if exito:
+			Juego.heroe["invocar_ok"] = true
+			Juego.logro("entreno_invocar")
+			Juego.partida["qte_invocar"] = true
+		else:
+			Juego.heroe["invocar_rendido"] = true
+			Juego.logro("vara_rendido")
+			Juego.partida["qte_rendido"] = Juego.partida.get("qte_rendido", 0) + 1
+		if segunda:
+			Juego.partida["qte_segunda"] = true
+		dialogo(Historia.entreno_invocar_fin(exito, segunda), 4 if not segunda else 2, siguiente)))
+
+func _raton(p: Vector2, abajo: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = abajo
+	e.position = p
+	return e
+
+## Desde el selector de pruebas: el diálogo del entrenamiento, el entrenamiento y vuelta al selector
+func _probar_entreno(modo: String) -> void:
+	var h: Dictionary = Juego.heroe
+	if modo == "piel" and h["lineas"] < 2:
+		h["lineas"] = 2
+	if modo != "piel":
+		h["lineas"] = 3
+		if int(h["vara"]) < 0:
+			h["vara"] = sel["vara"]
+		h["piel_ok"] = true
+	if modo == "piel":
+		h["piel_ok"] = false
+		_si_entreno_piel(selector_prueba)
+	else:
+		h["invocar_ok"] = false
+		h["invocar_rendido"] = modo == "invocar2"
+		_si_entreno_invocar(modo == "invocar2", selector_prueba)
+
+## Muestra la pantalla de entrenamiento y llama a "al_terminar(exito)"
+func entrenamiento(modo: String, al_terminar: Callable) -> void:
+	var h: Dictionary = Juego.heroe
+	var q = preload("res://scripts/qte.gd").new()
+	if modo == "piel":
+		var sp: Array = Mundo.SEGUNDA_PIEL[h["magia"]]
+		q.preparar(modo, Color(Mundo.magia(h["magia"])[3]), "Entrenamiento · " + sp[0])
+		Sonido.musica("patio")
+	else:
+		var v: Array = Mundo.VARAS[h["vara"]]
+		q.preparar(modo, Color(v[6]), ("Última oportunidad · " if modo == "invocar2" else "La prueba de la vara · ") + v[1])
+		Sonido.musica("vara")
+	_cambiar(q)
+	q.terminado.connect(func(exito):
+		pantalla = null
+		al_terminar.call(exito))
 
 ## Capítulo 1: la infancia
 func _prologo() -> void:
@@ -1093,12 +1242,12 @@ func _fin_pelea(etapa: int, r: String) -> void:
 					dialogo(Historia.tras_pueblo(), 3, _capitulo_academia)
 				4: dialogo(Historia.tras_patio(), 4, func(): capitulo(3, func(): pelear(0)))
 				0: dialogo(Historia.escena2(), 0, func(): capitulo(Juego.capitulo_de(5), _segundo_ano))
-				5: dialogo(Historia.tras_mercado(), 5, func(): capitulo(Juego.capitulo_de(6), func(): pelear(6)))
+				5: dialogo(Historia.tras_mercado(), 5, func(): _si_entreno_piel(func(): capitulo(Juego.capitulo_de(6), func(): pelear(6))))
 				6:
 					Juego.logro("segundo")
 					var l := Historia.tras_biblioteca()
-					l.append_array(Historia.antes_torneo())
-					dialogo(l, 6, func(): capitulo(Juego.capitulo_de(1), func(): pelear(1)))
+					dialogo(l, 6, func(): _si_entreno_invocar(false, func():
+						dialogo(Historia.antes_torneo(), 1, func(): capitulo(Juego.capitulo_de(1), func(): pelear(1)))))
 				1: dialogo(Historia.escena3(), 1, func(): capitulo(Juego.capitulo_de(2), _antes_ruinas))
 				_: dialogo(Historia.escena_final(), 2, _tras_ruinas)
 
@@ -1234,7 +1383,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", [])})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	historias_prueba += 1
 	if historias_prueba >= objetivo_prueba:
@@ -1267,6 +1416,35 @@ func _registrar_prueba(fin: Array) -> void:
 		for x in informe:
 			remates += x["remates"]
 			rayo += x["rayo"]
+		var rs := 0
+		var rv := 0
+		var rf := 0
+		for x in informe:
+			rs += x["rayos"]
+			rv += x["rayo_vacio"]
+			rf += x["rayo_fallos"]
+		print("PRUEBA RAYO: %d rayos de Segunda Piel, %d sin tocar a un enemigo cercano, %d golpes sin daño -> %s" % [rs, rv, rf, "OK" if rs > 0 and rv == 0 and rf == 0 else "FALLO"])
+		var piel_mal := 0
+		var inv_mal := 0
+		var con_piel := 0
+		var con_inv := 0
+		var rendic := 0
+		var segundas := 0
+		var antes := 0
+		for x in informe:
+			antes += x["poder_antes"]
+			if x["lineas"] >= 2 and x["llego_mercado"] and not x["desperto"]:
+				con_piel += 1
+				if not x["piel_ok"] or not x["qte_piel"]:
+					piel_mal += 1
+			if x["lineas"] == 3 and not x["desperto"]:
+				con_inv += 1
+				rendic += x["qte_rendido"]
+				segundas += int(x["qte_segunda"])
+				# o lo aprendió entrenando, o se rindió (y entonces no lo tiene)
+				if x["invocar_ok"] != x["qte_invocar"]:
+					inv_mal += 1
+		print("PRUEBA ENTRENAMIENTOS: %d con Segunda Piel entrenada (%d mal), %d con INVOCAR (%d rendiciones, %d segundas oportunidades, %d mal), %d poderes usados antes de aprenderlos -> %s" % [con_piel, piel_mal, con_inv, rendic, segundas, inv_mal, antes, "OK" if piel_mal == 0 and inv_mal == 0 and antes == 0 else "FALLO"])
 		print("PRUEBA REMATES: %d escenas de remate vistas, el rayo golpeó %d veces -> %s" % [remates, rayo, "OK" if remates >= jefes and jefes > 0 and rayo > 0 else "FALLO"])
 		var duelos := 0
 		var ganados := 0

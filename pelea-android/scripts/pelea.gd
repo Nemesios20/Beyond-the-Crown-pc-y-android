@@ -1006,11 +1006,23 @@ func remate(h, rival, color: Color, nombre: String, despues: Callable = Callable
 func rayo_remate(h, color: Color) -> void:
 	if not is_instance_valid(h):
 		return
+	# Apunta al enemigo más cercano, aunque esté más arriba o más abajo en la calle
+	var objetivo = _rival_cercano(h)
+	var origen := Vector2(h.p.x, h.p.y)
+	var direccion := Vector2(h.dir, 0)
+	if objetivo != null and is_instance_valid(objetivo):
+		if abs(objetivo.p.x - h.p.x) > 2:
+			h.dir = int(sign(objetivo.p.x - h.p.x))
+		direccion = Vector2(objetivo.p.x - h.p.x, objetivo.p.y - h.p.y)
+		if abs(direccion.x) < 30:
+			direccion.x = h.dir * 30.0
+		direccion = direccion.normalized()
 	var fin_x: float = cam + ancho_vista() + 20 if h.dir > 0 else cam - 20
-	var largo_rayo: float = abs(fin_x - h.p.x)
+	var largo_rayo: float = max(abs(fin_x - h.p.x) / max(abs(direccion.x), 0.3), 60.0)
+	var fin := origen + direccion * largo_rayo
 	var rayo = preload("res://scripts/rayo.gd").new()
-	rayo.desde = Vector2(h.p.x + h.dir * 12, h.p.y - 20)
-	rayo.hasta = Vector2(fin_x, h.p.y - 20)
+	rayo.desde = origen + direccion * 12 + Vector2(0, -20)
+	rayo.hasta = fin + Vector2(0, -20)
 	rayo.ancho = 14.0
 	rayo.col = color
 	rayo.dur = 0.65
@@ -1020,14 +1032,27 @@ func rayo_remate(h, color: Color) -> void:
 	shake = 0.4
 	Sonido.tocar("magia", 0.5)
 	var dano: float = h.dano * 6.0 * h.potencia_magia()
-	for o in rivales_de(h):
-		var dx: float = (o.p.x - h.p.x) * h.dir
-		if dx > -10 and dx < largo_rayo + 10 and abs(o.p.y - h.p.y) < 26:
+	var golpes_antes: int = Juego.partida.get("rayo_golpes", 0)
+	# Todos los enemigos vivos, también los que están en el suelo (rivales_de los dejaría fuera)
+	for o in actores.filter(func(x): return is_instance_valid(x) and x.equipo != h.equipo and x.vivo()):
+		var punto := Vector2(o.p.x, o.p.y)
+		var cerca: Vector2 = Geometry2D.get_closest_point_to_segment(punto, origen, fin)
+		if punto.distance_to(cerca) < 30:
+			# El rayo atraviesa la protección de quien está en el suelo o levantándose
+			o.invuln = 0.0
+			if o.estado == "caido":
+				o._estado("levanta")
+			var antes: float = o.vida
 			o.recibir(dano, h.dir, 160, true, h)
+			if o.vida >= antes:
+				Juego.partida["rayo_fallos"] = Juego.partida.get("rayo_fallos", 0) + 1
 			_estallido(o.p, color)
 			Juego.partida["rayo_golpes"] = Juego.partida.get("rayo_golpes", 0) + 1
+	Juego.partida["rayos"] = Juego.partida.get("rayos", 0) + 1
+	if objetivo != null and is_instance_valid(objetivo) and objetivo.vivo() and Juego.partida.get("rayo_golpes", 0) == golpes_antes and abs(objetivo.p.x - h.p.x) < ancho_vista():
+		Juego.partida["rayo_vacio"] = Juego.partida.get("rayo_vacio", 0) + 1
 	for k in 10:
-		_chispa(Vector2(h.p.x + h.dir * k * largo_rayo / 10.0, h.p.y - 18), color)
+		_chispa(origen + direccion * (k * largo_rayo / 10.0) + Vector2(0, -18), color)
 
 ## Avisa una vez cuando la Coronación (INVOCAR) está lista
 func _avisar_despertar() -> void:
@@ -1114,6 +1139,7 @@ func _revisar_despertar() -> void:
 	h["lineas"] = 3
 	h["vara"] = randi() % Mundo.VARAS.size()
 	h["desperto"] = true
+	h["invocar_ok"] = true
 	heroe._poner_vara()
 	Juego.logro("despertar")
 	Juego.logro("vara")

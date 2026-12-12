@@ -10,7 +10,9 @@ const Historia := preload("res://scripts/historia.gd")
 const ORO := Color("#ffd65a")
 var fin: Array = ["", ""]      # [título del final, texto], lo pone main.gd
 var planos: Array = []         # [plano, segundos, texto]
-const VEL_TEXTO := 26.0   # letras por segundo (más despacio para leer con calma)
+const VEL_TEXTO := 32.0   # letras por segundo
+const ESPERA_MAX := 2.0   # segundos que espera tu toque antes de seguir sola
+var espera_t := 0.0
 var esperando := false     # el plano terminó y espera a que toques
 var saliendo := false
 var aviso_seguir: Label
@@ -136,15 +138,19 @@ func _process(delta: float) -> void:
 
 ## Duración real del plano: al menos lo que tarda en leerse el texto, con calma
 func dur_plano() -> float:
-	return max(float(planos[n][1]), texto.text.length() / VEL_TEXTO + 2.5)
+	return max(float(planos[n][1]), texto.text.length() / VEL_TEXTO + 1.5)
 
 ## El plano se queda quieto al final hasta que tocas (en la prueba automática sigue solo)
 func _avanzar_tiempo(delta: float) -> void:
 	var d := dur_plano()
 	esperando = false
 	if not saliendo and not Juego.prueba and t >= d - 0.45:
-		t = d - 0.45
-		esperando = true
+		espera_t += delta
+		if espera_t < ESPERA_MAX:
+			t = d - 0.45
+			esperando = true
+	else:
+		espera_t = 0.0
 	texto.visible_characters = int(t * VEL_TEXTO)
 	if aviso_seguir != null:
 		aviso_seguir.visible = esperando and fmod(total, 1.0) < 0.65

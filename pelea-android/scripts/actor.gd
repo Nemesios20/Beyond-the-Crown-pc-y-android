@@ -553,10 +553,10 @@ func _intentar_magia() -> void:
 		Sonido.tocar("boton", 0.6)
 
 func especial_listo() -> String:
-	var lineas: int = Juego.heroe["lineas"]
-	if lineas == 1:
+	# sin la Segunda Piel aprendida, el botón especial es el golpe de escuela
+	if not Juego.piel_lista():
 		return "escuela" if linea >= 50 else ""
-	if lineas == 3 and piel_t > 0:
+	if piel_t > 0 and Juego.invocar_listo():
 		return "coronacion" if linea >= 100 else ""
 	return "segunda" if linea >= 100 else ""
 
@@ -568,6 +568,8 @@ func _especial() -> void:
 			Juego.logro("escuela")
 			pelea.golpe_escuela(self)
 		"segunda":
+			if not Juego.piel_lista():
+				Juego.partida["poder_antes"] = Juego.partida.get("poder_antes", 0) + 1
 			linea = 0
 			var sp: Array = Mundo.SEGUNDA_PIEL[Juego.heroe["magia"]]
 			piel = sp[2].duplicate()
@@ -577,6 +579,8 @@ func _especial() -> void:
 				pelea.rayo_remate(self, Color(magia_info[3]))
 				pelea.anunciar_poder("SEGUNDA PIEL", sp[0], sp[1], Color(magia_info[3])), "segunda")
 		"coronacion":
+			if not Juego.invocar_listo():
+				Juego.partida["poder_antes"] = Juego.partida.get("poder_antes", 0) + 1
 			linea = 0
 			Juego.logro("coronacion")
 			var v: Array = Mundo.VARAS[Juego.heroe["vara"]]

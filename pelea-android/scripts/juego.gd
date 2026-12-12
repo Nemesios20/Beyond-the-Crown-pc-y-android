@@ -42,6 +42,9 @@ const LOGROS := [
 	["segunda", "Segunda Piel", "Transfórmate con tu Segunda Piel.", false],
 	["coronacion", "Coronación", "Invoca a la deidad de tu Magic Cane.", false],
 	["despertar", "La tercera chispa", "Despierta tu tercera línea en plena batalla.", false],
+	["entreno_piel", "Piel nueva", "Aprende tu Segunda Piel en el entrenamiento.", false],
+	["entreno_invocar", "La voz de la vara", "Supera el entrenamiento del INVOCAR.", false],
+	["vara_rendido", "Otro día será", "Ríndete en el entrenamiento del INVOCAR.", true],
 	["vara", "La vara te eligió", "Consigue una Magic Cane.", false],
 	["historia", "Primera leyenda", "Termina una historia.", false],
 	["historias5", "Coleccionista de destinos", "Termina 5 historias.", false],
@@ -114,6 +117,14 @@ func capitulo_de(e: int) -> int:
 var partida := {}       # contadores de esta historia
 var prueba := false     # modo de prueba automática (sin pantalla)
 var rng := RandomNumberGenerator.new()
+
+## ¿Ya aprendió la Segunda Piel? (partidas viejas sin la marca: sí)
+func piel_lista() -> bool:
+	return heroe["lineas"] >= 2 and heroe.get("piel_ok", true)
+
+## ¿Ya domina el INVOCAR de su Magic Cane?
+func invocar_listo() -> bool:
+	return heroe["lineas"] == 3 and heroe.get("invocar_ok", true)
 
 func _ready() -> void:
 	rng.randomize()
@@ -287,6 +298,10 @@ func nuevo_heroe(apariencia: Dictionary) -> void:
 	var r := rng.randf()
 	h["lineas"] = 1 if r < 0.70 else (2 if r < 0.95 else 3)
 	h["destino3"] = h["lineas"] == 2 and rng.randf() < 0.35
+	# la Segunda Piel y el INVOCAR se ganan entrenando (no se saben desde el principio)
+	h["piel_ok"] = false
+	h["invocar_ok"] = false
+	h["invocar_rendido"] = false
 	h["vara"] = rng.randi() % Mundo.VARAS.size() if h["lineas"] == 3 else -1
 	h["escuela"] = "S" if h["clase"] == "Noble" else ""
 	# lo mismo que en el juego de texto: giro de prestigio, marcas y maldición

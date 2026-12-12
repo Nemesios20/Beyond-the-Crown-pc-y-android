@@ -338,6 +338,44 @@ static func tras_prueba(n: int, gano: bool) -> Array:
 			r.append(L("mentor", "No pasaste la Prueba de Ascenso. No serás Visionario Divino... pero salvaste a {F}, y el reino no lo va a olvidar."))
 	return r
 
+# ---------------------------------------------------------
+# Entrenamientos: la Segunda Piel (2.º año, con tu mentor) y el INVOCAR
+# ---------------------------------------------------------
+static func entreno_piel_intro() -> Array:
+	var sp: Array = Mundo.SEGUNDA_PIEL[Juego.heroe["magia"]]
+	return [L("narrador", "Una mañana de invierno, {M} te despierta antes del amanecer y te lleva al patio vacío."),
+		L("mentor", "Tienes más de una línea, {H}. Eso significa que dentro de ti duerme una Segunda Piel: tu magia puede cubrirte como una armadura."),
+		L("mentor", "La tuya se llama " + sp[0] + ". Pero no aparece sola. Hay que llamarla con el cuerpo y con la cabeza a la vez."),
+		L("mentor", "Haz lo que yo te diga, justo cuando te lo diga. Si fallas, empezamos otra vez. Tenemos toda la mañana.")]
+
+static func entreno_piel_fin() -> Array:
+	var sp: Array = Mundo.SEGUNDA_PIEL[Juego.heroe["magia"]]
+	return [L("narrador", "Tu magia te envuelve de golpe. " + sp[1]),
+		L("mentor", "¡Ahí está! " + sp[0] + ". Desde hoy, cuando tu barra de línea se llene, toca 2ª PIEL en la pelea."),
+		L("narrador", "(Aprendiste la Segunda Piel: " + sp[0] + ".)")]
+
+static func entreno_invocar_intro(segunda: bool) -> Array:
+	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
+	if segunda:
+		return [L("narrador", "Frente a las ruinas, tu Magic Cane tiembla en tu mano. Esta vez no espera a que la llames."),
+			L("narrador", "—Me rendiste una vez —susurra " + v[1] + "—. Te doy una última oportunidad. Será más difícil. Si fallas, pelearás sin mí.")]
+	return [L("narrador", "La noche antes del torneo no puedes dormir. Tu Magic Cane brilla sola sobre la mesa."),
+		L("narrador", "Una voz antigua llena el cuarto: —Soy " + v[1] + ". Me llevas desde niñ{O}, pero nunca me has llamado de verdad."),
+		L("narrador", "—Si quieres mi poder, demuéstrame que puedes soportarlo. No será fácil. Puedes intentarlo cuantas veces quieras... o rendirte."),
+		L("mentor", "(Desde el pasillo) ¿{H}? ...Ah. Ya te habló. Nadie puede ayudarte con esto. Solo tú.")]
+
+static func entreno_invocar_fin(exito: bool, segunda: bool) -> Array:
+	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
+	if exito:
+		return [L("narrador", "La luz de la vara te atraviesa y por un instante ves detrás de ti la figura de " + v[1] + "."),
+			L("narrador", "—Ahora sí —dice—. Cuando estés en tu Segunda Piel y tu línea vuelva a llenarse, llámame: toca INVOCAR."),
+			L("narrador", "(Aprendiste a INVOCAR: " + v[3] + ".)")]
+	if segunda:
+		return [L("narrador", "La luz de la vara se apaga del todo. " + v[1] + " ya no responde."),
+			L("heroe", "Entonces lo haré con mis propias manos.")]
+	return [L("narrador", "Dejas la vara sobre la mesa. La voz se calla, pero la luz no se apaga del todo."),
+		L("narrador", "—Volveré a preguntarte —susurra—. Antes de la pelea más importante.")]
+
 ## La noche antes del torneo: otra decisión con consecuencias
 static func antes_torneo() -> Array:
 	var r := [L("narrador", "La noche antes del torneo, un alumno encapuchado te para en un pasillo y te enseña un frasco que brilla."),

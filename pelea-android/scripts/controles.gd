@@ -71,7 +71,7 @@ func _draw() -> void:
 			progreso = 1.0 - h.cd_rueda / 0.9
 			listo = h.cd_rueda <= 0
 		if h != null and b[0] == "especial":
-			var meta := 50.0 if Juego.heroe["lineas"] == 1 else 100.0
+			var meta := 50.0 if not Juego.piel_lista() else 100.0
 			progreso = clamp(h.linea / meta, 0.0, 1.0)
 			listo = h.especial_listo() != ""
 		var alfa := 0.45 if pulsado else (0.16 if listo else 0.07)
@@ -221,9 +221,8 @@ func _aplicar_joy() -> void:
 
 ## Qué dice el botón especial según tus líneas y lo que tienes listo
 func _texto_especial(h) -> String:
-	var lineas: int = Juego.heroe["lineas"]
-	if lineas == 1:
+	if not Juego.piel_lista():
 		return "ESCUELA"
-	if lineas == 3 and h.piel_t > 0:
+	if h.piel_t > 0 and Juego.invocar_listo():
 		return "INVOCAR"
 	return "2ª PIEL"
