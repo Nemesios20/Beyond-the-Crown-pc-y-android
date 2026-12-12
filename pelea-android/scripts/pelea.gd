@@ -408,6 +408,7 @@ func _danar_objeto(ob: Dictionary, _dano: float) -> void:
 				spr.texture = Arte.objeto(tipo))
 		return
 	objetos.erase(ob)
+	Sonido.tocar("romper", randf_range(0.9, 1.1))
 	ob["s"].queue_free()
 	_estallido(ob["p"], Color("#c8945a"))
 	Juego.partida["rotos"] = Juego.partida.get("rotos", 0) + 1
@@ -454,7 +455,7 @@ func _recoger(r: Dictionary) -> void:
 		Juego.logro("cristal")
 		anunciar_mini("+MAGIA", Color("#6ac0ff"), heroe)
 	Juego.partida["recogidos"] = Juego.partida.get("recogidos", 0) + 1
-	Sonido.tocar("logro", 1.6)
+	Sonido.tocar("vida" if r["tipo"] == "comida" else "cristal")
 	_quitar_recogible(r)
 
 func _quitar_recogible(r: Dictionary) -> void:
@@ -571,8 +572,13 @@ func _entrada_jefe(t: String) -> void:
 	if not mini.is_empty():
 		cartel = mini.get("cartel", "¡DUELO!")
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
-	Sonido.musica("jefe")
+	Sonido.musica(_musica_jefe())
+	Sonido.tocar("alarma")
 	shake = 0.4
+
+## En las ruinas sigue sonando la canción del jugador también con el jefe
+func _musica_jefe() -> String:
+	return "ruinas" if Juego.MUSICA_ETAPA[etapa] == "ruinas" else "jefe"
 
 func _nombre_jefe(a) -> String:
 	match a.tipo:
@@ -659,6 +665,7 @@ func _avisar_inmune(a, alc: float) -> void:
 		var dx: float = (o.p.x - a.p.x) * a.dir
 		if dx > -6 and dx < alc + 6 and abs(o.p.y - a.p.y) <= 9:
 			anunciar_mini("¡INMUNE!", Color("#ffe080"), o)
+			Sonido.tocar("inmune")
 			t_inmune = 0.6
 			return
 
@@ -694,7 +701,7 @@ func golpear(a, alc: float, dano: float, retroceso: float, derriba: bool, exclui
 		hits.append(o)
 		_chispa(Vector2(o.p.x - a.dir * 4, o.p.y - 16 - o.z), Color.WHITE)
 	if not hits.is_empty():
-		Sonido.tocar("golpe", randf_range(0.9, 1.1))
+		Sonido.tocar("golpe_fuerte" if derriba else "golpe", randf_range(0.9, 1.1))
 		hitstop = 0.08 if derriba else 0.045
 		if derriba:
 			shake = 0.15
@@ -1303,6 +1310,7 @@ func _cerrar_panel() -> void:
 	pausado = false
 
 func mostrar_pausa() -> void:
+	Sonido.tocar("pausa")
 	var tactil_txt := "Controles táctiles: %s" % ("SÍ" if controles.activo else "NO")
 	_panel("Pausa", "Teclado: flechas/WASD mover · J golpe · K salto\nU esquiva · L magia · I especial · Esc pausa", [
 		["Continuar", _cerrar_panel],
@@ -1315,7 +1323,7 @@ func mostrar_pausa() -> void:
 			Juego.datos["musica"] = not Juego.datos.get("musica", true)
 			Juego.guardar()
 			if Juego.datos["musica"]:
-				Sonido.musica(Juego.MUSICA_ETAPA[etapa] if jefe_activo == null else "jefe")
+				Sonido.musica(Juego.MUSICA_ETAPA[etapa] if jefe_activo == null else _musica_jefe())
 			else:
 				Sonido.parar_musica()
 			mostrar_pausa()],

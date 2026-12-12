@@ -25,17 +25,64 @@ func _ready() -> void:
 		p.volume_db = -8
 		add_child(p)
 		jugadores.append(p)
-	sonidos["golpe"] = _crear(0.12, func(t, k): return _ruido() * (1.0 - k) * 0.9 + sin(t * TAU * 90) * (1.0 - k) * 0.6)
-	sonidos["aire"] = _crear(0.08, func(t, k): return _ruido() * (1.0 - k) * 0.35)
-	sonidos["magia"] = _crear(0.25, func(t, k): return _cuadrada(t, 300 + 700 * k) * (1.0 - k) * 0.4)
-	sonidos["salto"] = _crear(0.12, func(t, k): return _cuadrada(t, 250 + 400 * k) * (1.0 - k) * 0.35)
-	sonidos["ko"] = _crear(0.35, func(t, k): return _cuadrada(t, 400 - 320 * k) * (1.0 - k) * 0.45)
-	sonidos["dano"] = _crear(0.18, func(t, k): return _cuadrada(t, 180 - 80 * k) * (1.0 - k) * 0.5 + _ruido() * 0.2 * (1.0 - k))
-	sonidos["poder"] = _crear(0.9, func(t, k): return _cuadrada(t, [262, 330, 392, 523, 659, 784][int(k * 6) % 6]) * (1.0 - k * 0.7) * 0.35)
-	sonidos["texto"] = _crear(0.03, func(t, k): return _cuadrada(t, 660) * 0.15)
-	sonidos["boton"] = _crear(0.07, func(t, k): return _cuadrada(t, 520 + 300 * k) * 0.3)
-	sonidos["rueda"] = _crear(0.18, func(t, k): return _ruido() * (1.0 - k) * 0.25 + _cuadrada(t, 140 + 120 * k) * (1.0 - k) * 0.2)
-	sonidos["logro"] = _crear(0.5, func(t, k): return _cuadrada(t, [523, 659, 784, 1046][int(k * 4) % 4]) * 0.3)
+	_crear_sonidos()
+	# todos los botones del juego suenan al tocarlos
+	get_tree().node_added.connect(_al_crear_nodo)
+
+func _al_crear_nodo(n: Node) -> void:
+	if n is BaseButton:
+		var b: BaseButton = n
+		b.pressed.connect(func():
+			var tx: String = b.text if b is Button else ""
+			if tx.begins_with("Volver") or tx.begins_with("Salir") or tx.begins_with("Atrás") or tx.begins_with("Cerrar"):
+				tocar("atras")
+			elif tx == "<" or tx == ">":
+				tocar("cursor")
+			else:
+				tocar("boton"))
+
+## Todos los efectos se fabrican aquí con ondas sencillas (sin archivos)
+func _crear_sonidos() -> void:
+	# golpe: un "pum" grave que baja de tono más un chasquido de ruido
+	sonidos["golpe"] = _crear(0.13, func(t, k): return (_ruido_suave(0.5) * pow(1.0 - k, 3.0) * 0.8 + sin(t * TAU * (160.0 - 110.0 * k)) * pow(1.0 - k, 2.0) * 0.9), 0.7)
+	# golpe fuerte (remate de combo): más largo y grave, con eco
+	sonidos["golpe_fuerte"] = _crear(0.3, func(t, k): return (_ruido_suave(0.35) * pow(1.0 - k, 2.5) * 0.9 + sin(t * TAU * (120.0 - 85.0 * k)) * pow(1.0 - k, 1.5) + _cuadrada(t, 70.0) * pow(1.0 - k, 4.0) * 0.3), 0.6)
+	# aire: un zumbido de ruido que sube y baja (puño que corta el aire)
+	sonidos["aire"] = _crear(0.1, func(t, k): return _ruido_suave(0.15 + k * 0.5) * sin(k * PI) * 0.5)
+	# voltereta: un "fiuuu" de ruido que se abre
+	sonidos["rueda"] = _crear(0.22, func(t, k): return _ruido_suave(0.08 + k * 0.4) * sin(k * PI) * 0.55 + _triangulo(t, 220.0 + 260.0 * k) * (1.0 - k) * 0.12)
+	sonidos["magia"] = _crear(0.3, func(t, k): return (_cuadrada(t, 300.0 + 900.0 * k) * 0.25 + _triangulo(t, 600.0 + 1400.0 * k) * 0.25) * (1.0 - k) * (0.7 + 0.3 * sin(t * 90.0)))
+	sonidos["salto"] = _crear(0.14, func(t, k): return _cuadrada(t, 220.0 + 520.0 * k) * (1.0 - k) * 0.3)
+	sonidos["aterriza"] = _crear(0.08, func(t, k): return (_ruido_suave(0.3) * 0.4 + sin(t * TAU * 90.0) * 0.6) * pow(1.0 - k, 2.0), 0.9)
+	sonidos["ko"] = _crear(0.45, func(t, k): return _cuadrada(t, 420.0 - 340.0 * k) * (1.0 - k) * 0.4 + _ruido_suave(0.2) * pow(1.0 - k, 3.0) * 0.3)
+	sonidos["dano"] = _crear(0.2, func(t, k): return _cuadrada(t, 200.0 - 110.0 * k) * (1.0 - k) * 0.45 + _ruido_suave(0.4) * 0.25 * (1.0 - k))
+	sonidos["poder"] = _crear(0.9, func(t, k): return (_cuadrada(t, [262, 330, 392, 523, 659, 784][int(k * 6) % 6]) * 0.25 + _triangulo(t, [523, 659, 784, 1046, 1318, 1568][int(k * 6) % 6]) * 0.2) * (1.0 - k * 0.7))
+	sonidos["texto"] = _crear(0.025, func(t, k): return _triangulo(t, 700.0) * (1.0 - k) * 0.3)
+	# botones del menú
+	sonidos["boton"] = _crear(0.08, func(t, k): return (_cuadrada(t, 660.0) if k < 0.4 else _cuadrada(t, 990.0)) * (1.0 - k) * 0.28)
+	sonidos["atras"] = _crear(0.09, func(t, k): return (_cuadrada(t, 660.0) if k < 0.4 else _cuadrada(t, 440.0)) * (1.0 - k) * 0.28)
+	sonidos["cursor"] = _crear(0.04, func(t, k): return _triangulo(t, 880.0) * (1.0 - k) * 0.4)
+	sonidos["pausa"] = _crear(0.22, func(t, k): return _cuadrada(t, [784, 523, 784, 1046][int(k * 4) % 4]) * (1.0 - k * 0.5) * 0.25)
+	# cajas que se rompen: crujido de ruido con chasquidos
+	sonidos["romper"] = _crear(0.3, func(t, k): return _ruido_suave(0.7) * pow(1.0 - k, 2.0) * (0.6 + 0.4 * float(int(t * 60.0) % 2)) * 0.8 + sin(t * TAU * 110.0) * pow(1.0 - k, 4.0) * 0.5, 0.7)
+	# recoger: comida (notas que suben) y cristal (campanita brillante)
+	sonidos["vida"] = _crear(0.3, func(t, k): return _triangulo(t, [523, 659, 784, 1046][int(k * 4) % 4]) * (1.0 - k * 0.6) * 0.45)
+	sonidos["cristal"] = _crear(0.4, func(t, k): return (sin(t * TAU * 1568.0) * 0.4 + sin(t * TAU * 2093.0) * 0.25) * pow(1.0 - k, 2.0) + _triangulo(t, 1046.0 if k < 0.25 else 1318.0) * (1.0 - k) * 0.2)
+	# golpe a un jefe que no recibe daño: un "clinc" metálico
+	sonidos["inmune"] = _crear(0.25, func(t, k): return (sin(t * TAU * 1200.0) * 0.5 + sin(t * TAU * 1730.0) * 0.35) * pow(1.0 - k, 3.0))
+	# aparece un jefe: dos notas graves de alarma
+	sonidos["alarma"] = _crear(0.8, func(t, k): return _cuadrada(t, 110.0 if fmod(k * 4.0, 2.0) < 1.0 else 98.0) * (1.0 - k * 0.6) * 0.35 + _ruido_suave(0.1) * 0.15 * (1.0 - k))
+	sonidos["logro"] = _crear(0.6, func(t, k): return (_cuadrada(t, [523, 659, 784, 1046, 1046][int(k * 5) % 5]) * 0.22 + _triangulo(t, [1046, 1318, 1568, 2093, 2093][int(k * 5) % 5]) * 0.18) * (1.0 if k < 0.8 else (1.0 - k) * 5.0))
+
+var _ultimo_ruido := 0.0
+## Ruido "suave": filtrado para que suene menos áspero (0 = muy grave, 1 = áspero)
+func _ruido_suave(brillo: float) -> float:
+	_ultimo_ruido = lerpf(_ultimo_ruido, _ruido(), clamp(brillo, 0.02, 1.0))
+	return _ultimo_ruido * (1.0 + (1.0 - brillo) * 1.5)
+
+func _triangulo(t: float, f: float) -> float:
+	var x := fmod(t * f, 1.0)
+	return 4.0 * x - 1.0 if x < 0.5 else 3.0 - 4.0 * x
 
 func _ruido() -> float:
 	return randf() * 2.0 - 1.0
@@ -43,13 +90,13 @@ func _ruido() -> float:
 func _cuadrada(t: float, f: float) -> float:
 	return 1.0 if fmod(t * f, 1.0) < 0.5 else -1.0
 
-func _crear(dur: float, f: Callable) -> AudioStreamWAV:
+func _crear(dur: float, f: Callable, ganancia: float = 1.0) -> AudioStreamWAV:
 	var n := int(MR * dur)
 	var bytes := PackedByteArray()
 	bytes.resize(n * 2)
 	for i in n:
 		var t := float(i) / MR
-		var v: float = clamp(f.call(t, float(i) / n), -1.0, 1.0)
+		var v: float = clamp(f.call(t, float(i) / n) * ganancia, -1.0, 1.0)
 		bytes.encode_s16(i * 2, int(v * 20000))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS

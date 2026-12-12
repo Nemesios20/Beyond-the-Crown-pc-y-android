@@ -330,6 +330,8 @@ func _aterrizar() -> void:
 		Juego.logro("pisoton")
 		_estado("quieto")
 	elif estado in ["salto", "patada"]:
+		if self == pelea.heroe:
+			Sonido.tocar("aterriza")
 		_estado("quieto")
 	elif estado == "volando":
 		_estado("caido")

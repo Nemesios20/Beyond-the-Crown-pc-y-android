@@ -360,7 +360,8 @@ func _fin_escritura() -> void:
 		opciones_box.add_child(b)
 
 func _elegir(efecto: String) -> void:
-	Sonido.tocar("boton")
+	if Juego.prueba:
+		Sonido.tocar("boton")
 	var pel := Historia.pelea_de(efecto)
 	if not pel.is_empty():
 		esperando_opcion = false

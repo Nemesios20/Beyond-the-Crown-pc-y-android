@@ -200,6 +200,24 @@ func _captura(que: String) -> void:
 			Juego.heroe["escuela"] = ""
 			var vc = VaraCine.new()
 			add_child(vc)
+		"sonidos":
+			for n2 in Sonido.sonidos:
+				var st: AudioStreamWAV = Sonido.sonidos[n2]
+				var d: PackedByteArray = st.data
+				var pico := 0.0
+				var suma := 0.0
+				var cuantos := d.size() / 2
+				for i2 in cuantos:
+					var v: float = abs(d.decode_s16(i2 * 2)) / 32767.0
+					pico = max(pico, v)
+					suma += v * v
+				print("SFX %-13s dur=%.2f pico=%.2f rms=%.3f" % [n2, cuantos / 22050.0, pico, sqrt(suma / cuantos)])
+				st.save_to_wav("user://sfx_" + n2 + ".wav")
+			print("SFX CARPETA ", ProjectSettings.globalize_path("user://"))
+			for c in ["titulo", "intro", "pueblo", "patio", "bosque", "mercado", "biblioteca", "torneo", "ruinas", "jefe", "final", "caida", "vara"]:
+				var cs = Sonido._cancion(c)
+				print("MUSICA %s -> %s" % [c, "%.1f s" % cs.get_length() if cs != null else "FALTA"])
+			get_tree().quit()
 		"pasado":
 			# revisa el recuerdo de las 15 varas y los planos nuevos
 			Juego.heroe["lineas"] = 3
@@ -363,9 +381,7 @@ func _boton(padre: Node, texto: String, accion: Callable, alto: int = 46) -> But
 	var b := Button.new()
 	b.text = texto
 	b.custom_minimum_size = Vector2(0, alto)
-	b.pressed.connect(func():
-		Sonido.tocar("boton")
-		accion.call())
+	b.pressed.connect(func(): accion.call())
 	padre.add_child(b)
 	return b
 
@@ -440,7 +456,6 @@ func selector_prueba() -> void:
 			b.custom_minimum_size = Vector2(44, 34)
 			b.pressed.connect(func():
 				sel[clave] = (sel[clave] + d + opciones.size()) % opciones.size()
-				Sonido.tocar("boton")
 				ref[0].call())
 			fila.add_child(b)
 			if d < 0:
@@ -722,7 +737,6 @@ func creador() -> void:
 	ir.add_theme_color_override("font_color", Color("#ffe38a"))
 
 func _cambiar_aspecto(clave: String, d: int, n: int) -> void:
-	Sonido.tocar("boton")
 	if clave == "genero":
 		aspecto["genero"] = "F" if aspecto["genero"] == "M" else "M"
 	else:
