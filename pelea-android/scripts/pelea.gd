@@ -11,8 +11,8 @@ const Hud := preload("res://scripts/hud.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
-const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta"}
+const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta"}
 
 var etapa := 0
 var mundo: Node2D
@@ -80,6 +80,17 @@ func _ready() -> void:
 	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
 	if etapa == 2 and mini.is_empty() and Juego.partida.get("aliado", "amigo2") != "" and Juego.partida.get("camino", "") != "sombra":
 		aliado = _crear("aliado", 0, Vector2(120, 160))
+	# los sucesos de la vida y la vara maldita también cambian las peleas
+	var pa: Dictionary = Juego.partida
+	heroe.vida_max *= 1.0 + float(pa.get("bono_vida", 0.0))
+	heroe.dano *= 1.0 + float(pa.get("bono_dano", 0.0))
+	if int(pa.get("maldita", -1)) >= 0:
+		heroe.dano *= 1.3
+		heroe.vida_max *= 0.8
+	heroe.vida = heroe.vida_max
+	if mini.is_empty() and pa.get("enfermo", false):
+		pa["enfermo"] = false
+		heroe.vida = heroe.vida_max * 0.7
 	if mini.is_empty():
 		# lo que elegiste antes cambia esta pelea
 		if etapa == 2 and Juego.partida.get("bendicion", false):
@@ -168,6 +179,15 @@ func _olas(e: int) -> Array:
 				{"x": 680, "e": ["libro", "libro", "libro", "tinta", "tinta"]},
 				{"x": 980, "e": ["tinta", "libro", "tinta", "libro", "libro", "tinta"]},
 				{"x": 1280, "e": ["guardian", "libro", "libro"], "jefe": "guardian"},
+			]
+		8:
+			# la frontera: los monstruos que salen de la grieta del muro, y su caudillo
+			return [
+				{"x": 100, "e": ["goblin", "lobo", "goblin"]},
+				{"x": 380, "e": ["orco", "goblin", "goblin", "lobo"]},
+				{"x": 680, "e": ["lobo", "lobo", "orco", "goblin"]},
+				{"x": 980, "e": ["orco", "goblin", "lobo", "orco", "goblin"]},
+				{"x": 1280, "e": ["caudillo", "goblin", "lobo"], "jefe": "caudillo"},
 			]
 		1:
 			return [
@@ -372,7 +392,7 @@ func _oleadas(delta: float) -> void:
 # ---------------------------------------------------------
 ## Qué objetos hay en cada etapa (tipo y lugar), repartidos por el camino
 func _poner_objetos() -> void:
-	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"], ["barril", "farol"], ["caja", "barril"], ["caja", "farol"], ["farol", "caja"]][etapa]
+	var tipos: Array = [["farol", "caja"], ["barril", "caja"], ["caja", "barril"], ["barril", "farol"], ["caja", "barril"], ["caja", "farol"], ["farol", "caja"], ["caja", "barril"], ["barril", "caja"]][etapa]
 	var xs := []
 	for o in olas:
 		xs.append(o["x"] + 120)
@@ -1102,6 +1122,7 @@ func enemigo_vencido(a) -> void:
 				"prefecto": Juego.logro("prefecto")
 				"mercader": Juego.logro("mercader")
 				"guardian": Juego.logro("tinta")
+				"caudillo": Juego.logro("caudillo")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:

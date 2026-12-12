@@ -8,13 +8,14 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
 	"diablillo": {"vida": 22, "vel": 55, "dano": 6, "alcance": 12, "cd": 1.1},
 	"goblin": {"vida": 26, "vel": 60, "dano": 7, "alcance": 14, "cd": 1.0},
 	"orco": {"vida": 78, "vel": 30, "dano": 15, "alcance": 22, "cd": 1.8},
+	"caudillo": {"vida": 270, "vel": 34, "dano": 16, "alcance": 26, "cd": 1.6},
 	"lobo": {"vida": 30, "vel": 74, "dano": 8, "alcance": 15, "cd": 1.1},
 	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
 	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
@@ -217,6 +218,8 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ropa = [Color("#8a2a2a"), Color("#2a4a8a"), Color("#3a6a3a"), Color("#5a2a6a")][randi() % 4]
 		"guardian":
 			nombre = "El Guardián de Tinta"
+		"caudillo":
+			nombre = "El Caudillo de la Grieta"
 		"carterista":
 			# ladrones rápidos del mercado de noche
 			ap = Juego.apariencia_al_azar()
@@ -354,7 +357,7 @@ func _vel_mult() -> float:
 # ---------------------------------------------------------
 func _control_heroe(delta: float) -> void:
 	var dur_mult := 1.0 / _vel_mult()
-	mana = min(100.0, mana + 9.0 * (1.0 + 0.35 * Juego.mejora("recarga")) * delta)
+	mana = min(100.0, mana + 9.0 * (1.0 + 0.35 * Juego.mejora("recarga") + (0.25 if Juego.partida.get("mascota", false) else 0.0)) * delta)
 	if piel_t > 0:
 		piel_t -= delta
 		if "vida" in piel:
@@ -654,7 +657,7 @@ func _ia(delta: float) -> void:
 	if jefe and t_habilidad <= 0:
 		t_habilidad = randf_range(4.0, 7.0)
 		match tipo:
-			"golem", "capitan", "guardian":
+			"golem", "capitan", "guardian", "caudillo":
 				_estado("carga")
 				return
 			"prefecto", "examinador", "mercader":
@@ -680,9 +683,9 @@ func _ia(delta: float) -> void:
 	if tipo == "examinador" and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
 		pelea.invocar_secuaces(self, "alumno")
-	if tipo in ["capitan", "prefecto", "mercader", "guardian"] and invoco < 1 and vida < vida_max * 0.5:
+	if tipo in ["capitan", "prefecto", "mercader", "guardian", "caudillo"] and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
-		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro"}[tipo])
+		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro", "caudillo": "goblin"}[tipo])
 	# Disparos a distancia de alumnos y del rival
 	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
@@ -731,12 +734,12 @@ func _seguir_heroe(delta: float) -> void:
 		dir = h.dir
 
 func _ia_ataque() -> void:
-	var preparar := 0.35 if not tipo in ["golem", "guardian", "orco"] else 0.55
+	var preparar := 0.35 if not tipo in ["golem", "guardian", "orco", "caudillo"] else 0.55
 	if tipo in ["aliado", "rival", "campeon"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5)
+		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")
@@ -886,16 +889,19 @@ func _textura() -> Texture2D:
 			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
-		"goblin", "orco", "lobo":
+		"goblin", "orco", "lobo", "caudillo":
 			var pose_m := "quieto"
 			if estado == "camina":
 				pose_m = "camina"
-			elif estado == "ataque" and t_estado > (0.45 if tipo == "orco" else 0.2):
+			elif estado == "carga":
+				pose_m = "carga"
+			elif estado in ["ataque", "golpe_suelo"] and t_estado > (0.45 if tipo in ["orco", "caudillo"] else 0.2):
 				pose_m = "ataque"
 			var fase_m := int(anim_t * (8 if tipo == "lobo" else 6))
 			match tipo:
 				"goblin": return Arte.goblin(pose_m, fase_m)
 				"orco": return Arte.orco(pose_m, fase_m)
+				"caudillo": return Arte.caudillo(pose_m, fase_m)
 				_: return Arte.lobo(pose_m, fase_m)
 		"muneco":
 			return Arte.muneco(int(anim_t * 4), estado in ["dolor", "volando", "caido"])

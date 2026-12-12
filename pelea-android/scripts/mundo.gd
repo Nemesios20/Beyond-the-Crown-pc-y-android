@@ -297,8 +297,53 @@ const PALABRAS_DURAS := ["Nos arruinaste la vida.", "Ojalá fueras como los otro
 const FRASES := {"amigo": ["Oye, juntos nos va a ir mejor.", "No te preocupes, yo te cubro.", "Creo que vamos a hacer cosas grandes.", "Siempre me haces reír, aunque no lo notes."], "amigo2": ["En mi escuela hacemos las cosas distinto, ya verás.", "Me da igual el color de tu uniforme, mientras seas buena gente.", "Cuando quieras, nos vemos en el mercado."], "rival": ["No pienso perder contra ti.", "Mírame bien: algún día seré mejor que tú.", "Qué casualidad, siempre estás en mi camino."], "mentor": ["Todo poder tiene un precio.", "Escucha más de lo que hablas.", "Un Visionario no nace, se hace."], "villano": ["Este mundo se pudre desde su base.", "No me estorbes y no saldrás herido.", "Yo también fui como tú alguna vez."]}
 
 ## Devuelve una tabla de escenas por su nombre
+## El tercer año (del juego de texto)
+const TERCER_ANO := [
+	["Una misión de práctica", "Los maestros te envían a sellar una anomalía en la frontera: una grieta pequeña de la que salen chispas moradas.", [
+			["Ir por tu cuenta", "e", "Cumples la misión sin ayuda y la grieta se cierra.", "La anomalía te supera y tienen que rescatarte."],
+			["Ir con {F}", "r", "Con {F} a tu lado, todo sale perfecto.", "Discuten en pleno peligro y la grieta se ensancha."],
+			["Usar tu magia al máximo", "m", "{MAG} brilla como nunca y sella la grieta de un golpe.", "{MAG} se descontrola y la grieta escupe más chispas."]]],
+	["El día del Consejo", "Los Visionarios bajan a la frontera para revisar los muros, y alguien te pide opinar frente a todos.", [
+			["Hablar con franqueza", "s", "Tus palabras impresionan a todo el Consejo.", "Tu franqueza ofende a alguien importante."],
+			["Dejar que hable {F}", "r", "{F} brilla y tú ganas respeto por confiar en {OF}.", "A {F} le tiemblan las manos y todo se enreda."],
+			["Mostrar tu poder", "m", "{MAG} llena la sala y nadie dice nada.", "{MAG} se descontrola y rompe una ventana de la torre."]]],
+	["Un aliado en peligro", "{F} no vuelve de una patrulla y nadie sabe dónde está.", [
+			["Buscarl{OF} por tu cuenta", "e", "L{OF} encuentras atrapad{OF} entre las rocas y l{OF} sacas a tiempo.", "Llegas tarde: otros l{OF} encontraron antes, aunque aprendes algo."],
+			["Pedir ayuda a los Visionarios", "s", "Los Visionarios l{OF} rescatan gracias a tu aviso.", "Nadie te toma en serio hasta que es casi tarde."],
+			["Rastrearl{OF} con tu magia", "m", "{MAG} te guía hasta {OF}.", "{MAG} se pierde en el viento de la montaña."]]],
+	["La noche antes de volver", "Termina la misión en la frontera. Mañana vuelven a la academia, y luego llega el torneo. No puedes dormir.", [
+			["Entrenar hasta el amanecer", "e", "Llegas con el cuerpo listo.", "Llegas sin fuerzas."],
+			["Hablar con tus amigos junto al fuego", "r", "Te dan fuerzas para lo que viene.", "Terminan discutiendo por una tontería."],
+			["Meditar en silencio", "m", "Tu magia se siente más clara que nunca.", "Tu mente no se calla."]]],
+]
+
+## Las 8 varas malditas: [nombre, poder, precio]
+const VARAS_MALDITAS := [
+	["Vara del Ojo Hueco", "muestra el punto débil de cualquier enemigo", "tus recuerdos pierden poco a poco su color"],
+	["Vara de la Deuda", "convierte cada promesa en poder", "cada favor que recibes se cobra con intereses"],
+	["Vara del Último Latido", "te da fuerza justo antes de caer", "cada victoria te cuesta algo de salud"],
+	["Vara del Eco Hambriento", "repite tu magia dos veces", "tu voz suena cada vez menos humana"],
+	["Vara de Cuervos", "convoca bandadas que ven por ti", "la gente empieza a temerte"],
+	["Vara de la Niebla Blanca", "borra tu rastro y el de tus enemigos", "olvidas los nombres de quienes te rodean"],
+	["Vara Espina", "hiere a quien te hiere", "te sangra la mano cada vez que la usas"],
+	["Vara del Sueño Roto", "sueña las batallas antes de que ocurran", "casi no vuelves a dormir"],
+]
+
+## Sucesos de la vida que pasan entre capítulos: [texto, efecto]
+const SUCESOS := [
+	["Un maestro misterioso te enseña un truco en el patio y desaparece sin decir su nombre.", "truco"],
+	["Tu familia pierde mucho dinero por una mala inversión. Les mandas lo poco que ahorras.", "dinero"],
+	["Una enfermedad rara te deja semanas en cama. Te recuperas, pero todavía te cuesta respirar.", "enfermo"],
+	["Un animal mágico, pequeño y de ojos brillantes, te sigue hasta tu cuarto y decide quedarse contigo.", "mascota"],
+	["Un rumor falso sobre tu familia corre por la academia. Algunos dejan de hablarte.", "rumor"],
+	["Un incendio destruye parte de tu casa, pero los vecinos ayudan a reconstruirla.", "incendio"],
+	["Llega una carta de casa con un amuleto tejido a mano por tu familia.", "amuleto"],
+	["Encuentras en el patio una moneda antigua de {REINO}. Nadie sabe cómo llegó ahí.", "moneda"],
+]
+
 func tabla(nombre: String) -> Array:
 	match nombre:
+		"TERCER_ANO": return TERCER_ANO
 		"HOGAR": return HOGAR
 		"PRIMER_ANO": return PRIMER_ANO
 		"PRIMER_ANO_EXTRA": return PRIMER_ANO_EXTRA

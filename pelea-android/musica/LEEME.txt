@@ -11,8 +11,9 @@ El juego busca un archivo con estos nombres exactos:
   bosque     -> Capítulo 3: Bosque de las Linternas
   mercado    -> Capítulo 4: el mercado de noche (segundo año)
   biblioteca -> Capítulo 5: la biblioteca prohibida (segundo año)
-  torneo     -> Capítulo 6: el torneo
-  ruinas     -> Capítulo 7: las ruinas
+  frontera   -> Capítulo 6: la frontera (tercer año)
+  torneo     -> Capítulo 7: el torneo
+  ruinas     -> Capítulo 8: las ruinas
   jefe       -> cuando aparece un jefe
   final      -> la cinemática y la pantalla del final de la historia
   vara       -> la cinemática de la Magic Cane (si naciste con 3 líneas)
@@ -57,3 +58,4 @@ Cada vara tiene su propia canción para su cinemática: vara0.ogg ... vara14.ogg
 en el mismo orden que la lista de varas (0 = Aegis-Valkyrie, 1 = Chrono-Weaver, ... 14 = Sovereign-Crown).
 Si falta la de una vara, su cinemática queda en silencio.
 Los enlaces de BeepBox de todas las canciones están en herramientas/musica/enlaces.txt
+frontera: https://www.beepbox.co/#9n31sbkbl00e0ft1Ia3g0fj0er1i0o443T0v2u00f0q8111d04w2h0E0T0v2u00f0qx12251d04w1h0E0T0v1u00f0q00d04w1h0E0T2v3u02f0q011d04w0E0b4zhmu9GYTLwid19kd18Q8h8Q4BgQ4zgx4h4h4h4h4h4p23bFbXyie2wkCn0F8Wqi-Fn8QX60Tq3AQD7Q2-ALI98XHQCnsAzKFbWltszOBmnl9uK5_HQ50Q-qsF9du_RaG1SqLly_SyFXGKDBaYhGGR92jFKbFNJ23oo89AHJI12qp101ihHqEEExGqaceEEExqqacAEEExaqadGyyy4FEEMayyy3FEE02AlIayk25P1sAna5OhsEn85000

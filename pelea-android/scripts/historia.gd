@@ -286,8 +286,84 @@ static func tras_biblioteca() -> Array:
 	var r := [L("narrador", "El Guardián de Tinta se deshace en un charco negro. En el suelo queda una página arrancada: un mapa de unas ruinas lejanas.")]
 	r.append_array(escena_texto("SEGUNDO_ANO", 3))
 	r.append(L("mentor", "¿Qué hacían en la sección prohibida? ...No importa. Guarden ese mapa. Algo se está moviendo en {REINO}."))
-	r.append(L("narrador", "Pasa el resto del año. Ahora tienes 15 años, y mañana empieza el Torneo de las Tres Escuelas."))
+	r.append(L("narrador", "Pasa el resto del año. Ahora tienes 15 años, y empieza tu tercer año en {ESC}."))
 	return r
+
+# ---------------------------------------------------------
+# Tercer año: la frontera, la vara maldita y la vuelta para el torneo
+# ---------------------------------------------------------
+static func tercer_ano() -> Array:
+	var r := [L("narrador", "En tercer año, las academias mandan a sus alumnos a la frontera: allí, en el Gran Muro que construyeron los cinco reyes, se aprende de verdad."),
+		L("mentor", "Este muro tiene trescientos años. Lo levantaron para que los reinos no volvieran a pelear... y para que lo que hay al otro lado no entrara."),
+		L("amigo", "¿Y qué hay al otro lado?"),
+		L("mentor", "Nada bueno. Últimamente se abren grietas. Pequeñas. Pero cada vez más.")]
+	r.append_array(escena_texto("TERCER_ANO", 0))
+	return r
+
+## Una de las 8 varas malditas te llama desde un santuario sellado
+static func vara_maldita() -> Array:
+	var i := randi() % Mundo.VARAS_MALDITAS.size()
+	Juego.partida["maldita_ofrecida"] = i
+	var v: Array = Mundo.VARAS_MALDITAS[i]
+	var r := [L("narrador", "Al pie del muro hay un santuario viejo, sellado con cadenas. Dicen que allí los Visionarios guardan las ocho varas malditas."),
+		L("narrador", "Al pasar, una de ellas te llama por tu nombre. Es la %s: %s." % [v[0], v[1]]),
+		L("narrador", "Pero todos saben su precio: %s." % v[2])]
+	if Juego.heroe.get("vara", -1) >= 0:
+		r.append(L("narrador", "Tu Magic Cane tiembla en tu mano, como si no quisiera compartirte."))
+	r.append(L("heroe", "(¿Qué haces?)", [["Tomarla.", "maldita_si"], ["Dejarla sellada.", "maldita_no"], ["Romper el sello y destruirla.", "maldita_romper"]]))
+	return r
+
+static func tras_frontera() -> Array:
+	var r := [L("narrador", "El Caudillo de la Grieta cae de rodillas y su hacha se clava en la tierra. La grieta del muro se cierra con un chasquido."),
+		L("mentor", "Ese monstruo no salió de la grieta por casualidad. Alguien la abrió desde este lado."),
+		L("narrador", "Entre las piedras hay huellas de botas... y una moneda de {REINO}.")]
+	var orden := [1, 2]
+	orden.shuffle()
+	r.append_array(escena_texto("TERCER_ANO", orden[0]))
+	r.append_array(escena_texto("TERCER_ANO", 3))
+	if Juego.partida.get("maldita", -1) >= 0:
+		var v: Array = Mundo.VARAS_MALDITAS[Juego.partida["maldita"]]
+		r.append(L("narrador", "Por la noche, la %s brilla en tu mochila. Ya empiezas a notar su precio: %s." % [v[0], v[2]]))
+	r.append(L("narrador", "Vuelven a la academia. Ahora tienes 16 años, y mañana empieza el Torneo de las Tres Escuelas."))
+	return r
+
+## Un suceso de la vida entre capítulos (o nada). No se repite en la misma historia.
+static func suceso() -> Array:
+	var p: Dictionary = Juego.partida
+	var vistos: Array = p.get("sucesos", [])
+	if vistos.size() >= 3:
+		return []
+	var libres := range(Mundo.SUCESOS.size()).filter(func(k): return not k in vistos)
+	if libres.is_empty():
+		return []
+	var k: int = libres[randi() % libres.size()]
+	vistos.append(k)
+	p["sucesos"] = vistos
+	if vistos.size() >= 3:
+		Juego.logro("suceso")
+	var s: Array = Mundo.SUCESOS[k]
+	return [L("narrador", "— Un suceso de la vida —\n" + s[0]), L("narrador", efecto_suceso(s[1]))]
+
+static func efecto_suceso(e: String) -> String:
+	var p: Dictionary = Juego.partida
+	match e:
+		"truco":
+			p["bono_dano"] = p.get("bono_dano", 0.0) + 0.08
+			return "(Desde hoy tus golpes son un poco más fuertes.)"
+		"dinero": return "Tu familia no lo olvida." + rel("familia", 1)
+		"enfermo":
+			p["enfermo"] = true
+			return "(Empiezas la próxima pelea con menos vida.)"
+		"mascota":
+			p["mascota"] = true
+			return "(Con tu nueva compañía, tu magia se recarga un poco más rápido.)"
+		"rumor": return "Hasta tu amigo de otra escuela duda un poco." + rel("amigo2", -1)
+		"incendio": return "Ayudas a reconstruir con tus manos, y tu familia lo ve." + rel("familia", 2)
+		"amuleto":
+			p["bono_vida"] = p.get("bono_vida", 0.0) + 0.1
+			return "(Con el amuleto aguantas un poco más: tienes más vida.)"
+		"moneda": return f("Se la enseñas a {M}, que la guarda sin decir nada. Pero algo le preocupa.") + rel("mentor", 1)
+	return ""
 
 static func derrota_final() -> Array:
 	if Juego.partida.get("camino", "") == "sombra":
@@ -359,10 +435,10 @@ static func entreno_invocar_intro(segunda: bool) -> Array:
 	if segunda:
 		return [L("narrador", "Frente a las ruinas, tu Magic Cane tiembla en tu mano. Esta vez no espera a que la llames."),
 			L("narrador", "—Me rendiste una vez —susurra " + v[1] + "—. Te doy una última oportunidad. Será más difícil. Si fallas, pelearás sin mí.")]
-	return [L("narrador", "La noche antes del torneo no puedes dormir. Tu Magic Cane brilla sola sobre la mesa."),
+	return [L("narrador", "La primera noche en la frontera, junto al fuego del campamento, no puedes dormir. Tu Magic Cane brilla sola sobre tu manta."),
 		L("narrador", "Una voz antigua llena el cuarto: —Soy " + v[1] + ". Me llevas desde niñ{O}, pero nunca me has llamado de verdad."),
 		L("narrador", "—Si quieres mi poder, demuéstrame que puedes soportarlo. No será fácil. Puedes intentarlo cuantas veces quieras... o rendirte."),
-		L("mentor", "(Desde el pasillo) ¿{H}? ...Ah. Ya te habló. Nadie puede ayudarte con esto. Solo tú.")]
+		L("mentor", "(Desde la tienda de al lado) ¿{H}? ...Ah. Ya te habló. Nadie puede ayudarte con esto. Solo tú.")]
 
 static func entreno_invocar_fin(exito: bool, segunda: bool) -> Array:
 	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
@@ -408,7 +484,8 @@ const NOMBRE_REL := {"familia": "Tu familia", "amigo": "{F}", "amigo2": "{F2}", 
 const REL_ESCENA := {"HOGAR": ["familia", 1], "PRIMER_ANO|0": ["amigo", 2], "PRIMER_ANO|1": ["amigo2", 2], "PRIMER_ANO|2": ["rival", 1],
 	"PRIMER_ANO_EXTRA|0": ["amigo", 1], "PRIMER_ANO_EXTRA|1": ["mentor", 1], "PRIMER_ANO_EXTRA|2": ["amigo2", 1],
 	"SEGUNDO_ANO|0": ["amigo", 1], "SEGUNDO_ANO|1": ["amigo", 1], "SEGUNDO_ANO|2": ["mentor", 1], "SEGUNDO_ANO|3": ["mentor", 1],
-	"SEGUNDO_ANO_EXTRA|0": ["amigo", 1], "SEGUNDO_ANO_EXTRA|1": ["amigo2", 2], "SEGUNDO_ANO_EXTRA|2": ["amigo", 1], "SEGUNDO_ANO_EXTRA|3": ["mentor", 1]}
+	"SEGUNDO_ANO_EXTRA|0": ["amigo", 1], "SEGUNDO_ANO_EXTRA|1": ["amigo2", 2], "SEGUNDO_ANO_EXTRA|2": ["amigo", 1], "SEGUNDO_ANO_EXTRA|3": ["mentor", 1],
+	"TERCER_ANO|0": ["mentor", 1], "TERCER_ANO|1": ["mentor", 1], "TERCER_ANO|2": ["amigo", 2], "TERCER_ANO|3": ["amigo", 1]}
 
 static func confianza(quien: String) -> int:
 	return int(Juego.partida.get("rel", {}).get(quien, 0))
@@ -558,6 +635,9 @@ const PELEA_CLASE := {"titulo": "Clase de combate", "e": ["alumno"], "vida": 1.5
 const PELEA_RIVAL := {"titulo": "{R} en el pasillo", "e": ["rival"], "jefe": "rival", "vida": 0.3, "fondo": 4}
 const PELEA_CALLE := {"titulo": "Pelea callejera", "e": ["carterista", "contrabandista", "carterista"], "vida": 1.0, "fondo": 5}
 const PELEA_MONSTRUO := {"titulo": "Una criatura en la práctica", "e": ["goblin", "lobo", "goblin"], "vida": 1.0, "fondo": 0}
+const PELEA_GRIETA := {"titulo": "La anomalía de la frontera", "e": ["diablillo", "goblin", "diablillo"], "vida": 1.0, "fondo": 8}
+const PELEA_RESCATE := {"titulo": "Rescate en la montaña", "e": ["lobo", "lobo", "goblin"], "vida": 1.0, "fondo": 8}
+const PELEA_VARA := {"titulo": "La sombra de la vara maldita", "e": ["tinta", "diablillo", "tinta"], "vida": 1.3, "fondo": 8}
 const PELEAS := {
 	"Entrar a la pelea": PELEA_CALLE,
 	"Enfrentarla con tu magia": PELEA_MONSTRUO,
@@ -568,6 +648,10 @@ const PELEAS := {
 	"Defender y esperar": PELEA_CLASE,
 	"Hablarle mientras peleas": PELEA_CLASE,
 	"pelear_rival": PELEA_RIVAL,
+	"Ir por tu cuenta": PELEA_GRIETA,
+	"Usar tu magia al máximo": PELEA_GRIETA,
+	"Buscarl{OF} por tu cuenta": PELEA_RESCATE,
+	"maldita_romper": PELEA_VARA,
 }
 
 ## Devuelve la pelea de una opción, o {} si la opción no es de pelea
@@ -621,6 +705,20 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			Juego.logro("familia")
 			return "Cierras la puerta. Te quedas, y esa decisión te hará crecer cerca de los tuyos." + rel("familia", 2)
 		"ignorar": return f("{R} se ríe: \"Huyes. Lo sabía.\"")
+		"maldita_si":
+			var i: int = p.get("maldita_ofrecida", 0)
+			p["maldita"] = i
+			Juego.logro("maldita")
+			var v: Array = Mundo.VARAS_MALDITAS[i]
+			return f("Rompes una cadena y la %s salta a tu mano, fría como el hielo. Sientes su poder... y también su precio. (Tus golpes y tu magia pegan mucho más fuerte, pero tienes menos vida.)" % v[0]) + rel("mentor", -2)
+		"maldita_no":
+			Juego.logro("sellada")
+			return f("Sigues de largo. La voz se apaga a tu espalda. Hay poderes que es mejor dejar dormidos.") + rel("mentor", 1)
+		"maldita_romper":
+			if gano == 0 or (gano < 0 and randf() < 0.4):
+				return f("La sombra de la vara te tira al suelo y vuelve a su santuario. Las cadenas se cierran solas. Al menos no se la llevó nadie.")
+			Juego.logro("sellada")
+			return f("Rompes la vara contra el muro y su sombra se deshace en humo. {M} llega corriendo y no dice nada, pero sonríe.") + rel("mentor", 2)
 		"pelear_rival":
 			if gano == 0 or (gano < 0 and randf() < 0.5):
 				p["reto"] = true

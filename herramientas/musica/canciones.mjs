@@ -99,6 +99,15 @@ const CANCIONES = {
     mel: "4:8 3:4 4:4|5:12 r:4|7:6 6:2 4:8|3:16|4:4 5:4 7:4 9:4|8:8 7:8|6:4 5:4 3:4 1:4|0:16",
   },
 
+  frontera: { // el Gran Muro: fría, de montaña, con paso de marcha
+    clave: "B", modo: "dorico", bpm: 108, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 5, 3, 4, 0, 5, 6, 4, 3, 4, 0, 5, 3, 4, 5, 0],
+    mel: "0:4 2:2 3:2 4:6 3:2|2:4 0:4 -1:4 0:4|4:4 5:2 7:2 8:6 7:2|7:12 r:4|" +
+         "0:4 2:2 3:2 4:6 5:2|4:4 2:4 3:4 1:4|2:2 3:2 4:4 2:4 -1:4|0:12 r:4|" +
+         "7:4 9:4 10:4 9:4|7:6 5:2 4:8|5:4 7:4 8:4 7:2 5:2|4:12 r:4|" +
+         "3:2 4:2 5:4 7:4 5:4|4:2 3:2 2:4 4:4 3:4|2:4 1:4 -1:4 1:4|0:12 r:4",
+  },
+
   // ---- Las 15 Magic Canes: una canción para la historia de cada una ----
   vara0: { // Valkiria del Juicio: heroica
     clave: "D", modo: "mayor", bpm: 108, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",

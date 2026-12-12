@@ -869,6 +869,98 @@ func orco(pose: String, fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## El Caudillo de la Grieta: un orco enorme con casco de cuernos, capa de piel y un hacha de dos manos
+func caudillo(pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "caudillo|%s|%d" % [pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(48, 52)
+	var piel := Color("#5e7a48")
+	var piel_osc := Color("#3e5630")
+	var cuero := Color("#4a3426")
+	var hierro := Color("#7a7a8a")
+	var hierro_cl := Color("#b0b0c0")
+	var pelaje := Color("#6a5a48")
+	var pintura := Color("#c02838")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var oy := 1 if (pose == "quieto" and fase == 1) else 0  # respira
+	# capa de piel detrás
+	_r(img, 9, 16 + oy, 26, 26, pelaje.darkened(0.25))
+	for k in 6:
+		_r(img, 9 + k * 4, 41 + oy + (k % 2), 3, 3, pelaje.darkened(0.35))
+	# piernas
+	_r(img, 15 - paso, 38, 7, 10, cuero.darkened(0.3))
+	_r(img, 25 + paso, 38, 7, 10, cuero.darkened(0.3))
+	_r(img, 14 - paso, 47, 9, 4, BORDE)
+	_r(img, 24 + paso, 47, 9, 4, BORDE)
+	# cuerpo con coraza
+	_r(img, 12, 20 + oy, 24, 19, cuero)
+	_r(img, 13, 21 + oy, 22, 8, hierro)
+	_r(img, 13, 21 + oy, 22, 2, hierro_cl)
+	_r(img, 23, 22 + oy, 2, 6, hierro.darkened(0.3))
+	_r(img, 12, 34 + oy, 24, 3, Color("#2a1a14"))
+	_r(img, 22, 34 + oy, 4, 3, Color("#e0b040"))  # hebilla
+	# hombreras con pinchos
+	_r(img, 7, 18 + oy, 9, 6, hierro)
+	_r(img, 32, 18 + oy, 9, 6, hierro)
+	_r(img, 8, 15 + oy, 2, 3, hierro_cl)
+	_r(img, 12, 15 + oy, 2, 3, hierro_cl)
+	_r(img, 34, 15 + oy, 2, 3, hierro_cl)
+	_r(img, 38, 15 + oy, 2, 3, hierro_cl)
+	# cabeza
+	_r(img, 16, 6 + oy, 16, 13, piel)
+	_r(img, 16, 15 + oy, 16, 4, piel_osc)
+	# casco con cuernos
+	_r(img, 15, 3 + oy, 18, 5, hierro)
+	_r(img, 15, 3 + oy, 18, 1, hierro_cl)
+	_r(img, 23, 7 + oy, 2, 4, hierro)
+	_r(img, 11, 0 + oy, 3, 6, Color("#e8dcc0"))
+	_r(img, 13, 4 + oy, 3, 2, Color("#e8dcc0"))
+	_r(img, 34, 0 + oy, 3, 6, Color("#e8dcc0"))
+	_r(img, 32, 4 + oy, 3, 2, Color("#e8dcc0"))
+	# pintura de guerra y ojos
+	_r(img, 17, 10 + oy, 14, 2, pintura)
+	_r(img, 18, 10 + oy, 3, 2, Color("#ffe040"))
+	_r(img, 27, 10 + oy, 3, 2, Color("#ffe040"))
+	_r(img, 18, 9 + oy, 4, 1, BORDE)
+	_r(img, 26, 9 + oy, 4, 1, BORDE)
+	# colmillos grandes y barba trenzada
+	_r(img, 18, 15 + oy, 2, 4, Color("#f4ecd8"))
+	_r(img, 28, 15 + oy, 2, 4, Color("#f4ecd8"))
+	_r(img, 22, 18 + oy, 4, 4, Color("#2a2a2a"))
+	_p(img, 23, 22 + oy, Color("#e0b040"))
+	# brazos y hacha de dos manos
+	match pose:
+		"carga":
+			# el hacha arriba, lista para caer
+			_r(img, 9, 8 + oy, 5, 12, piel)
+			_r(img, 34, 8 + oy, 5, 12, piel)
+			_r(img, 13, 6, 22, 3, Color("#6a4a2a"))
+			_r(img, 4, 0, 10, 12, hierro)
+			_r(img, 4, 0, 10, 2, hierro_cl)
+			_r(img, 3, 2, 2, 8, hierro_cl)
+		"ataque":
+			# el hacha baja delante, golpeando el suelo
+			_r(img, 34, 24 + oy, 8, 5, piel)
+			_r(img, 38, 26, 3, 20, Color("#6a4a2a"))
+			_r(img, 36, 40, 12, 11, hierro)
+			_r(img, 36, 49, 12, 2, hierro_cl)
+			_r(img, 46, 41, 2, 9, hierro_cl)
+			_r(img, 6, 24 + oy, 6, 10, piel)
+		_:
+			# el hacha al hombro
+			_r(img, 34, 22 + oy, 6, 12, piel)
+			_r(img, 6, 22 + oy, 6, 12, piel)
+			_r(img, 37, 6 + oy, 3, 30, Color("#6a4a2a"))
+			_r(img, 39, 4 + oy, 9, 12, hierro)
+			_r(img, 39, 4 + oy, 9, 2, hierro_cl)
+			_r(img, 46, 6 + oy, 2, 8, hierro_cl)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Lobo de sombra: oscuro, con ojos que brillan y humo en el lomo
 func lobo(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
@@ -1207,6 +1299,10 @@ func fondo(etapa: int) -> Dictionary:
 			# la biblioteca prohibida: paredes de madera, de noche
 			cielo_a = Color("#140c10"); cielo_b = Color("#3a2418")
 			lejos_c = Color("#24160e"); suelo_a = Color("#5a3a22"); suelo_b = Color("#7a5232")
+		8:
+			# la frontera al atardecer: cielo morado, montañas frías y tierra pedregosa
+			cielo_a = Color("#24143a"); cielo_b = Color("#e07a5a")
+			lejos_c = Color("#4a3a5a"); suelo_a = Color("#6a5e50"); suelo_b = Color("#8a7a62")
 		_:
 			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
 			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
@@ -1247,7 +1343,16 @@ func fondo(etapa: int) -> Dictionary:
 				_r(lejos, sx + 2, 22 + j * 15, 28, 2, lejos_c.lightened(0.1))
 				for b in 6:
 					_r(lejos, sx + 4 + b * 4, 12 + j * 15, 3, 10, lejos_c.lightened(0.04 + 0.03 * ((b + j + k) % 3)))
-	if etapa in [0, 3, 5]:
+	if etapa == 8:
+		# nieve en las cumbres
+		for i in 320:
+			for j in 110:
+				var c0 := lejos.get_pixel(i, j)
+				if c0.a > 0.5:
+					if lejos.get_pixel(i, max(j - 6, 0)).a < 0.5:
+						lejos.set_pixel(i, j, Color("#e8e4f4"))
+					break
+	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
 	if etapa == 5:
@@ -1383,6 +1488,39 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, x + 54, 92, 4, 8, Color("#efe4c8"))
 				_r(medio, x + 55, 88, 2, 4, Color("#ffd060"))
 				_p(medio, x + 55, 87, Color("#fff4c0"))
+		8:
+			# el Gran Muro de la frontera, con torres de vigía y una grieta morada que brilla
+			_r(medio, 0, 46, 320, 84, Color("#8a8494"))
+			_r(medio, 0, 46, 320, 4, Color("#a8a2b2"))
+			for k in 40:
+				_r(medio, k * 8, 40, 5, 6, Color("#8a8494"))
+			for j in 7:
+				for k in 21:
+					var ox := (j % 2) * 8
+					_r(medio, k * 16 + ox, 54 + j * 11, 15, 1, Color("#76707e"))
+					_r(medio, k * 16 + ox, 54 + j * 11, 1, 11, Color("#76707e"))
+			# torres
+			for tx in [24, 250]:
+				_r(medio, tx, 8, 40, 122, Color("#9a94a4"))
+				_r(medio, tx, 8, 6, 122, Color("#7a7484"))
+				for m in 6:
+					_r(medio, tx + m * 7, 2, 5, 6, Color("#9a94a4"))
+				_r(medio, tx + 15, 30, 10, 14, Color("#2a2034"))
+				_r(medio, tx + 17, 33, 6, 8, Color("#ffcf60"))
+				# estandarte de la frontera
+				_r(medio, tx + 14, 54, 12, 22, Color("#3a5a8a"))
+				_r(medio, tx + 14, 76, 6, 4, Color("#3a5a8a"))
+				_r(medio, tx + 18, 60, 4, 4, Color("#e8e4f4"))
+			# la grieta: una raja morada que atraviesa el muro
+			var gx := 150.0
+			for j in range(46, 130):
+				gx += r.randf_range(-2.0, 2.0)
+				var ancho := 2 + int(abs(sin(j * 0.21)) * 4)
+				_r(medio, int(gx) - ancho - 2, j, ancho * 2 + 4, 1, Color("#3a1a4a"))
+				_r(medio, int(gx) - ancho, j, ancho * 2, 1, Color("#a050e0"))
+				_r(medio, int(gx) - 1, j, 2, 1, Color("#f0c8ff"))
+			for k in 14:
+				_p(medio, 140 + r.randi() % 22, 30 + r.randi() % 40, Color("#d8a0ff"))
 		_:
 			for k in 7:
 				var x := k * 46 + r.randi() % 14
@@ -1417,6 +1555,15 @@ func fondo(etapa: int) -> Dictionary:
 			elif r.randf() < 0.05:
 				c = c.darkened(0.1)
 			suelo.set_pixel(i, j, c)
+	if etapa == 8:
+		# piedras sueltas y escarcha
+		for k in 8:
+			var px := r.randi() % 30
+			var py := 4 + r.randi() % 62
+			_r(suelo, px, py, 2 + r.randi() % 2, 2, suelo_a.darkened(0.25))
+			_p(suelo, px, py, suelo_b.lightened(0.2))
+		for k in 10:
+			_p(suelo, r.randi() % 32, r.randi() % 70, Color("#dcd8ec"))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

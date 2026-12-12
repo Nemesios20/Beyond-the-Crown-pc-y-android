@@ -81,6 +81,12 @@ const LOGROS := [
 	["estilo", "Con estilo", "Crea un personaje con un accesorio.", false],
 	["volvere", "Volveré", "Acepta la derrota contra el villano.", true],
 	["nunca_rendirse", "Perder con la frente en alto", "Pierde el torneo y sigue adelante.", false],
+	["caudillo", "La grieta, sellada", "Vence al Caudillo de la Grieta en la frontera.", false],
+	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
+	["maldita", "El precio de una vara", "Toma una vara maldita.", true],
+	["sellada", "Mejor dormida", "Deja sellada la vara maldita que te llama.", false],
+	["suceso", "Así es la vida", "Vive 3 sucesos de la vida en una misma historia.", false],
+	["capitulos", "Viajero del tiempo", "Empieza una historia desde un capítulo desbloqueado.", false],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],
@@ -100,14 +106,17 @@ const CAPITULOS := [
 	[0, "El Bosque de las Linternas", "13 años"],
 	[5, "Segundo año: el mercado de noche", "14 años"],
 	[6, "Segundo año: la biblioteca prohibida", "14 años"],
-	[1, "El Torneo de las Tres Escuelas", "15 años"],
-	[2, "Las Ruinas de {REINO}", "15 años"],
+	[8, "Tercer año: la frontera", "15 años"],
+	[1, "El Torneo de las Tres Escuelas", "16 años"],
+	[2, "Las Ruinas de {REINO}", "16 años"],
 	[7, "La Prueba de Ascenso", "El final"],
 ]
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "torneo", "frontera"]
+## La frontera: el capítulo del tercer año
+const ETAPA_FRONTERA := 8
 
 ## Número de capítulo (1, 2...) de una etapa
 func capitulo_de(e: int) -> int:
@@ -161,6 +170,24 @@ func cargar() -> void:
 	if d is Dictionary:
 		for k in d:
 			datos[k] = d[k]
+
+## El capítulo más alto que ya jugaste (para "Elegir capítulo")
+func capitulos_abiertos() -> int:
+	if not datos.has("capitulos"):
+		# partidas de antes de la v0.6.5: se deduce de los logros
+		var n := 1
+		for par in [["capitulo1", 2], ["prefecto", 3], ["golem", 4], ["mercader", 5], ["segundo", 6], ["rival", 8], ["nunca_rendirse", 8], ["villano", 9], ["volvere", 9]]:
+			if datos.get("logros", {}).has(par[0]):
+				n = max(n, par[1])
+		datos["capitulos"] = n
+	return int(datos["capitulos"])
+
+func abrir_capitulo(n: int) -> void:
+	if prueba or galeria:
+		return
+	if n > capitulos_abiertos():
+		datos["capitulos"] = n
+		guardar()
 
 func guardar() -> void:
 	if prueba:
