@@ -109,6 +109,11 @@ func _captura(que: String) -> void:
 			dialogo(l.slice(l.size() - 6), 1, titulo)
 		"selector":
 			selector_prueba()
+		"hogares":
+			for cl in ["Pueblerino", "Clase normal", "Noble"]:
+				Juego.heroe["clase"] = cl
+				pelear(3)
+				await get_tree().create_timer(1.5).timeout
 		"pueblo", "patio":
 			pelear(3 if que == "pueblo" else 4)
 			await get_tree().create_timer(2.5).timeout

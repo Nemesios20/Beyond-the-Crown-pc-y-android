@@ -64,7 +64,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 0, w, 6), Color.BLACK)
 	draw_rect(Rect2(0, hh - 84, w, 84), Color(0, 0, 0, 0.55))
-	var dur: float = planos[n][1]
+	var dur: float = dur_plano()
 	var a: float = max(1.0 - t / 0.5, (t - (dur - 0.4)) / 0.4)
 	if a > 0:
 		draw_rect(Rect2(0, 0, w, hh), Color(0, 0, 0, clamp(a, 0.0, 1.0)))

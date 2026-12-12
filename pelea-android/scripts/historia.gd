@@ -2,6 +2,23 @@ extends RefCounted
 ## Los diálogos entre etapas. Cada línea: {"q": quién habla, "t": texto, "op": opciones}
 ## Quién: narrador, heroe, amigo, amigo2, rival, mentor, villano, caballo
 
+static func lugar(clase: String) -> Dictionary:
+	match clase:
+		"Noble":
+			return {"{ESTE_LUGAR}": "esta mansión", "{DEL_LUGAR}": "de la mansión", "{EN_LUGAR}": "en la mansión",
+				"{LLEGAN}": "Unos saqueadores saltan el muro del jardín de tu familia, buscando oro.",
+				"{VECINOS}": "Los sirvientes y los guardias salen al jardín", "{HUYE}": "por encima del muro", "{GENTE}": "mi familia ni a quienes trabajan aquí",
+				"{DEL_BARRIO}": "de la ciudad alta", "{EL_BARRIO}": "la ciudad alta"}
+		"Clase normal":
+			return {"{ESTE_LUGAR}": "esta ciudad", "{DEL_LUGAR}": "de la ciudad", "{EN_LUGAR}": "en el barrio",
+				"{LLEGAN}": "Unos saqueadores entran por la puerta norte y corren por tu calle.",
+				"{VECINOS}": "Los vecinos se asoman a los balcones", "{HUYE}": "hacia la puerta norte", "{GENTE}": "mis vecinos",
+				"{DEL_BARRIO}": "del barrio", "{EL_BARRIO}": "el barrio"}
+	return {"{ESTE_LUGAR}": "este pueblo", "{DEL_LUGAR}": "del pueblo", "{EN_LUGAR}": "en el pueblo",
+		"{LLEGAN}": "Unos saqueadores bajan por el camino del bosque.",
+		"{VECINOS}": "Los vecinos salen de sus casas", "{HUYE}": "hacia el bosque", "{GENTE}": "mi gente",
+		"{DEL_BARRIO}": "del pueblo", "{EL_BARRIO}": "el pueblo"}
+
 static func f(t: String) -> String:
 	var h: Dictionary = Juego.heroe
 	var esc: Dictionary = Mundo.ESCUELAS.get(h.get("escuela", "E"), Mundo.ESCUELAS["E"])
@@ -10,6 +27,8 @@ static func f(t: String) -> String:
 		"{N}": str(h.get("lineas", 1)), "{CLASE}": str(h.get("clase", "")).to_lower(),
 		"{ESC}": esc["corto"],
 	}
+	# dónde creciste: aldea, ciudad o mansión (según tu clase)
+	rep.merge(lugar(str(h.get("clase", ""))))
 	for k in ["amigo", "amigo2", "rival", "mentor", "villano"]:
 		var p: Dictionary = h.get(k, {})
 		if p.is_empty():
@@ -141,15 +160,15 @@ static func infancia() -> Array:
 		r.append({"q": "narrador", "t": "", "op": [], "cine": "vara"})
 		r.append(L("narrador", "Desde esa noche, la {VARA} va contigo a todas partes."))
 	# el momento decisivo de los 12 años
-	r.append(L("narrador", "— Un desconocido a medianoche —\nA los 12 años, un viajero encapuchado llama a tu puerta. Dice que tu poder merece algo mejor que este pueblo y te ofrece llevarte consigo. Tus padres duermen."))
+	r.append(L("narrador", "— Un desconocido a medianoche —\nA los 12 años, un viajero encapuchado llama a tu puerta. Dice que tu poder merece algo mejor que {ESTE_LUGAR} y te ofrece llevarte consigo. Tus padres duermen."))
 	r.append(L("heroe", "(¿Qué haces?)", [["Irte con el desconocido.", "km_str"], ["Quedarte con tu familia.", "km_fam"]]))
-	r.append(L("narrador", "Pero antes de que nadie pueda irse a ningún lado, las campanas del pueblo suenan sin parar. Antorchas. Gritos. Unos saqueadores bajan por el camino del bosque."))
-	r.append(L("heroe", "No voy a dejar que toquen a mi gente."))
+	r.append(L("narrador", "Pero antes de que nadie pueda irse a ningún lado, las campanas {DEL_LUGAR} suenan sin parar. Antorchas. Gritos. {LLEGAN}"))
+	r.append(L("heroe", "No voy a dejar que toquen a {GENTE}."))
 	return r
 
 static func tras_pueblo() -> Array:
-	var r := [L("narrador", "El capitán de los saqueadores huye cojeando hacia el bosque. Los vecinos salen de sus casas y te miran como nunca antes."),
-		L("narrador", "Esa noche, en el pueblo, todos hablan de {H}.")]
+	var r := [L("narrador", "El capitán de los saqueadores huye cojeando {HUYE}. {VECINOS} y te miran como nunca antes."),
+		L("narrador", "Esa noche, {EN_LUGAR}, todos hablan de {H}.")]
 	if Juego.partida.get("desconocido", false):
 		r.append(L("narrador", "Al amanecer, el viajero encapuchado te espera en el cruce del camino. \"Ya viste lo que puedes hacer. Ahora, vámonos.\" Viajas con él un año entero."))
 	else:
@@ -326,7 +345,7 @@ static func antes_torneo() -> Array:
 		L("heroe", "(¿Qué haces?)", [["Aceptar el frasco.", "trampa_si"], ["Rechazarlo y avisar a {M}.", "trampa_no"]])]
 	if confianza("familia") >= 2:
 		Juego.partida["familia_gradas"] = true
-		r.append(L("narrador", "A la mañana siguiente, en las gradas, ves a tu familia. Vinieron desde el pueblo solo para verte. (Empiezas el torneo con la barra de línea llena.)"))
+		r.append(L("narrador", "A la mañana siguiente, en las gradas, ves a tu familia. Vinieron desde tu casa solo para verte. (Empiezas el torneo con la barra de línea llena.)"))
 	elif confianza("familia") <= -2:
 		r.append(L("narrador", "Buscas a tu familia en las gradas. No vino nadie."))
 	if confianza("amigo2") >= 0:
@@ -521,7 +540,7 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 		"km_str":
 			p["desconocido"] = true
 			Juego.logro("desconocido")
-			return "Dices que sí. El viajero sonríe bajo la capucha: \"Partimos al amanecer.\" Pero antes de que salga el sol, algo pasa en el pueblo..." + rel("familia", -2)
+			return f("Dices que sí. El viajero sonríe bajo la capucha: \"Partimos al amanecer.\" Pero antes de que salga el sol, algo pasa {EN_LUGAR}...") + rel("familia", -2)
 		"km_fam":
 			p["familia"] = true
 			Juego.logro("familia")

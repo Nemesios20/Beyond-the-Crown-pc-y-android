@@ -112,6 +112,8 @@ func _ready() -> void:
 		titulo = titulo % Juego.heroe["villano"]["reino"]
 	elif etapa == 4:
 		titulo = titulo % Mundo.ESCUELAS[Juego.heroe["escuela"]]["corto"]
+	elif etapa == 3:
+		titulo = {"Clase normal": "El barrio de tu infancia", "Noble": "La casa de tu infancia"}.get(str(Juego.heroe.get("clase", "")), titulo)
 	anunciar("CAPÍTULO %d" % Juego.capitulo_de(etapa), titulo, Color("#f4eedd"), 2.2)
 	Sonido.musica(Juego.MUSICA_ETAPA[etapa])
 	if Juego.partida.get("mejora_pendiente", false):

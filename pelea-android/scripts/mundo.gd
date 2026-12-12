@@ -171,23 +171,23 @@ func magia(nombre: String) -> Array:
 # {MM} = "tu magia de ...", {F} amigo, {F2} amigo de otra escuela, {R} rival
 # =========================================================
 const HOGAR := [
-	["El perro del vecino", "El perro más grande del pueblo te gruñe cada vez que pasas por su casa.", [
+	["El perro del vecino", "El perro más grande {DEL_BARRIO} te gruñe cada vez que pasas por su casa.", [
 			["Acercarte despacio con la mano abierta", "r", "El perro se calma y desde hoy te sigue a todas partes.", "El perro ladra y sales corriendo."],
 			["Mirarlo fijo sin moverte", "e", "El perro entiende que no le temes y se aparta.", "El perro te ladra más fuerte y te asustas."],
 			["Asustarlo con un destello de {MM}", "m", "El perro huye y tu familia se sorprende de tu poder.", "{MM} se descontrola y el perro te persigue."]]],
-	["La feria del pueblo", "Llegan los feriantes con juegos de fuerza, ingenio y labia.", [
+	["La feria {DEL_BARRIO}", "Llegan los feriantes con juegos de fuerza, ingenio y labia.", [
 			["Probar el juego de fuerza", "e", "Ganas un premio y todos te aplauden.", "Pierdes frente a un chico mayor."],
 			["Resolver el concurso de acertijos", "e", "Resuelves el último acertijo y te ganas un libro raro.", "Te equivocas en el último y te ríes de ti."],
 			["Convencer al feriante de darte una ronda gratis", "r", "El feriante se ríe y te da dos rondas más.", "El feriante te echa del puesto."]]],
-	["La tormenta de nieve", "Una nevada enorme deja al pueblo aislado por tres días.", [
+	["La tormenta de nieve", "Una nevada enorme cubre {EL_BARRIO} y nadie puede salir durante tres días.", [
 			["Ayudar a repartir leña", "r", "Los vecinos te lo agradecen y te regalan una bufanda.", "Te cansas pronto y tienes que volver."],
 			["Construir un refugio en el patio", "e", "Tu refugio resiste y se llena de niños.", "El refugio se derrumba, pero aprendes cómo hacerlo mejor."],
 			["Calentar a todos con {MM}", "m", "{MM} convierte el salón en un lugar cálido.", "{MM} se descontrola y deja todo helado."]]],
 	["El mapa del abuelo", "En un baúl encuentras un mapa dibujado a mano con una cruz roja.", [
 			["Seguir el mapa hasta el final", "e", "Encuentras un cofre con monedas viejas y una nota para ti.", "El mapa te lleva a un charco y vuelves empapado de barro."],
 			["Pedirle al abuelo que te cuente su historia", "r", "El abuelo te cuenta una aventura y te regala el mapa.", "El abuelo está cansado y te pide volver mañana."],
-			["Llevarlo al maestro del pueblo", "s", "El maestro lo guarda y habla bien de ti.", "El maestro dice que es un simple dibujo."]]],
-	["El campanario", "Los niños del pueblo retan a quien se atreva a subir al campanario.", [
+			["Llevarlo al maestro {DEL_BARRIO}", "s", "El maestro lo guarda y habla bien de ti.", "El maestro dice que es un simple dibujo."]]],
+	["El campanario", "Los niños {DEL_BARRIO} retan a quien se atreva a subir al campanario.", [
 			["Subir hasta la campana", "e", "Tocas la campana y todos te vitorean.", "Te mareas a medio camino y bajas."],
 			["Subir usando tu magia", "m", "Con {MM} subes sin esfuerzo y nadie lo olvidará.", "{MM} falla y te caes sobre el heno."],
 			["Convencer a los demás de que es peligroso", "r", "Todos te hacen caso y el reto se olvida.", "Nadie te escucha y se burlan de ti."]]],
@@ -195,19 +195,19 @@ const HOGAR := [
 			["Saltar el muro", "e", "Encuentras flores raras y una fuente escondida.", "Te raspas las manos y te regañan."],
 			["Tocar la puerta", "r", "Una anciana te abre y te invita a tomar té.", "Nadie contesta y te vas."],
 			["Hacer crecer las plantas con {MM}", "m", "El jardín florece y la anciana te sonríe desde la ventana.", "Las plantas se secan por tu descontrol."]]],
-	["Una pelea entre amigos", "Dos de tus amigos del pueblo se pelean y te piden que elijas un bando.", [
+	["Una pelea entre amigos", "Dos de tus amigos {DEL_BARRIO} se pelean y te piden que elijas un bando.", [
 			["Poner a los dos de acuerdo", "r", "Les haces ver lo tonto del asunto y se abrazan.", "Terminan peleándose contigo también."],
 			["Elegir a quien tiene la razón", "s", "Tu juicio se respeta en el barrio.", "El otro amigo se molesta contigo."],
 			["Distraerlos con un truco de {MM}", "m", "Un destello los hace reír y todo se olvida.", "El truco los asusta todavía más."]]],
-	["El mercado de noche", "Una vez al año el pueblo se llena de puestos con luces y objetos extraños.", [
+	["El mercado de noche", "Una vez al año {EL_BARRIO} se llena de puestos con luces y objetos extraños.", [
 			["Comprar un objeto raro", "s", "Tu objeto raro resulta valioso y todos lo quieren ver.", "Era solo una piedra pintada."],
 			["Escuchar historias de los viajeros", "e", "Un viajero te cuenta algo que no olvidarás.", "Las historias eran inventos, pero te diviertes."],
 			["Hacer un truco de {MM} para los niños", "m", "Los niños te rodean y piden otro.", "{MM} falla y casi quemas un puesto."]]],
-	["El maestro del pueblo", "El maestro del pueblo ofrece lecciones extra a un solo alumno.", [
+	["El maestro {DEL_BARRIO}", "El maestro {DEL_BARRIO} ofrece lecciones extra a un solo alumno.", [
 			["Pedirle que te elija", "e", "Te elige por tu insistencia y aprendes cosas valiosas.", "Elige a otro alumno, pero te da un consejo."],
 			["Impresionarlo con tu magia", "m", "{MM} lo deja sin palabras y te acepta.", "{MM} se descontrola y sale mal."],
 			["Ayudarlo con sus tareas del día", "r", "Su gratitud te abre la puerta de su biblioteca.", "Se confunde y te agradece sin darte nada."]]],
-	["La carrera del río", "Los chicos del pueblo organizan una carrera junto al río.", [
+	["La carrera del río", "Los chicos {DEL_BARRIO} organizan una carrera junto al río.", [
 			["Correr con todas tus fuerzas", "e", "Llegas primero y te sientes invencible.", "Tropiezas y quedas último."],
 			["Tomar un atajo", "e", "El atajo funciona y todos lo comentan.", "El atajo termina en un barranco."],
 			["Animar a los demás", "r", "Tu entusiasmo contagia a todos y la carrera se vuelve fiesta.", "Nadie te escucha entre los gritos."]]],

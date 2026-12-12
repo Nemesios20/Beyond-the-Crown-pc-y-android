@@ -26,7 +26,7 @@ const GUIONES := {
 ## Qué remate tiene cada jefe
 const ESTILO_JEFE := {"rival": "jefe_duelo", "prefecto": "jefe_duelo", "examinador": "jefe_duelo", "campeon": "jefe_duelo",
 	"golem": "jefe_coloso", "guardian": "jefe_coloso", "capitan": "jefe_corte", "mercader": "jefe_corte"}
-const LARGO := 1.0
+const LARGO := 1.4  # cada plano dura un 40 % más (v0.6.0: más despacio)
 const Rayo := preload("res://scripts/rayo.gd")
 var modo := "jefe"
 var PLANOS: Array = []

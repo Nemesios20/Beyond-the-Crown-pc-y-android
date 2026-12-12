@@ -901,12 +901,104 @@ func deidad(color: Color) -> ImageTexture:
 # =========================================================
 # FONDOS (cielo, capa lejana, capa media, suelo) por etapa
 # =========================================================
+## Infancia de clase normal: calle de ciudad con casas altas, tiendas y farolas
+func _medio_ciudad(medio: Image, r: RandomNumberGenerator) -> void:
+	var paredes := [Color("#8a6a5a"), Color("#6a6a7a"), Color("#9a7a5a"), Color("#7a5a6a"), Color("#6a7a6a")]
+	var x := 0
+	var k := 0
+	while x < 320:
+		var ancho := r.randi_range(44, 58)
+		var pisos := r.randi_range(2, 3)
+		var alto := 30 + pisos * 26
+		var pared: Color = paredes[k % paredes.size()]
+		_r(medio, x, 130 - alto, ancho, alto, pared)
+		_r(medio, x, 130 - alto, ancho, 3, pared.darkened(0.3))
+		_r(medio, x + ancho - 2, 130 - alto, 2, alto, pared.darkened(0.25))
+		# ventanas por piso, con balcones de hierro
+		for p in pisos:
+			var vy := 130 - alto + 10 + p * 26
+			for v in 3:
+				var vx := x + 6 + v * ((ancho - 14) / 3)
+				_r(medio, vx, vy, 8, 11, Color("#ffcf60") if r.randf() < 0.55 else Color("#2a2838"))
+				_r(medio, vx + 3, vy, 1, 11, pared.darkened(0.3))
+			_r(medio, x + 3, vy + 13, ancho - 6, 1, Color("#2a2a30"))
+			for b in range(x + 4, x + ancho - 4, 3):
+				_r(medio, b, vy + 13, 1, 4, Color("#2a2a30"))
+		# tienda en la planta baja: toldo de rayas, escaparate y cartel
+		var toldo: Color = [Color("#c0402a"), Color("#2f6fdf"), Color("#2a9a6a"), Color("#e8b000")][k % 4]
+		for j in 8:
+			_r(medio, x + 2 + j / 2, 108 + j, ancho - 4 - j, 1, toldo if (j / 2) % 2 == 0 else Color("#efe4c8"))
+		_r(medio, x + 6, 118, ancho / 2 - 4, 12, Color("#ffe8a0"))
+		_r(medio, x + ancho - 16, 116, 10, 14, Color("#3a2418"))
+		_r(medio, x + ancho / 2 - 8, 100, 16, 6, Color("#4a3020"))
+		_r(medio, x + ancho / 2 - 6, 102, 12, 2, Color("#e8c050"))
+		x += ancho
+		k += 1
+	# farolas
+	for f in 4:
+		var fx := 20 + f * 80
+		_r(medio, fx, 92, 2, 38, Color("#20202a"))
+		_r(medio, fx - 3, 88, 8, 6, Color("#20202a"))
+		_r(medio, fx - 2, 89, 6, 4, Color("#fff0b0"))
+
+## Infancia noble: la mansión de tu familia, con verja, jardín y fuente
+func _medio_mansion(medio: Image, r: RandomNumberGenerator) -> void:
+	# la casa grande al fondo
+	var piedra := Color("#d8ccb4")
+	_r(medio, 20, 40, 280, 90, piedra)
+	_r(medio, 20, 40, 280, 4, piedra.darkened(0.2))
+	# tejado de pizarra con buhardillas
+	for j in 14:
+		_r(medio, 14 + j, 26 + j, 292 - j * 2, 1, Color("#3a3a5a"))
+	for d in 5:
+		var dx := 46 + d * 56
+		_r(medio, dx, 20, 14, 12, piedra)
+		for j in 7:
+			_r(medio, dx - 2 + j, 13 + j, 18 - j * 2, 1, Color("#3a3a5a"))
+		_r(medio, dx + 4, 23, 6, 7, Color("#ffcf60"))
+	# dos filas de ventanas altas con luz
+	for v in 10:
+		var vx := 32 + v * 27
+		for fila in 2:
+			var vy := 50 + fila * 30
+			_r(medio, vx, vy, 10, 18, Color("#ffcf60") if (v + fila) % 3 != 0 else Color("#3a3050"))
+			_r(medio, vx - 1, vy - 2, 12, 2, piedra.darkened(0.25))
+			_r(medio, vx + 4, vy, 2, 18, piedra.darkened(0.2))
+	# columnas y puerta principal con escalones
+	for c in 4:
+		_r(medio, 132 + c * 18, 46, 6, 84, Color("#efe6d4"))
+	_r(medio, 150, 98, 20, 32, Color("#5a3020"))
+	_r(medio, 159, 98, 2, 32, Color("#3a2010"))
+	for e in 3:
+		_r(medio, 140 - e * 4, 124 + e * 2, 40 + e * 8, 2, Color("#c0b8a4"))
+	# setos recortados y la fuente del jardín
+	for h in 8:
+		var hx := h * 40 + 4
+		_elipse(medio, hx + 10, 120, 12, 8, Color("#2a5a30"))
+		_elipse(medio, hx + 8, 118, 8, 5, Color("#3a7a40"))
+	_elipse(medio, 60, 122, 18, 5, Color("#a0988a"))
+	_elipse(medio, 60, 121, 15, 3, Color("#70a0d0"))
+	_r(medio, 58, 104, 4, 16, Color("#b0a898"))
+	_r(medio, 56, 102, 8, 3, Color("#b0a898"))
+	_p(medio, 60, 99, Color("#c0e0ff"))
+	# verja de hierro delante
+	_r(medio, 0, 112, 320, 2, Color("#1a1a22"))
+	for b in range(0, 320, 6):
+		_r(medio, b, 106, 2, 24, Color("#1a1a22"))
+		_p(medio, b, 105, Color("#c0a040"))
+
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
 	var col_escuela: Color = Mundo.ESCUELAS.get(Juego.heroe.get("escuela", "E"), Mundo.ESCUELAS["E"])["color"]
 	if etapa == 4:
 		clave += col_escuela.to_html()
+	# la infancia: aldea, calle de ciudad o mansión, según tu clase
+	var clase: String = str(Juego.heroe.get("clase", "Pueblerino"))
+	if etapa == 3:
+		clave += clase
+	var ciudad: bool = etapa == 3 and clase == "Clase normal"
+	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
 		return cache[clave]
 	var r := RandomNumberGenerator.new()
@@ -927,6 +1019,11 @@ func fondo(etapa: int) -> Dictionary:
 			# el pueblo de noche, con el resplandor de las antorchas
 			cielo_a = Color("#0e0a28"); cielo_b = Color("#a04830")
 			lejos_c = Color("#2a2040"); suelo_a = Color("#6a5038"); suelo_b = Color("#8a6a48")
+			if ciudad:
+				suelo_a = Color("#5a5660"); suelo_b = Color("#7a7480")
+			elif mansion:
+				cielo_b = Color("#7a4a6a")
+				suelo_a = Color("#9a9080"); suelo_b = Color("#c0b8a4")
 		4:
 			# el patio de la academia, de día
 			cielo_a = Color("#58a8f0"); cielo_b = Color("#e8f6ff")
@@ -955,7 +1052,7 @@ func fondo(etapa: int) -> Dictionary:
 		var hh := hgt + sin(i / 320.0 * TAU) * 6
 		_r(lejos, i, int(110 - hh), 1, int(hh), lejos_c)
 		_p(lejos, i, int(110 - hh), lejos_c.lightened(0.15))
-	if etapa == 5:
+	if etapa == 5 or ciudad:
 		# tejados de la ciudad en vez de montañas
 		lejos = _img(320, 110)
 		var x := 0
@@ -1017,6 +1114,10 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, tx + 9, 26, 16, 22, colores[k])
 				_r(medio, tx + 9, 46, 8, 4, colores[k])
 				_r(medio, tx + 15, 32, 4, 4, Color.WHITE)
+		3 when ciudad:
+			_medio_ciudad(medio, r)
+		3 when mansion:
+			_medio_mansion(medio, r)
 		3:
 			# casas del pueblo con ventanas encendidas y humo
 			for k in 6:

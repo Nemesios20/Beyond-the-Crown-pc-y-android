@@ -23,6 +23,10 @@ const GENTE := [
 	{"genero": "M", "pelo": 5, "peinado": 0, "ojos": 2, "piel": 1},
 ]
 
+const VEL_TEXTO := 26.0   # letras por segundo (más despacio para leer con calma)
+var esperando := false     # el plano terminó y espera a que toques
+var saliendo := false
+var aviso_seguir: Label
 var n := 0          # plano actual
 var t := 0.0        # segundos dentro del plano
 var total := 0.0    # segundos desde el inicio
@@ -51,6 +55,16 @@ func _ready() -> void:
 	texto.add_theme_color_override("font_outline_color", Color("#0a0612"))
 	texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(texto)
+	aviso_seguir = Label.new()
+	aviso_seguir.text = "Toca para seguir ▸"
+	aviso_seguir.anchor_left = 1; aviso_seguir.anchor_right = 1; aviso_seguir.anchor_top = 1; aviso_seguir.anchor_bottom = 1
+	aviso_seguir.offset_left = -170; aviso_seguir.offset_right = -12; aviso_seguir.offset_top = -22; aviso_seguir.offset_bottom = -4
+	aviso_seguir.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	aviso_seguir.add_theme_font_size_override("font_size", 12)
+	aviso_seguir.add_theme_color_override("font_color", Color("#ffe38a"))
+	aviso_seguir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aviso_seguir.visible = false
+	add_child(aviso_seguir)
 	var saltar := Button.new()
 	saltar.text = "Saltar"
 	saltar.anchor_left = 1; saltar.anchor_right = 1
@@ -63,6 +77,7 @@ func _ready() -> void:
 
 func _empezar_plano() -> void:
 	t = 0.0
+	saliendo = false
 	texto.text = PLANOS[n][2]
 	texto.visible_characters = 0
 	match PLANOS[n][0]:
@@ -80,10 +95,25 @@ func _process(delta: float) -> void:
 	t += delta
 	total += delta
 	sacudida = max(0.0, sacudida - delta)
-	texto.visible_characters = int(t * 38)
-	if t >= PLANOS[n][1]:
-		_siguiente()
+	_avanzar_tiempo(delta)
 	queue_redraw()
+
+## Duración real del plano: al menos lo que tarda en leerse el texto, con calma
+func dur_plano() -> float:
+	return max(float(PLANOS[n][1]), texto.text.length() / VEL_TEXTO + 2.5)
+
+## El plano se queda quieto al final hasta que tocas (en la prueba automática sigue solo)
+func _avanzar_tiempo(delta: float) -> void:
+	var d := dur_plano()
+	esperando = false
+	if not saliendo and not Juego.prueba and t >= d - 0.45:
+		t = d - 0.45
+		esperando = true
+	texto.visible_characters = int(t * VEL_TEXTO)
+	if aviso_seguir != null:
+		aviso_seguir.visible = esperando and fmod(total, 1.0) < 0.65
+	if t >= d:
+		_siguiente()
 
 func _siguiente() -> void:
 	n += 1
@@ -105,9 +135,9 @@ func _gui_input(ev: InputEvent) -> void:
 		accept_event()
 		# primer toque: termina de escribir el texto; segundo: siguiente plano
 		if texto.visible_characters < texto.text.length() and texto.visible_characters >= 0:
-			t = max(t, texto.text.length() / 38.0)
+			t = max(t, texto.text.length() / VEL_TEXTO)
 		else:
-			_siguiente()
+			saliendo = true
 
 # ---------------------------------------------------------
 # Dibujo de cada plano
@@ -133,7 +163,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, w, 6), Color.BLACK)
 	draw_rect(Rect2(0, h - 84, w, 84), Color(0, 0, 0, 0.55))
 	# fundido al empezar y al terminar cada plano
-	var dur: float = PLANOS[n][1]
+	var dur: float = dur_plano()
 	var a: float = max(1.0 - t / 0.5, (t - (dur - 0.4)) / 0.4)
 	if a > 0:
 		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, clamp(a, 0.0, 1.0)))

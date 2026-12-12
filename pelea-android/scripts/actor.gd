@@ -235,8 +235,9 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 	if equipo == 1:
 		# la dificultad cambia cuánta vida tienen los enemigos y cuánto pegan
 		var dif := Juego.dificultad()
-		vida_max *= [0.7, 1.0, 1.3][dif]
-		dano *= [0.6, 1.0, 1.35][dif]
+		# (v0.6.0: más duros en todas las dificultades, sin exagerar)
+		vida_max *= [0.85, 1.1, 1.4][dif]
+		dano *= [0.8, 1.2, 1.6][dif]
 	vida = vida_max
 	actualizar_sprite()
 
@@ -695,7 +696,8 @@ func _ia(delta: float) -> void:
 	elif estado != "quieto":
 		_estado("quieto")
 	if puede_atacar and abs(dx) <= alcance + 2 and abs(dy) <= 6 and cd <= 0:
-		cd = cd_max * randf_range(0.8, 1.3)
+		# en dificultades altas atacan más seguido
+		cd = cd_max * randf_range(0.8, 1.3) * [1.2, 0.95, 0.8][Juego.dificultad()]
 		_estado("ataque")
 
 ## El compañero camina detrás del héroe a corta distancia y se para cuando él se para
