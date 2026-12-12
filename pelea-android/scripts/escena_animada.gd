@@ -17,6 +17,7 @@ var datos := {}           # id -> [ap, ropa, adorno, extra]
 var temblor := 0.0
 var t := 0.0
 var cadenas: Array = []   # [desde, hasta, k]
+var capa_cadenas: Node2D   # las cadenas se dibujan encima de los personajes
 
 func configurar(etapa_fondo: int) -> void:
 	capa = Node2D.new()
@@ -33,6 +34,10 @@ func configurar(etapa_fondo: int) -> void:
 	tinte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tinte.z_index = 0
 	capa.add_child(tinte)
+	capa_cadenas = Node2D.new()
+	capa_cadenas.z_index = 1
+	add_child(capa_cadenas)
+	capa_cadenas.draw.connect(_dibujar_cadenas)
 	flash = ColorRect.new()
 	flash.color = Color(1, 1, 1, 0)
 	flash.size = Vector2(2000, 1000)
@@ -49,9 +54,10 @@ func _process(delta: float) -> void:
 		var s: Sprite2D = actores[id]
 		if s.has_meta("camina") and s.get_meta("camina"):
 			s.offset.y = -s.texture.get_height() - (1.0 if int(t * 8) % 2 == 0 else 0.0)
-	queue_redraw()
+	if capa_cadenas != null:
+		capa_cadenas.queue_redraw()
 
-func _draw() -> void:
+func _dibujar_cadenas() -> void:
 	# cadenas de sombra entre dos personajes
 	for c in cadenas:
 		if not actores.has(c[0]) or not actores.has(c[1]):
@@ -61,8 +67,8 @@ func _draw() -> void:
 		var n := 14
 		for k in n:
 			var p := a.lerp(b, float(k) / n) + Vector2(0, sin(t * 10 + k) * 3)
-			draw_rect(Rect2(p - Vector2(4, 3), Vector2(8, 6)), Color("#3a1050"))
-			draw_rect(Rect2(p - Vector2(2, 1), Vector2(4, 2)), Color("#c02848"))
+			capa_cadenas.draw_rect(Rect2(p - Vector2(7, 5), Vector2(14, 10)), Color("#3a1050"))
+			capa_cadenas.draw_rect(Rect2(p - Vector2(4, 2), Vector2(8, 4)), Color("#ff4060"))
 
 # ---------------------------------------------------------
 # Personajes

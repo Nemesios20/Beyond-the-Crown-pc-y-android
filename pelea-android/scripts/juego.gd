@@ -77,6 +77,7 @@ const LOGROS := [
 	["segundo", "Segundo año", "Termina el segundo año de la academia.", false],
 	["estilo", "Con estilo", "Crea un personaje con un accesorio.", false],
 	["volvere", "Volveré", "Acepta la derrota contra el villano.", true],
+	["nunca_rendirse", "Perder con la frente en alto", "Pierde el torneo y sigue adelante.", false],
 	["caballo", "¿Hola, caballo?", "Secreto.", true],
 	["conocido", "Viejos conocidos", "Secreto.", true],
 	["terco", "Más terco que una mula", "Secreto.", true],

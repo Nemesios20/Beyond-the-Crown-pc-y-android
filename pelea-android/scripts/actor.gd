@@ -28,7 +28,7 @@ const TIPOS := {
 	"libro": {"vida": 20, "vel": 50, "dano": 6, "alcance": 13, "cd": 1.2},
 	"tinta": {"vida": 34, "vel": 26, "dano": 8, "alcance": 14, "cd": 1.5},
 	"guardian": {"vida": 320, "vel": 24, "dano": 17, "alcance": 26, "cd": 2.0},
-	"rival": {"vida": 240, "vel": 52, "dano": 12, "alcance": 16, "cd": 0.9},
+	"rival": {"vida": 200, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.05},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
 	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
@@ -55,6 +55,8 @@ var invuln := 0.0
 var congelado := 0.0
 var aturdido := 0.0
 var quemado := 0.0
+var destello := 0.0   # brillo blanco corto al recibir un golpe (jefes)
+var t_llama := 0.0    # para las llamitas de la quemadura
 var dano_total := 0.0  # daño recibido en total (para la prueba de jefes)
 var empuje := 0.0
 var jefe := false
@@ -267,10 +269,19 @@ func actualizar(delta: float) -> void:
 		if t_muerte > 0.9:
 			queue_free()
 		return
+	if destello > 0:
+		destello -= delta
 	if quemado > 0:
 		quemado -= delta
-		vida -= 4.0 * delta
-		dano_total += 4.0 * delta
+		var ritmo := 3.0 if tipo == "heroe" else 4.0
+		vida -= ritmo * delta
+		dano_total += ritmo * delta
+		t_llama -= delta
+		if t_llama <= 0:
+			t_llama = 0.18
+			pelea.llamita(Vector2(p.x + randf_range(-6, 6), p.y - 10 - z - randf() * 18))
+		if quemado <= 0:
+			quemado = 0
 		if vida <= 0:
 			vida = 0
 			if tipo == "heroe":
@@ -299,9 +310,9 @@ func actualizar(delta: float) -> void:
 		if t_aguante <= 0:
 			aguante = 0
 	if congelado > 0:
-		congelado -= delta
+		congelado = max(0.0, congelado - delta)
 	elif aturdido > 0:
-		aturdido -= delta
+		aturdido = max(0.0, aturdido - delta)
 	else:
 		if tipo == "heroe":
 			_control_heroe(delta)
@@ -347,7 +358,6 @@ func _control_heroe(delta: float) -> void:
 				a.recibir(5, sign(a.p.x - p.x), 30, false, self)
 		if piel_t <= 0:
 			piel.clear()
-			sprite.modulate = Color.WHITE
 	elif Juego.heroe["escuela"] == "E":
 		vida = min(vida_max, vida + 0.8 * delta)
 	var mov := Input.get_vector("izq", "der", "arr", "aba")
@@ -560,7 +570,6 @@ func _especial() -> void:
 			piel = sp[2].duplicate()
 			piel_t = 14.0
 			Juego.logro("segunda")
-			sprite.modulate = Color(magia_info[3]).lightened(0.4)
 			pelea.remate(self, null, Color(magia_info[3]), "SEGUNDA PIEL · " + sp[0], func():
 				pelea.rayo_remate(self, Color(magia_info[3]))
 				pelea.anunciar_poder("SEGUNDA PIEL", sp[0], sp[1], Color(magia_info[3])), "segunda")
@@ -665,7 +674,7 @@ func _ia(delta: float) -> void:
 		invoco += 1
 		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01:
+	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -770,8 +779,7 @@ func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacant
 		aguante += 1
 		t_aguante = 1.2
 		if aguante < 4:
-			sprite.modulate = Color(1.6, 1.6, 1.6)
-			get_tree().create_timer(0.06).timeout.connect(func(): if is_instance_valid(self): sprite.modulate = Color.WHITE)
+			destello = 0.08
 			return
 		aguante = 0
 		derriba = true
@@ -811,16 +819,29 @@ func actualizar_sprite() -> void:
 	sprite.position = Vector2(-w * ESCALA / 2.0, (-h + 1) * ESCALA - round(z))
 	if tipo in ["diablillo", "libro"]:
 		sprite.position.y -= 8 + sin(anim_t * 6) * 2
-	if congelado > 0:
-		sprite.modulate = Color(0.6, 0.9, 1.4)
+	sprite.modulate = color_actual()
+
+## El color del personaje se calcula de nuevo en cada fotograma a partir de su estado,
+## así nunca se queda pintado (antes, al terminar la quemadura, se quedaba rojo).
+func color_actual() -> Color:
+	var c := Color.WHITE
+	if destello > 0:
+		c = Color(1.6, 1.6, 1.6)
+	elif congelado > 0:
+		c = Color(0.6, 0.9, 1.4)
 	elif quemado > 0:
-		sprite.modulate = Color(1.4, 0.8, 0.6)
-	elif invuln > 0 and tipo == "heroe":
-		sprite.modulate.a = 0.5 if int(anim_t * 16) % 2 == 0 else 1.0
+		c = Color(1.4, 0.75, 0.55) if int(anim_t * 8) % 2 == 0 else Color(1.15, 0.95, 0.85)
+	elif aturdido > 0:
+		c = Color(1.25, 1.25, 0.75) if int(anim_t * 8) % 2 == 0 else Color.WHITE
 	elif tipo == "heroe" and piel_t > 0:
-		sprite.modulate = Color(magia_info[3]).lightened(0.5) if int(anim_t * 10) % 2 == 0 else Color.WHITE
-	elif sprite.modulate.r <= 1.01:
-		sprite.modulate = Color.WHITE
+		c = Color(magia_info[3]).lightened(0.5) if int(anim_t * 10) % 2 == 0 else Color.WHITE
+	if tipo == "heroe":
+		if invuln > 0:
+			c.a = 0.5 if int(anim_t * 16) % 2 == 0 else 1.0
+	elif not muerto and (estado in ["caido", "levanta"] or invuln > 0):
+		# en el suelo o levantándose no recibe daño: parpadea para que se note
+		c.a = 0.3 if int(anim_t * 14) % 2 == 0 else 1.0
+	return c
 
 func _pose() -> String:
 	match estado:

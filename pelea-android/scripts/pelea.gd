@@ -32,6 +32,8 @@ var cola_spawn: Array = []
 var t_spawn := 0.0
 var estado := "avanzar"
 var hitstop := 0.0
+var t_magia_enemiga := 0.0  # espera entre magias de enemigos normales (que no lluevan todas a la vez)
+var t_inmune := 0.0
 var pausa_t := 0.0
 var shake := 0.0
 var escudo_t := 0.0
@@ -89,7 +91,7 @@ func _ready() -> void:
 			heroe.dano *= 1.25
 	if mini.is_empty():
 		_poner_objetos()
-		if Juego.prueba and etapa == 2 and Juego.partida.get("rendirse", false):
+		if Juego.prueba and (etapa == 2 and Juego.partida.get("rendirse", false) or etapa == 1 and Juego.partida.get("perder_torneo", false)):
 			get_tree().create_timer(1.0).timeout.connect(func():
 				if is_instance_valid(heroe) and heroe.vida > 0:
 					heroe.vida = 1
@@ -167,8 +169,8 @@ func _olas(e: int) -> Array:
 		1:
 			return [
 				{"x": 80, "e": ["alumno", "alumno", "alumno"]},
-				{"x": 360, "e": ["alumno", "alumno", "alumno", "alumno"]},
-				{"x": 640, "e": ["alumno", "alumno", "alumno", "alumno", "alumno"]},
+				{"x": 360, "e": ["alumno", "alumno", "alumno"]},
+				{"x": 640, "e": ["alumno", "alumno", "alumno", "alumno"]},
 				{"x": 920, "e": ["rival"], "jefe": "rival"},
 			]
 	if Juego.partida.get("camino", "") == "sombra":
@@ -266,6 +268,7 @@ func _process(delta: float) -> void:
 		return
 	if Juego.prueba:
 		_bot()
+		_revisar_estado_heroe()
 	if Input.is_action_just_pressed("pausa") and overlay == null and estado != "caido":
 		mostrar_pausa()
 	if pausado:
@@ -280,6 +283,8 @@ func _process(delta: float) -> void:
 		return
 	if escudo_t > 0:
 		escudo_t -= delta
+	t_magia_enemiga = max(0.0, t_magia_enemiga - delta)
+	t_inmune = max(0.0, t_inmune - delta)
 	for a in actores.duplicate():
 		if is_instance_valid(a):
 			a.actualizar(delta)
@@ -632,10 +637,49 @@ func _victoria() -> void:
 func rivales_de(a) -> Array:
 	return actores.filter(func(o): return is_instance_valid(o) and o.equipo != a.equipo and o.puede_ser_golpeado())
 
+## Prueba automática: el héroe nunca debe quedarse pintado ni quemarse más de 2 segundos
+func _revisar_estado_heroe() -> void:
+	if heroe == null or not is_instance_valid(heroe) or heroe.vida <= 0:
+		return
+	var p: Dictionary = Juego.partida
+	p["muestras_color"] = p.get("muestras_color", 0) + 1
+	if heroe.quemado > 2.01 or heroe.aturdido > 0.51:
+		p["fallos_quema"] = p.get("fallos_quema", 0) + 1
+	var limpio: bool = heroe.quemado <= 0 and heroe.congelado <= 0 and heroe.aturdido <= 0 and heroe.piel_t <= 0 and heroe.invuln <= 0 and heroe.destello <= 0
+	if limpio and heroe.sprite.modulate != Color.WHITE:
+		p["fallos_color"] = p.get("fallos_color", 0) + 1
+
+## Si golpeas a un jefe que está en el suelo o levantándose, sale "¡INMUNE!" sobre él
+func _avisar_inmune(a, alc: float) -> void:
+	if t_inmune > 0:
+		return
+	for o in actores:
+		if not is_instance_valid(o) or o.equipo == a.equipo or not o.jefe or not o.vivo() or o.puede_ser_golpeado() and o.invuln <= 0:
+			continue
+		var dx: float = (o.p.x - a.p.x) * a.dir
+		if dx > -6 and dx < alc + 6 and abs(o.p.y - a.p.y) <= 9:
+			anunciar_mini("¡INMUNE!", Color("#ffe080"), o)
+			t_inmune = 0.6
+			return
+
+## ¿Puede este enemigo lanzar magia ahora? Los jefes siempre; los demás, de uno en uno.
+func magia_libre(a) -> bool:
+	if a.jefe:
+		return true
+	if t_magia_enemiga > 0:
+		return false
+	t_magia_enemiga = [2.4, 1.5, 0.9][Juego.dificultad()]
+	return true
+
+## Una llamita que sube y se apaga (quemadura)
+func llamita(pos: Vector2) -> void:
+	_chispa(pos, Color("#ff9a3a").lerp(Color("#ffe060"), randf()), 0.9)
+
 func golpear(a, alc: float, dano: float, retroceso: float, derriba: bool, excluir: Array = []) -> Array:
 	var hits := []
 	if a == heroe:
 		_golpear_objetos(a.p, a.dir, alc, dano)
+		_avisar_inmune(a, alc)
 	for o in rivales_de(a):
 		if o in excluir:
 			continue
@@ -780,8 +824,11 @@ func _impacto(pr: Dictionary, o) -> void:
 	pr["perfora"] -= 1
 	var dueno = pr["dueno"].get_ref()
 	var dir: float = sign(pr["vx"])
+	var vida_antes: float = o.vida
 	o.recibir(pr["dano"], dir, 40 if pr["efecto"] != "empuja" else 140, pr["efecto"] == "empuja", dueno)
 	var pot: float = pr.get("pot", 1.0)
+	# si el golpe no hizo daño (escudo, voltereta, aliado) la magia no deja efectos
+	var bloqueado: bool = o.vida >= vida_antes and o.vida > 0
 	_impacto_magico(Vector2(o.p.x, o.p.y - 16 - o.z), pr["color"], pr["efecto"], pot)
 	Sonido.tocar("golpe", 1.3)
 	if pr.get("heroe", false):
@@ -793,11 +840,15 @@ func _impacto(pr: Dictionary, o) -> void:
 				if x != o:
 					x.recibir(pr["dano"] * 0.5, dir, 60, false, dueno)
 			_estallido(o.p, pr["color"])
+	if bloqueado:
+		return
+	# en el héroe los efectos duran poco, para que no se sienta injusto
+	var es_heroe: bool = o.tipo == "heroe"
 	match pr["efecto"]:
-		"congela": o.congelado = 1.6 * pot
-		"atrapa": o.congelado = 1.0 * pot
-		"aturde": o.aturdido = 1.2 * pot
-		"quema": o.quemado = 3.0 * pot
+		"congela": o.congelado = min(1.6 * pot, 0.8) if es_heroe else 1.6 * pot
+		"atrapa": o.congelado = min(1.0 * pot, 0.6) if es_heroe else 1.0 * pot
+		"aturde": o.aturdido = min(1.2 * pot, 0.5) if es_heroe else 1.2 * pot
+		"quema": o.quemado = min(3.0 * pot, 2.0) if es_heroe else 3.0 * pot
 		"roba":
 			if dueno != null and is_instance_valid(dueno):
 				dueno.vida = min(dueno.vida_max, dueno.vida + pr["dano"] * 0.4)
@@ -1280,15 +1331,21 @@ func mostrar_pausa() -> void:
 func _mostrar_caida() -> void:
 	# en las ruinas puedes aceptar la derrota: la historia termina sin la Prueba de Ascenso
 	var final := etapa == 2 and mini.is_empty()
+	var torneo := etapa == 1 and mini.is_empty()
 	if Juego.prueba:
+		if torneo and Juego.partida.get("perder_torneo", false):
+			terminada.emit("torneo_perdido")
+			return
 		terminada.emit("rendido" if final and Juego.partida.get("rendirse", false) else "reintentar")
 		return
 	Sonido.musica("caida")
 	var botones := [["Levantarte y reintentar", func(): terminada.emit("reintentar")]]
 	if final:
 		botones.append(["Aceptar la derrota", func(): terminada.emit("rendido")])
+	if torneo:
+		botones.append(["Seguir la historia", func(): terminada.emit("torneo_perdido")])
 	botones.append(["Volver al título", func(): terminada.emit("titulo")])
-	_panel("Has caído", "Pero las leyendas siempre se levantan." if not final else "Si aceptas la derrota, {V} escapará y no habrá Prueba de Ascenso.".replace("{V}", Juego.heroe["villano"]["nombre"]), botones)
+	_panel("Has caído", ("Puedes reintentar o aceptar que {R} ganó el torneo: la historia sigue igual.".replace("{R}", Juego.heroe["rival"]["nombre"]) if torneo else "Pero las leyendas siempre se levantan.") if not final else "Si aceptas la derrota, {V} escapará y no habrá Prueba de Ascenso.".replace("{V}", Juego.heroe["villano"]["nombre"]), botones)
 
 # ---------------------------------------------------------
 # Jugador automático para las pruebas

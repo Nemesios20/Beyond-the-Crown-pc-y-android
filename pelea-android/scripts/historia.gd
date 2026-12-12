@@ -30,6 +30,7 @@ static func f(t: String) -> String:
 		rep["{PODERVARA}"] = v[2]
 	rep["{O}"] = "o" if h.get("genero", "M") == "M" else "a"
 	rep["{OF}"] = "o" if h.get("amigo", {}).get("genero", "M") == "M" else "a"
+	rep["{OR}"] = "o" if h.get("rival", {}).get("genero", "M") == "M" else "a"
 	rep["{OV}"] = "o" if h.get("villano", {}).get("genero", "M") == "M" else "a"
 	rep["{MM}"] = "tu magia de " + str(h.get("magia", ""))
 	for k in rep:
@@ -39,10 +40,17 @@ static func f(t: String) -> String:
 		t = t.replace(sep + "tu magia", sep + "Tu magia")
 	if t.begins_with("tu magia"):
 		t = "T" + t.substr(1)
-	return t
+	return _revisar(t)
 
 static func L(q: String, t: String, op: Array = []) -> Dictionary:
 	return {"q": q, "t": f(t), "op": _ops(op)}
+
+## Prueba automática: avisa si queda un nombre sin cambiar, como "{F}"
+static func _revisar(t: String) -> String:
+	if Juego.prueba and "{" in t:
+		print("FALLO TEXTO: ", t.substr(0, 80))
+		Juego.partida["fallos_texto"] = Juego.partida.get("fallos_texto", 0) + 1
+	return t
 
 ## También cambia los nombres ({F}, {V}...) dentro de las opciones
 static func _ops(op: Array) -> Array:
@@ -133,8 +141,8 @@ static func infancia() -> Array:
 	# el momento decisivo de los 12 años
 	r.append(L("narrador", "— Un desconocido a medianoche —\nA los 12 años, un viajero encapuchado llama a tu puerta. Dice que tu poder merece algo mejor que este pueblo y te ofrece llevarte consigo. Tus padres duermen."))
 	r.append(L("heroe", "(¿Qué haces?)", [["Irte con el desconocido.", "km_str"], ["Quedarte con tu familia.", "km_fam"]]))
-	r.append(L("narrador", "Esa misma noche, las campanas del pueblo suenan sin parar. Antorchas. Gritos. Unos saqueadores bajan por el camino del bosque."))
-	r.append(L("heroe", "No voy a dejar que toquen mi pueblo."))
+	r.append(L("narrador", "Pero antes de que nadie pueda irse a ningún lado, las campanas del pueblo suenan sin parar. Antorchas. Gritos. Unos saqueadores bajan por el camino del bosque."))
+	r.append(L("heroe", "No voy a dejar que toquen a mi gente."))
 	return r
 
 static func tras_pueblo() -> Array:
@@ -164,7 +172,7 @@ static func academia() -> Array:
 		burla = "Tú eres quien carga con la %s, ¿no? Aléjate de mí." % h["maldicion"]
 	r.append(L("narrador", "— El rival —\n{R} te bloquea el pasillo y te mide de arriba a abajo."))
 	r.append(L("rival", burla))
-	r.append(L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Pelear con {R} aquí mismo.", "pelear_rival"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]]))
+	r.append(L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorar a {R} y seguir caminando.", "ignorar"], ["Pelear con {R} aquí mismo.", "pelear_rival"], ["Retar a {R}: \"Nos vemos en el torneo.\"", "retar"]]))
 	r.append_array(escena_texto("PRIMER_ANO_EXTRA", randi() % Mundo.PRIMER_ANO_EXTRA.size()))
 	r.append(L("narrador", "Al final de la semana llega la Práctica del Patio: los de último año ponen a prueba a los nuevos con muñecos encantados. Y el prefecto no tiene fama de ser amable."))
 	r.append(L("amigo", "Dicen que el prefecto nunca ha perdido contra uno de primero. ¡Vamos a cambiar eso!"))
@@ -177,6 +185,14 @@ static func tras_patio() -> Array:
 	r.append(L("narrador", "Esa tarde suena la campana de alarma: unos monstruos escaparon al Bosque de las Linternas, junto a la academia."))
 	r.append(L("amigo", "¡Los de primer año tenemos que ayudar! Tú ve delante, yo cuido tu espalda."))
 	return r
+
+static func examen_intro() -> Array:
+	return [
+		L("narrador", "En el patio de las tres escuelas, los nuevos esperan en fila. Al fondo, sobre una tarima, hay un caballo blanco con los ojos brillantes."),
+		L("caballo", "Bienvenid{O}, {H}. Yo soy la voz que decide a qué escuela perteneces."),
+		L("caballo", "No me importa tu apellido ni cuántas líneas tienes. Te haré tres preguntas, y por tus respuestas sabré cómo eres por dentro."),
+		L("caballo", "Easton, la azul, es para quienes cuidan a los demás y pelean en equipo. Walkis, la roja, es para los rebeldes que piensan rápido en plena pelea. Responde con sinceridad: no hay respuestas malas."),
+	]
 
 static func examen_noble() -> Array:
 	return [
@@ -200,14 +216,14 @@ static func escena1() -> Array:
 		L("narrador", "Primer día en {ESC}. Los pasillos huelen a pergamino y a magia recién usada."),
 		L("amigo", "¡Hola! Soy {F}. ¿También eres nuev{O}? Me tocó el cuarto al lado del tuyo. Creo que vamos a llevarnos muy bien."),
 		L("rival", burla),
-		L("heroe", "(¿Qué le respondo a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]]),
+		L("heroe", "(¿Qué le respondo a {R}?)", [["Ignorar a {R} y seguir caminando.", "ignorar"], ["Retar a {R}: \"Nos vemos en el torneo.\"", "retar"]]),
 		L("narrador", "Esa tarde suena la campana de alarma: unos monstruos escaparon al Bosque de las Linternas, junto a la academia."),
 		L("amigo", "¡Los de primer año tenemos que ayudar! Tú ve delante, yo cuido tu espalda."),
 	]
 
 static func escena2() -> Array:
 	var h: Dictionary = Juego.heroe
-	var r := [L("narrador", "Al salir del bosque, miras atrás: {F} se quedó atrapad{OF} entre las raíces, herid{OF}. Delante, alguien importante te observa."),
+	var r := [L("narrador", "Al salir del bosque, miras atrás: en la última pelea, {F} quedó atrapad{OF} entre unas raíces, herid{OF}. Delante, alguien importante te observa."),
 		L("heroe", "(¿Qué haces?)", [["Volver por {F}.", "volver_amigo"], ["Seguir adelante: te están mirando.", "seguir_gloria"]]),
 		L("narrador", "La persona que te observaba se acerca."),
 		L("mentor", "Soy {M}, {PUESTO}. Uno de los Visionarios Divinos.")]
@@ -359,26 +375,38 @@ static func escena3() -> Array:
 	var h: Dictionary = Juego.heroe
 	var v: Dictionary = h["villano"]
 	var r := []
+	var perdido: bool = Juego.partida.get("torneo_perdido", false)
 	var colocar := [["poner", "mentor", "mentor", 60], ["poner", "amigo2", "amigo2", 120], ["poner", "amigo", "amigo", 170],
-		["poner", "heroe", "heroe", 250], ["poner", "rival", "rival", 390, -1, "dolor"]]
-	if Juego.partida.get("reto", false):
+		["poner", "heroe", "heroe", 250, 1, "dolor" if perdido else "quieto"], ["poner", "rival", "rival", 390, -1, "quieto" if perdido else "dolor"]]
+	if perdido:
+		# perdiste el torneo: tu rival gana, pero la historia sigue
+		r.append(LA("rival", "Gané yo, {H}. Te dije que no eras rival para mí. Recuérdalo.", colocar))
+		r.append(LA("mentor", "Levántate. Perder un torneo no te hace menos. Rendirse sí.", [["pose", "heroe", "quieto"], ["mover", "mentor", 200, 0.8]]))
+		r.append(L("heroe", "(¿Qué haces?)", [["Felicitar a {R}.", "felicitar_rival"], ["Irte sin decir nada.", "irse_rival"]]))
+	elif Juego.partida.get("reto", false):
 		r.append(LA("rival", "Me... ganaste. Acepté tu reto y perdí. No lo olvidaré, {H}.", colocar))
+		r.append(L("heroe", "(¿Qué haces con {R}?)", [["Darle la mano para levantarse.", "mano_rival"], ["Darle la espalda.", "espalda_rival"]]))
 	else:
 		r.append(LA("rival", "Suerte. Fue pura suerte. La próxima vez no será igual.", colocar))
-	r.append(L("heroe", "(¿Qué haces con {R}?)", [["Darle la mano para levantarse.", "mano_rival"], ["Darle la espalda.", "espalda_rival"]]))
+		r.append(L("heroe", "(¿Qué haces con {R}?)", [["Darle la mano para levantarse.", "mano_rival"], ["Darle la espalda.", "espalda_rival"]]))
 	r.append(LA("narrador", "De pronto, el cielo del estadio se vuelve rojo. Una figura con capa aparece sobre la torre de {ESC}.",
 		[["cielo", "#a0102899", 1.2], ["temblor", 0.6], ["aparece", "villano", "villano", 500, -70],
 		 ["mirar", "heroe", 1], ["mirar", "amigo", 1], ["pose", "rival", "quieto"], ["mirar", "rival", 1], ["zoom_a", "villano", 1.5, 1.4]]))
 	if v.get("previo", false):
 		r.append(L("narrador", "Ese rostro... es {V}. Hace años fue protagonista de otra historia, en esta misma academia. Algo l{OV} cambió para siempre."))
+	# primero habla, luego atrapa a tu amigo, y solo al final desaparece
 	r.append(LA("villano", "Soy {V}, de {REINO}. Vine a {MOTIVO}. Y empezaré llevándome a alguien que te importa.",
 		[["zoom_a", "villano", 2.0, 0.8]]))
-	r.append(LA("heroe", "(¿Qué haces?)", [["zoom", 1.0, 320, 0.8]],
-		[["\"¿Por qué haces esto? Hablemos.\"", "hablar"], ["\"¡Suelta a {F}!\"", "gritar"]]))
+	r.append(LA("narrador", "Unas cadenas de sombra salen del suelo y atrapan a {F}.",
+		[["zoom", 1.0, 320, 0.6], ["cadenas", "villano", "amigo"], ["pose", "amigo", "dolor"], ["destello", "#c02848"], ["temblor", 0.4]]))
 	if confianza("amigo") <= -2:
 		r.append(L("amigo", "¡{H}...! No. Tú no vendrás por mí. Nunca estuviste cuando te necesité."))
-	r.append(LA("narrador", "{V} atrapa a {F} con cadenas de sombra y desaparece hacia las ruinas de {REINO}.",
-		[["cadenas", "villano", "amigo"], ["pose", "amigo", "dolor"], ["llevarse", "villano", "amigo"], ["destello", "#c02848"], ["temblor", 0.5]]))
+	else:
+		r.append(L("amigo", "¡{H}! ¡Ayúdame!"))
+	r.append(L("heroe", "(¿Qué haces?)", [["\"¿Por qué haces esto? Hablemos.\"", "hablar"], ["\"¡Suelta a {F}!\"", "gritar"]]))
+	r.append(L("villano", "Si l{OF} quieres de vuelta, ven a las ruinas de {REINO}. Ahí te espero, {H}."))
+	r.append(LA("narrador", "{V} se eleva con {F} entre sus cadenas y desaparece en un destello rojo.",
+		[["llevarse", "villano", "amigo"], ["destello", "#c02848"], ["temblor", 0.5]]))
 	if Juego.partida.get("promesa", false):
 		r.append(LA("heroe", "Le hice una promesa a {F}. Voy a buscarl{OF}.", [["cielo", "#a0102800", 1.5], ["mover", "heroe", 340, 1.0], ["zoom_a", "heroe", 1.5, 1.0]]))
 	else:
@@ -424,7 +452,7 @@ static func escena_final() -> Array:
 	match Juego.partida.get("aliado", "amigo2"):
 		"amigo2": r.append(L("amigo2", "¡Lo logramos! Espera a que se enteren en {F2ESC}."))
 		"rival": r.append(L("rival", "No te acostumbres. La próxima vez que nos veamos, seremos rivales otra vez."))
-	r.append(L("mentor", "Llegué tarde. Lo vi todo. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo.")))
+	r.append(L("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo.")))
 	return r
 
 ## Lo que pasa al elegir una opción
@@ -521,6 +549,8 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			return f("Guardas el frasco. Mañana pegarás más fuerte... pero estas cosas siempre se saben.") + rel("mentor", -2) + rel("amigo2", -1)
 		"trampa_no": return f("Le cuentas todo a {M}. El encapuchado desaparece antes del amanecer.") + rel("mentor", 1)
 		"mano_rival": return f("{R} duda... y acepta tu mano. \"No te debo nada.\" Pero no te suelta enseguida.") + rel("rival", 2)
+		"felicitar_rival": return f("{R} te mira, sorprendid{OR}. \"...Peleaste bien. No se lo digas a nadie.\"") + rel("rival", 2)
+		"irse_rival": return f("Te alejas. {R} sonríe con burla a tu espalda.") + rel("rival", -1)
 		"espalda_rival": return f("Te alejas. Oyes a {R} escupir al suelo detrás de ti.") + rel("rival", -1)
 		"elegir_aliado":
 			if confianza("amigo2") >= 0:
@@ -544,5 +574,5 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 		"hablar":
 			Juego.logro("pacifico")
 			return f("{V} duda un segundo. \"Palabras... Hace mucho yo también creía en ellas.\"")
-		"gritar": return f("{V} se ríe. \"Ven a buscarl{OF}, si te atreves.\"")
+		"gritar": return f("{V} se ríe. \"Qué valiente... y qué inútil.\"")
 	return ""
