@@ -491,20 +491,19 @@ static func despertar() -> Array:
 
 ## Lo que el villano cuenta de su pasado al caer, según por qué vino
 const PASADOS := [
-	["Cuando se firmó el tratado, los otros reinos se llevaron el Corazón de {REINO}, la reliquia que protegía nuestras tierras. Dijeron que era para guardar la paz.",
-		"Desde entonces mi tierra se apaga, año tras año. Yo solo quería devolverla a casa."],
-	["Hace cien años, antes del tratado, las academias marcharon sobre {REINO}. Quemaron nuestros campos.",
-		"El tratado los perdonó a ellos... no a nosotros. Mi abuela murió esperando una disculpa que nunca llegó."],
-	["Los muros del tratado se levantaron con la magia de {REINO}. Nuestros magos los alzaron, y muchos no volvieron.",
-		"Nadie nos dio las gracias. Ni un nombre en una piedra. Yo vine a cobrar esa deuda."],
-	["Las quince Magic Canes se repartieron entre los reinos que firmaron... y a {REINO} no le tocó ninguna.",
-		"Nuestros niños nacen con líneas y mueren sin saber usarlas. Por eso vine por las varas."],
+	["Hace cien años, en {REINO} había un templo. Dentro brillaba el Corazón, la reliquia que protegía nuestras tierras.",
+		"Cuando se firmó el tratado, los otros reinos se lo llevaron. Dijeron que era para guardar la paz.",
+		"Desde entonces mi tierra se apaga. Los árboles se secan y el altar sigue vacío."],
+	["Antes del tratado, los ejércitos de los otros reinos marcharon sobre {REINO}. Quemaron nuestros pueblos.",
+		"Después, los reyes firmaron la paz... y nadie volvió a hablar de los pueblos quemados.",
+		"Mi abuela esperó toda su vida una disculpa. Murió junto a la ventana, sin recibirla."],
+	["Los muros del tratado se levantaron con la magia de los magos de {REINO}.",
+		"Los alzaron hasta quedarse sin fuerzas. Muchos no volvieron a levantarse.",
+		"Nadie escribió sus nombres. Solo hay una piedra lisa, y las flores que llevamos los que quedamos."],
+	["Cuando las quince Magic Canes bajaron del cielo, se repartieron entre los reinos que firmaron el tratado.",
+		"A {REINO} no le tocó ninguna. Nuestros niños nacen con líneas, y sin una vara su luz se apaga.",
+		"Una noche, mirando las estrellas, juré que algún día traería las varas a casa."],
 ]
-
-static func _pasado_villano() -> Array:
-	var v: Dictionary = Juego.heroe["villano"]
-	var k: int = max(0, Mundo.MOTIVOS.find(v.get("motivo", "")))
-	return PASADOS[k]
 
 static func escena_final() -> Array:
 	# Escena animada en las ruinas: el villano cae y, según tu camino, pasa una cosa u otra
@@ -530,15 +529,14 @@ static func escena_final() -> Array:
 				LA("narrador", "Absorbes todo su poder. {V} se desvanece como humo. Las ruinas tiemblan.",
 					[["desvanecer", "villano"], ["aura", "heroe", "#a040ff"], ["temblor", 0.8], ["destello", "#a040ff"], ["zoom", 1.0, 320, 1.0]]),
 				LA("amigo", "{H}... ¿qué te has hecho?", [["pose", "amigo", "quieto"], ["mover", "amigo", 600, 0.8], ["mirar", "amigo", -1]])]
-	var pasado := _pasado_villano()
 	var r := [
 		LA("narrador", "{V} cae de rodillas entre las ruinas. Las cadenas de sombra se deshacen.", colocar + [["soltar", "amigo"]]),
 		LA("villano", "Así que esta es la fuerza de {ESC}... Escucha, {H}. Antes de irme, sabrás por qué vine.",
 			[["zoom_a", "villano", 1.7, 0.8]]),
-		LA("villano", pasado[0], [["recuerdo", "#c02848"]]),
-		L("villano", pasado[1]),
+		# la cinemática del recuerdo: cuenta su pasado con imágenes
+		{"q": "narrador", "t": "", "op": [], "cine": "villano"},
 		LA("villano", "La marca de {REINO} sigue ahí. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
-			[["fin_recuerdo"], ["zoom", 1.0, 320, 0.8]]),
+			[["zoom", 1.0, 320, 0.8]]),
 		LA("narrador", "{V} se deshace en ceniza roja. El viento se la lleva hacia el horizonte.",
 			[["desvanecer", "villano"], ["destello", "#c02848"]]),
 	]

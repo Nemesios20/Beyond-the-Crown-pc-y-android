@@ -307,6 +307,9 @@ func _process(delta: float) -> void:
 		Juego.partida["aliado_muestras"] = Juego.partida.get("aliado_muestras", 0) + 1
 		Juego.partida["aliado_suma"] = Juego.partida.get("aliado_suma", 0.0) + d
 		Juego.partida["aliado_max"] = max(Juego.partida.get("aliado_max", 0.0), d)
+		if d > 90 and Juego.partida.get("aviso_aliado", 0) < 8:
+			Juego.partida["aviso_aliado"] = Juego.partida.get("aviso_aliado", 0) + 1
+			print("ALIADO LEJOS d=%.0f aliado=%s heroe=%s etapa=%d vel_heroe=%s" % [d, aliado.estado, heroe.estado, etapa, str(heroe.get("vel"))])
 	if Juego.prueba and tiempo > 900 and estado != "victoria":
 		print("ATASCADO etapa ", etapa, " ola ", ola, " estado ", estado, " enemigos ", _enemigos_vivos().size())
 		Juego.partida["atascos"] = Juego.partida.get("atascos", 0) + 1

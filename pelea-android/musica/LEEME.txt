@@ -51,3 +51,9 @@ vara: https://www.beepbox.co/#9n30sbk2l00e07t1ca3g07j07r1i0o443T0v2u00f0q8111d04
 El programa que las creó está en herramientas/musica/canciones.mjs
 (ahí cada canción está escrita con sus notas, acordes, ritmo e instrumentos).
 La canción "ruinas" es tuya ("pruebita") y suena también con el jefe de las ruinas.
+
+--- Canciones de las Magic Canes (v0.6.3) ---
+Cada vara tiene su propia canción para su cinemática: vara0.ogg ... vara14.ogg,
+en el mismo orden que la lista de varas (0 = Aegis-Valkyrie, 1 = Chrono-Weaver, ... 14 = Sovereign-Crown).
+Si falta la de una vara, su cinemática queda en silencio.
+Los enlaces de BeepBox de todas las canciones están en herramientas/musica/enlaces.txt

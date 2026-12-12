@@ -12,7 +12,7 @@ func _ready() -> void:
 	col_vara = Color(vara[6])
 	tex_deidad = Arte.deidad(col_vara)
 	super._ready()
-	Sonido.musica("vara")
+	Sonido.musica("vara%d" % Juego.heroe["vara"])
 
 func _planos() -> Array:
 	var historia: String = Mundo.HISTORIAS_VARA[Juego.heroe["vara"]]

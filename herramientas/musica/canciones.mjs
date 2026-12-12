@@ -26,6 +26,8 @@ const BATERIAS = {
   rapido: [[0, 2, 70], [2, 11, 25], [4, 7, 60], [6, 2, 55], [8, 2, 65], [10, 11, 25], [12, 7, 60], [14, 11, 30]],
   jefe: [[0, 2, 75], [3, 2, 55], [4, 7, 65], [6, 2, 60], [8, 2, 70], [11, 2, 55], [12, 7, 65], [14, 7, 45], [15, 7, 35]],
   mercado: [[0, 2, 60], [3, 11, 30], [6, 7, 45], [8, 11, 25], [10, 2, 50], [13, 11, 30]],
+  reloj: [[0, 11, 40], [4, 11, 22], [8, 11, 40], [12, 11, 22]],          // tic-tac
+  martillo: [[0, 2, 80], [4, 7, 60], [6, 7, 35], [8, 2, 80], [12, 7, 60]], // golpes de yunque
 };
 
 const CANCIONES = {
@@ -95,6 +97,83 @@ const CANCIONES = {
     clave: "D", modo: "lidio", bpm: 76, bat: "nada", bajo: "largo", acomp: "pad", lider: "rounded",
     acordes: [0, 1, 0, 1, 5, 1, 4, 0],
     mel: "4:8 3:4 4:4|5:12 r:4|7:6 6:2 4:8|3:16|4:4 5:4 7:4 9:4|8:8 7:8|6:4 5:4 3:4 1:4|0:16",
+  },
+
+  // ---- Las 15 Magic Canes: una canción para la historia de cada una ----
+  vara0: { // Valkiria del Juicio: heroica
+    clave: "D", modo: "mayor", bpm: 108, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 4, 3, 4, 0, 5, 3, 0],
+    mel: "0:4 4:4 7:6 6:2|5:4 4:4 2:8|3:4 5:4 7:4 9:4|8:12 r:4|7:4 9:4 11:6 9:2|10:4 9:4 7:8|6:4 5:4 4:4 1:4|0:12 r:4",
+  },
+  vara1: { // Tejedor del Intervalo: un reloj
+    clave: "A", modo: "menor", bpm: 90, bat: "reloj", bajo: "pulso", acomp: "arpegio", lider: "1/8 pulse",
+    acordes: [0, 5, 3, 4, 0, 3, 4, 0],
+    mel: "4:2 r:2 4:2 r:2 3:2 r:2 2:2 r:2|0:2 r:2 2:2 r:2 4:8|5:2 r:2 5:2 r:2 4:2 r:2 3:2 r:2|2:12 r:4|7:2 r:2 6:2 r:2 5:2 r:2 4:2 r:2|3:2 r:2 4:2 r:2 5:8|4:2 3:2 2:2 1:2 -1:4 1:4|0:12 r:4",
+  },
+  vara2: { // Soberana del Crepúsculo: oscura y lenta
+    clave: "B", modo: "menor", bpm: 64, bat: "nada", bajo: "largo", acomp: "pad", lider: "rounded",
+    acordes: [0, 5, 3, 4, 0, 5, 4, 0],
+    mel: "4:8 3:8|2:12 r:4|0:6 2:2 3:8|4:16|7:8 6:4 5:4|4:8 2:8|3:4 2:4 1:4 -1:4|0:16",
+  },
+  vara3: { // Forjador del Núcleo: martillo y yunque
+    clave: "E", modo: "armonico", bpm: 100, bat: "martillo", bajo: "pulso", acomp: "arpegio", lider: "sawtooth",
+    acordes: [0, 5, 3, 4, 0, 5, 4, 0],
+    mel: "0:4 0:2 1:2 2:4 0:4|-1:4 0:4 4:8|3:4 3:2 4:2 5:4 3:4|2:12 r:4|4:4 4:2 5:2 6:4 4:4|7:4 6:4 4:8|3:2 4:2 3:2 2:2 1:4 -1:4|0:12 r:4",
+  },
+  vara4: { // Señor de la Galerna: viento rápido
+    clave: "G", modo: "dorico", bpm: 132, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "double pulse",
+    acordes: [0, 3, 6, 4, 0, 3, 4, 0],
+    mel: "0:2 2:2 4:2 7:2 9:4 7:4|8:2 7:2 5:2 4:2 2:8|3:2 5:2 7:2 9:2 10:4 9:4|7:12 r:4|9:2 7:2 5:2 4:2 5:4 7:4|4:2 2:2 0:2 2:2 4:8|3:2 4:2 5:2 6:2 4:4 1:4|0:12 r:4",
+  },
+  vara5: { // Guardián de la Cimentación: grave y firme
+    clave: "C", modo: "menor", bpm: 76, bat: "suave", bajo: "largo", acomp: "arpegio", lider: "triangle",
+    acordes: [0, 5, 3, 4, 0, 3, 4, 0],
+    mel: "0:8 -1:4 0:4|2:8 0:8|3:6 2:2 0:8|-1:16|0:4 2:4 3:4 4:4|5:8 4:8|3:4 2:4 1:4 -1:4|0:16",
+  },
+  vara6: { // Pulso del Vacío: notas sueltas en el espacio
+    clave: "E", modo: "lidio", bpm: 84, bat: "nada", bajo: "largo", acomp: "pad", lider: "1/4 pulse",
+    acordes: [0, 1, 0, 1, 4, 1, 4, 0],
+    mel: "7:4 r:4 7:4 r:4|8:4 r:4 9:8|11:8 9:4 8:4|7:16|4:4 r:4 4:4 r:4|5:4 r:4 6:8|4:8 3:4 1:4|0:16",
+  },
+  vara7: { // Heraldo del Cenit: luminosa y solemne
+    clave: "A", modo: "mayor", bpm: 96, bat: "suave", bajo: "andante", acomp: "arpegio", lider: "triangle",
+    acordes: [0, 3, 0, 4, 5, 3, 4, 0],
+    mel: "4:6 5:2 7:8|9:6 7:2 5:8|4:4 5:4 7:4 4:4|2:12 r:4|7:6 9:2 11:8|10:4 9:4 7:8|5:4 4:4 2:4 1:4|0:12 r:4",
+  },
+  vara8: { // Segador del Hilo: inquietante
+    clave: "D", modo: "armonico", bpm: 70, bat: "nada", bajo: "largo", acomp: "pad", lider: "double saw",
+    acordes: [0, 4, 5, 4, 3, 4, 4, 0],
+    mel: "4:4 3:4 4:4 1:4|0:12 r:4|4:4 5:4 6:4 7:4|6:12 r:4|7:4 6:4 4:4 3:4|1:8 2:8|0:4 -1:4 -2:4 -1:4|0:16",
+  },
+  vara9: { // Espiral del Abismo: arpegios que giran
+    clave: "F", modo: "menor", bpm: 112, bat: "suave", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 3, 5, 4, 0, 3, 4, 0],
+    mel: "0:1 2:1 4:1 7:1 4:1 2:1 0:2 r:8|3:1 5:1 7:1 10:1 7:1 5:1 3:2 r:8|4:2 3:2 2:2 1:2 0:8|-1:12 r:4|0:1 2:1 4:1 7:1 9:1 7:1 4:2 r:8|5:1 7:1 9:1 12:1 9:1 7:1 5:2 r:8|4:2 3:2 2:2 1:2 -1:4 1:4|0:12 r:4",
+  },
+  vara10: { // Árbol de la Renovación: tranquila, de bosque
+    clave: "G", modo: "mayor", bpm: 88, bat: "suave", bajo: "andante", acomp: "arpegio", lider: "rounded",
+    acordes: [0, 3, 0, 4, 0, 3, 4, 0],
+    mel: "0:4 2:4 4:6 2:2|3:4 4:4 5:8|4:4 2:4 0:4 2:4|1:12 r:4|4:4 5:4 7:6 5:2|6:4 5:4 4:8|3:4 2:4 1:4 2:4|0:12 r:4",
+  },
+  vara11: { // Rayo de la Cumbre: eléctrica y rápida
+    clave: "B", modo: "menor", bpm: 150, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "1/8 pulse",
+    acordes: [0, 5, 3, 4, 0, 5, 4, 0],
+    mel: "7:2 7:2 r:2 7:2 9:2 7:2 5:4|4:2 4:2 r:2 4:2 5:2 4:2 2:4|3:2 4:2 5:2 7:2 9:2 10:2 11:4|9:12 r:4|7:2 7:2 r:2 7:2 9:2 10:2 11:4|12:2 11:2 9:2 7:2 5:8|4:2 5:2 4:2 2:2 1:4 -1:4|0:12 r:4",
+  },
+  vara12: { // Reflejo Astral: cada frase tiene su eco
+    clave: "C", modo: "lidio", bpm: 92, bat: "nada", bajo: "largo", acomp: "arpegio", lider: "triangle",
+    acordes: [0, 1, 0, 1, 5, 1, 4, 0],
+    mel: "7:2 r:2 7:2 r:2 9:4 7:4|r:8 7:2 r:2 9:4|11:4 9:4 7:4 4:4|r:4 4:4 7:8|8:2 r:2 8:2 r:2 9:4 8:4|r:8 8:2 r:2 9:4|7:4 4:4 3:4 1:4|0:16",
+  },
+  vara13: { // Mariscal del Acero: marcha militar
+    clave: "C", modo: "menor", bpm: 116, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 5, 3, 4, 0, 5, 4, 0],
+    mel: "0:3 0:1 0:4 4:4 3:4|2:3 2:1 2:4 0:8|3:3 3:1 3:4 5:4 4:4|4:12 r:4|7:3 7:1 7:4 9:4 8:4|7:3 5:1 4:4 3:8|2:4 3:4 4:4 1:4|0:12 r:4",
+  },
+  vara14: { // Voluntad del Linaje: himno real
+    clave: "D", modo: "mayor", bpm: 100, bat: "marcha", bajo: "andante", acomp: "arpegio", lider: "1/4 pulse",
+    acordes: [0, 4, 3, 4, 0, 3, 4, 0],
+    mel: "0:4 4:4 4:4 5:4|7:8 4:8|5:4 7:4 9:4 7:4|4:12 r:4|7:4 9:4 11:4 9:4|12:8 11:4 9:4|7:4 5:4 4:4 1:4|0:12 r:4",
   },
 };
 

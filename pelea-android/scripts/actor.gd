@@ -718,7 +718,7 @@ func _seguir_heroe(delta: float) -> void:
 	if abs(ex) > 6 or abs(ey) > 4:
 		if estado != "camina":
 			_estado("camina")
-		var v := vel * ((2.8 if abs(ex) > 85 else 1.9) if lejos else 1.35)
+		var v := vel * ((3.6 if abs(ex) > 80 else 1.9) if lejos else 1.35)
 		p.x += clamp(ex / 10.0, -1, 1) * v * delta
 		p.y += clamp(ey / 6.0, -1, 1) * v * 0.6 * delta
 		dir = 1 if ex > 0 else -1
