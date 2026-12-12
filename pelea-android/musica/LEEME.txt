@@ -25,3 +25,9 @@ La canción se repite sola, así que hazla para que suene bien en bucle.
 
 Si falta un archivo, ese momento del juego queda en silencio.
 Después de poner canciones nuevas hay que volver a exportar el juego (APK o web).
+
+CANCIONES HECHAS CON BEEPBOX
+----------------------------
+bosque.ogg  (abre y cambia la canción en beepbox.co con este enlace):
+https://www.beepbox.co/#9n31s6k7l00e0ft1Ea3g0fj0fr1i0o443T0v2u00f0q8111d04w3h0E0T0v2u00f0qx12251d04w1h0E0T0v1u00f0q00d04w1h0E0T2v3u02f0q011d04w0E0b28p2CexaBIqVY0y6g8xx64h13848xA28ohx4ggO1248gx248gx248gp22WFbXiie1FipsAAzAWi-BkARVvBJKLcFWCN6DkSX-0YDG2Pz-WGSFa-AWtBihTbQBZdJR9BQAAtOjnJVqN9vjnpTyjnkqi-Rv1kWB-ZUZjl0_75NtedEoj311IBtJwg802AFmQbgb32QyUsbgb32QyV8bgb22QyXgJ0I8bia01iaUakiDBeikV8J0E00
+El programa que la creó está en herramientas/musica/bosque.mjs
