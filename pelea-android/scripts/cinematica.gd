@@ -20,8 +20,8 @@ const GUIONES := {
 	"segunda": [["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
 	# Coronación: se abre un portal, baja la deidad de la Magic Cane y su poder cae
 	"coronacion": [["alzar", 0.55], ["portal", 0.7], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 1.0]],
-	# derrotar al villano: se rompe en pedazos y amanece
-	"villano": [["choque", 0.55], ["grieta", 0.8], ["desvanece", 0.9], ["amanecer", 0.8]],
+	# derrotar al villano: cae de rodillas (sigue vivo: luego cuenta su pasado) y amanece
+	"villano": [["choque", 0.55], ["grieta", 0.8], ["rodillas", 0.9], ["amanecer", 0.8]],
 }
 ## Qué remate tiene cada jefe
 const ESTILO_JEFE := {"rival": "jefe_duelo", "prefecto": "jefe_duelo", "examinador": "jefe_duelo", "campeon": "jefe_duelo",
@@ -162,6 +162,7 @@ func _draw() -> void:
 		"juicio": _plano_juicio(W, H, k)
 		"grieta": _plano_grieta(W, H, k)
 		"desvanece": _plano_desvanece(W, H, k)
+		"rodillas": _plano_rodillas(W, H, k)
 		"amanecer": _plano_amanecer(W, H, k)
 		"miradas": _plano_miradas(W, H, k)
 		"cruce": _plano_cruce(W, H, k)
@@ -324,7 +325,7 @@ func _al_entrar(nombre: String) -> void:
 		"grieta":
 			Sonido.tocar("dano", 0.6)
 			sacudida = 0.4
-		"desvanece": Sonido.tocar("ko", 0.5)
+		"desvanece", "rodillas": Sonido.tocar("ko", 0.5)
 		"amanecer": Sonido.tocar("logro", 0.9)
 		"cruce", "corte":
 			Sonido.tocar("aire", 1.2)
@@ -453,6 +454,34 @@ func _plano_desvanece(W: float, H: float, k: float) -> void:
 		var col: Color = px[1].lerp(color.lightened(0.5), q)
 		col.a = 1.0 - q
 		draw_rect(Rect2(p, Vector2(esc, esc) * (1.0 - q * 0.5)), col)
+
+## El villano cae de rodillas: su aura se rompe en chispas, pero él sigue ahí
+func _plano_rodillas(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#2a0610").lerp(Color("#140c24"), k))
+	if tex_rival == null:
+		return
+	var esc := 7.0
+	var baja: float = ease(clamp(k / 0.45, 0.0, 1.0), 0.4) * 34.0
+	var pie := Vector2(W / 2, H * 0.5 + 20.0 * esc + baja)
+	var s := tex_rival.get_size() * esc
+	# el aura roja que lo rodeaba se desprende y sube
+	for px in pixeles_rival:
+		if int(px[2] * 1000) % 6 != 0:
+			continue
+		var q: float = clamp((k - px[2] * 0.4) / 0.6, 0.0, 1.0)
+		var x0: float = pie.x - s.x / 2 + (tex_rival.get_size().x - 1 - px[0].x) * esc
+		var p := Vector2(x0, pie.y - s.y + px[0].y * esc) + Vector2(sin(px[2] * 40) * 70, -240) * q * q
+		var col := Color("#ff3050").lerp(Color("#ffd0d8"), q)
+		col.a = (1.0 - q) * 0.9
+		draw_rect(Rect2(p, Vector2(4, 4)), col)
+	# el cuerpo se queda: más oscuro, hundido, con la cabeza gacha
+	_figura(tex_rival, pie, esc, true, Color(1, 1, 1).lerp(Color(0.45, 0.3, 0.38), k))
+	# polvo al caer
+	if k > 0.4:
+		for j in 8:
+			var a := PI + j * PI / 7.0
+			var r := (k - 0.4) * 160.0
+			draw_rect(Rect2(Vector2(pie.x, pie.y) + Vector2(cos(a) * r, -abs(sin(a)) * r * 0.25), Vector2(6, 6)), Color(0.6, 0.5, 0.55, 1.0 - k))
 
 ## Amanece: el héroe queda de pie y la luz vuelve
 func _plano_amanecer(W: float, H: float, k: float) -> void:

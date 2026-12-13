@@ -126,6 +126,7 @@ func capitulo_de(e: int) -> int:
 	return 0
 var partida := {}       # contadores de esta historia
 var prueba := false     # modo de prueba automática (sin pantalla)
+var forzar_web := false # para las capturas: enseña los botones que solo salen en la web
 var rng := RandomNumberGenerator.new()
 
 ## ¿Ya aprendió la Segunda Piel? (partidas viejas sin la marca: sí)

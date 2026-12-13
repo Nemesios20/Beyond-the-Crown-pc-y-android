@@ -378,6 +378,9 @@ func tras_pelea(efecto: String, gano: bool) -> void:
 	_respuesta(Historia.aplicar(efecto, 1 if gano else 0))
 
 func _respuesta(resp: String) -> void:
+	if Juego.partida.get("reiniciar", false):
+		# "Empezar otra vida": el resto de la escena ya no pasa, la vida nueva empieza aquí
+		lineas.resize(i + 1)
 	if resp != "":
 		var pags := paginar(resp)
 		for k in pags.size():

@@ -131,7 +131,8 @@ const NOBLES := [
 ]
 const REINOS := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal", "Mareluz"]
 const MOTIVOS := ["recuperar una reliquia que le robaron a su reino", "vengar una invasión de hace cien años",
-	"cobrar una deuda de sangre con tu reino", "llevarse las Magic Canes a su propio reino"]
+	"cobrar la deuda de los magos que murieron alzando los muros", "llevarse las Magic Canes a su propio reino",
+	"robar las Magic Canes para quedárselas"]
 const PUESTOS := ["Gran Custodio de las 15 Varas", "Alto Juez de las Academias", "Comisario de Contención",
 	"Soberano de Estrategia", "Rector de Sanación", "Inquisidor del Linaje", "Maestro de Pruebas de Ascenso", "Vigía de Fronteras"]
 

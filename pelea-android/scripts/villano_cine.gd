@@ -21,13 +21,11 @@ func _ready() -> void:
 func _planos() -> Array:
 	var p: Array = Historia.PASADOS[motivo]
 	var nombres: Array = [["altar", "llevan", "apaga"], ["invasion", "olvido", "abuela"],
-		["alzan", "caen", "piedra"], ["reparto", "ninos", "estrellas"]][motivo]
+		["alzan", "caen", "piedra"], ["reparto", "ninos", "estrellas"], ["prodigio", "tres", "codicia"]][motivo]
 	var r := []
 	for k in 3:
 		r.append([nombres[k], 7.0, Historia.f(p[k])])
-	var v: Dictionary = Juego.heroe["villano"]
-	var quien := "Aquella niña" if v.get("genero", "M") == "F" else "Aquel niño"
-	r.append(["yo", 6.0, Historia.f("%s que lo vio todo... era yo. Y crecí con esa herida, {H}." % quien)])
+	r.append(["yo", 6.0, Historia.f(Historia.PASADOS_CIERRE[motivo])])
 	return r
 
 func _empezar_plano() -> void:
@@ -58,6 +56,9 @@ func _draw() -> void:
 		"reparto": _reparto(w, hh)
 		"ninos": _ninos(w, hh)
 		"estrellas": _estrellas_nino(w, hh)
+		"prodigio": _prodigio(w, hh)
+		"tres": _tres(w, hh)
+		"codicia": _codicia(w, hh)
 		"yo": _yo(w, hh)
 	draw_set_transform(Vector2.ZERO)
 	# marco de recuerdo: bordes oscuros y granos de polvo
@@ -308,6 +309,71 @@ func _estrellas_nino(w: float, hh: float) -> void:
 	draw_line(Vector2(x + 4, suelo - 40), Vector2(x + 8, suelo - 40 - 18 * sube), SEPIA_OSCURO.darkened(0.6), 4)
 	if sube >= 1.0:
 		draw_circle(Vector2(x + 8, suelo - 60), 5 + sin(total * 6), Color(ACENTO, 0.6))
+
+# ---------------------------------------------------------
+# 5. La avaricia
+# ---------------------------------------------------------
+## Un niño con dos líneas en el centro; la gente aplaude a su alrededor
+func _prodigio(w: float, hh: float) -> void:
+	var suelo := _fondo(w, hh)
+	var x := w * 0.5
+	for k in 6:
+		var gx := w * (0.12 + k * 0.152)
+		if abs(gx - x) < 40:
+			continue
+		var salta: float = abs(sin(total * 5 + k)) * 4
+		_gente(gx, suelo + 10 - salta, 30, SEPIA_OSCURO.darkened(0.2))
+	_gente(x, suelo - 4, 36, SEPIA_OSCURO.darkened(0.5))
+	for i in 2:
+		draw_line(Vector2(x - 9, suelo - 30 - i * 6), Vector2(x + 9, suelo - 30 - i * 6), Color(ACENTO.lightened(0.3), 0.9), 2)
+	# su vara normal lanza chispas y todos miran
+	var punta := Vector2(x + 18, suelo - 52)
+	draw_line(Vector2(x + 8, suelo - 30), punta, SEPIA_CLARO, 2)
+	for j in 6:
+		var a := j * TAU / 6 + total * 2
+		draw_circle(punta + Vector2.from_angle(a) * (6 + fmod(total * 20, 10)), 2, Color(1, 0.95, 0.7, 0.8))
+
+## A otro niño con tres líneas le baja una Magic Cane; él mira desde la sombra
+func _tres(w: float, hh: float) -> void:
+	var suelo := _fondo(w, hh)
+	var otro := w * 0.62
+	_gente(otro, suelo + 6, 34, SEPIA_OSCURO.darkened(0.3))
+	for i in 3:
+		draw_line(Vector2(otro - 9, suelo - 26 - i * 5), Vector2(otro + 9, suelo - 26 - i * 5), Color(1, 0.92, 0.6, 0.9), 2)
+	var baja: float = clamp(t / 2.5, 0.0, 1.0)
+	var top := Vector2(otro + 14, lerp(-30.0, suelo - 90.0, baja))
+	draw_circle(top, 30, Color(1, 0.9, 0.5, 0.18))
+	draw_line(top, top + Vector2(0, 50), Color(1, 0.92, 0.6, 0.9), 4)
+	draw_circle(top, 7, Color(1, 0.97, 0.8))
+	# él, a la izquierda, en sombra, aprieta su vara normal
+	var x := w * 0.25
+	draw_rect(Rect2(0, 0, w * 0.4, hh), Color(0, 0, 0, 0.35))
+	_gente(x, suelo + 4, 36, SEPIA_OSCURO.darkened(0.7))
+	for i in 2:
+		draw_line(Vector2(x - 9, suelo - 28 - i * 6), Vector2(x + 9, suelo - 28 - i * 6), Color(ACENTO, 0.6 + 0.3 * sin(total * 4)), 2)
+
+## Ya adulto, alarga la mano hacia las quince Magic Canes del cielo, en rojo
+func _codicia(w: float, hh: float) -> void:
+	draw_rect(Rect2(0, 0, w, hh), Color("#1a0810").lerp(Color("#3a0a18"), clamp(t / 4.0, 0.0, 1.0)))
+	var c := Vector2(w * 0.5, hh * 0.3)
+	for k in 15:
+		var a := k * TAU / 15 + total * 0.2
+		var p := c + Vector2(cos(a) * w * 0.32, sin(a) * hh * 0.18)
+		var tira: float = clamp((t - 2.5) / 2.0, 0.0, 1.0)
+		p = p.lerp(Vector2(w * 0.5, hh * 0.55), tira * 0.35)
+		draw_line(p, p + Vector2(0, 18), Color(1, 0.9, 0.6, 0.85), 2)
+		draw_circle(p, 3, Color(1, 0.97, 0.8))
+	var suelo := hh * 0.72
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#140608"))
+	var x := w * 0.5
+	_gente(x, suelo, 46, Color("#0c0406"))
+	var sube: float = clamp((t - 1.0) / 1.5, 0.0, 1.0)
+	draw_line(Vector2(x + 6, suelo - 50), Vector2(x + 14, suelo - 50 - 40 * sube), Color("#0c0406"), 5)
+	# hilos rojos de su magia prohibida, que tiran de las varas
+	if sube >= 1.0:
+		for k in 5:
+			var a := -PI / 2 + (k - 2) * 0.35
+			draw_line(Vector2(x + 14, suelo - 92), Vector2(x + 14, suelo - 92) + Vector2.from_angle(a) * (60 + 20 * sin(total * 3 + k)), Color(ACENTO, 0.6), 2)
 
 # ---------------------------------------------------------
 # Final: el niño del recuerdo se convierte en el villano

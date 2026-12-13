@@ -136,12 +136,12 @@ func ancho_vista() -> float:
 func _olas(e: int) -> Array:
 	match e:
 		3:
-			# el pueblo: saqueadores y diablillos, y su capitán
+			# el pueblo: solo bandidos (saqueadores y matones) y su capitán; aquí no hay monstruos
 			return [
 				{"x": 100, "e": ["saqueador", "saqueador"]},
-				{"x": 380, "e": ["saqueador", "diablillo", "saqueador"]},
-				{"x": 680, "e": ["saqueador", "goblin", "diablillo", "saqueador"]},
-				{"x": 980, "e": ["goblin", "saqueador", "saqueador", "diablillo", "goblin"]},
+				{"x": 380, "e": ["saqueador", "maton", "saqueador"]},
+				{"x": 680, "e": ["saqueador", "maton", "saqueador", "saqueador"]},
+				{"x": 980, "e": ["maton", "saqueador", "saqueador", "maton", "saqueador"]},
 				{"x": 1280, "e": ["capitan", "saqueador"], "jefe": "capitan"},
 			]
 		4:
@@ -769,8 +769,9 @@ func turno_ataque(a) -> bool:
 			turnos.erase(k)
 	if turnos.has(a):
 		return true
-	if turnos.size() < 2:
-		turnos[a] = tiempo + randf_range(2.5, 4.0)
+	# cuántos enemigos pueden atacarte a la vez (Fácil 2, Normal y Difícil 3)
+	if turnos.size() < [2, 3, 3][Juego.dificultad()]:
+		turnos[a] = tiempo + randf_range(1.8, 3.0)
 		return true
 	return false
 

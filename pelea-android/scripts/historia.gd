@@ -532,7 +532,7 @@ static func escena3() -> Array:
 		r.append(L("narrador", "Ese rostro... es {V}. Hace años fue protagonista de otra historia, en esta misma academia. Algo l{OV} cambió para siempre."))
 	# primero habla, luego atrapa a tu amigo, y solo al final desaparece
 	# solo da pistas: su pasado lo cuenta cuando lo derrotas
-	r.append(LA("villano", "Soy {V}. Los reyes firmaron la paz hace cien años... pero hay marcas que ningún tratado borró. Vengo a cobrar lo que quedó pendiente.",
+	r.append(LA("villano", "Soy {V}. " + PISTAS[motivo_n()],
 		[["zoom_a", "villano", 2.0, 0.8]]))
 	r.append(L("villano", "Y empezaré llevándome a alguien que te importa."))
 	r.append(LA("narrador", "Unas cadenas de sombra salen del suelo y atrapan a {F}.",
@@ -580,7 +580,36 @@ const PASADOS := [
 	["Cuando las quince Magic Canes bajaron del cielo, se quedaron en los otros reinos. Allí esperan a quien nazca con tres líneas y las merezca.",
 		"A {REINO} no le tocó ninguna. Aquí todos tenemos varas, pero quien nace con tres líneas nunca encuentra una Magic Cane que lo elija. Su mayor poder se queda dormido.",
 		"Una noche, mirando las estrellas, juré que algún día traería las varas a casa."],
+	["Nadie me quitó nada. Nací con dos líneas y todos me llamaban prodigio.",
+		"Pero siempre había alguien con tres líneas. Alguien a quien una Magic Cane elegía... y a mí nunca.",
+		"Así que dejé de esperar a los dioses. Si las varas no me eligen, las tomaré yo. Todas."],
 ]
+## Cómo cierra su recuerdo, según el motivo (los hechos de hace cien años no los vivió él)
+const PASADOS_CIERRE := [
+	"Crecí rezando frente a ese altar vacío, {H}. Y juré llenarlo.",
+	"Crecí oyendo a mi abuela contarlo cada noche. Su herida se hizo mía.",
+	"Mi familia lleva cien años llevando flores a esa piedra. Yo vine a cobrar lo que se les debe.",
+	"Nací con dos líneas en una tierra sin Magic Canes, {H}. Juré que eso cambiaría.",
+	"No vine a vengar a nadie, {H}. Vine porque lo quiero todo.",
+]
+## Lo que dice al aparecer: una pista, sin contarlo todo
+const PISTAS := [
+	"Los reyes firmaron la paz hace cien años... pero hay cosas que nunca devolvieron. Vengo a recuperarlas.",
+	"Los reyes firmaron la paz hace cien años... pero hay pueblos que nadie recuerda. Yo sí.",
+	"Los reyes firmaron la paz hace cien años... y alguien pagó esa paz con su vida. Vengo a cobrar.",
+	"Los reyes firmaron la paz hace cien años... y repartieron lo que bajó del cielo. A mi tierra no le tocó nada.",
+	"Los reyes firmaron su paz, los dioses repartieron sus varas... y nadie me preguntó a mí. Vengo por lo que quiero.",
+]
+## Lo que dice después de su recuerdo, antes de deshacerse
+const PASADOS_FIN := [
+	"El altar de {REINO} sigue vacío. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
+	"Los pueblos quemados siguen sin nombre. Hoy caigo yo... pero alguien más los recordará.",
+	"La piedra lisa sigue esperando nombres. Hoy caigo yo... pero la deuda sigue ahí.",
+	"{REINO} sigue sin una sola Magic Cane. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
+	"Disfruta tu victoria, {H}. La avaricia no muere conmigo. Siempre habrá alguien que las quiera.",
+]
+static func motivo_n() -> int:
+	return max(0, Mundo.MOTIVOS.find(Juego.heroe["villano"].get("motivo", "")))
 
 static func escena_final() -> Array:
 	# Escena animada en las ruinas: el villano cae y, según tu camino, pasa una cosa u otra
@@ -612,7 +641,7 @@ static func escena_final() -> Array:
 			[["zoom_a", "villano", 1.7, 0.8]]),
 		# la cinemática del recuerdo: cuenta su pasado con imágenes
 		{"q": "narrador", "t": "", "op": [], "cine": "villano"},
-		LA("villano", "La marca de {REINO} sigue ahí. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
+		LA("villano", PASADOS_FIN[motivo_n()],
 			[["zoom", 1.0, 320, 0.8]]),
 		LA("narrador", "{V} se deshace en ceniza roja. El viento se la lleva hacia el horizonte.",
 			[["desvanecer", "villano"], ["destello", "#c02848"]]),

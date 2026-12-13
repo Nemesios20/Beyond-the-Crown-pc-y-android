@@ -65,6 +65,9 @@ func _captura(que: String) -> void:
 	Juego.crear_personajes()
 	match que:
 		"titulo": titulo()
+		"titulo_web":
+			Juego.forzar_web = true
+			titulo()
 		"intro": intro(titulo)
 		"prueba1": _prueba(1)
 		"prueba2": _prueba(2)
@@ -201,6 +204,31 @@ func _captura(que: String) -> void:
 			titulo()
 			await get_tree().create_timer(1.5).timeout
 			elegir_capitulo()
+		"reinicio":
+			# "Empezar otra vida": la escena debe cortarse justo ahí, sin llegar a los bandidos
+			Juego.nuevo_heroe(Juego.apariencia_al_azar())
+			Juego.heroe["maldicion"] = "Maldición del Eco"
+			Juego.crear_personajes()
+			Juego.partida["reiniciar"] = false
+			var lin := Historia.infancia()
+			var d = Dialogo.new()
+			d.configurar(lin, 3)
+			_cambiar(d)
+			var fin := [false]
+			d.terminado.connect(func(): fin[0] = true)
+			while not d.esperando_opcion:
+				d._tocar()
+				await get_tree().process_frame
+			var antes: int = d.lineas.size() - d.i - 1
+			d._elegir("reiniciar")
+			var despues: int = d.lineas.size() - d.i - 1
+			for k in 30:
+				if fin[0]:
+					break
+				d._tocar()
+				await get_tree().process_frame
+			print("PRUEBA REINICIO: quedaban %d líneas, tras elegir quedan %d, el diálogo terminó: %s -> %s" % [antes, despues, fin[0], "OK" if fin[0] and despues <= 2 else "FALLO"])
+			get_tree().quit()
 		"sucesos":
 			# todos los sucesos de la vida, uno tras otro
 			Juego.nuevo_heroe(Juego.apariencia_al_azar())
@@ -376,17 +404,17 @@ func _captura(que: String) -> void:
 				vc2.texto.visible_characters = -1
 				await get_tree().create_timer(0.4).timeout
 				vc2.queue_free()
-		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion":
+		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion", "remate_villano":
 			Juego.heroe["lineas"] = 3
 			Juego.heroe["vara"] = 0 if que == "remate_coronacion" else Juego.heroe["vara"]
 			Juego.heroe["magia"] = "Fuego"
 			pelear(1)
 			await get_tree().create_timer(1.5).timeout
 			var hr = pantalla.heroe
-			var tipo_r: String = {"remate_duelo": "rival", "remate_coloso": "golem", "remate_corte": "capitan"}.get(que, "rival")
+			var tipo_r: String = {"remate_duelo": "rival", "remate_coloso": "golem", "remate_corte": "capitan", "remate_villano": "villano"}.get(que, "rival")
 			var jr = pantalla._crear(tipo_r, 1, hr.p + Vector2(60, 0))
 			jr.dir = -1
-			var modo_r: String = {"remate_segunda": "segunda", "remate_coronacion": "coronacion"}.get(que, "jefe")
+			var modo_r: String = {"remate_segunda": "segunda", "remate_coronacion": "coronacion", "remate_villano": "villano"}.get(que, "jefe")
 			var nombre_r: String = {"remate_segunda": "SEGUNDA PIEL · Llama Viva", "remate_coronacion": "INVOCAR · " + Mundo.VARAS[0][3]}.get(que, "¡Ha caído!")
 			pantalla.remate(hr, jr, Color(Mundo.magia("Fuego")[3]) if modo_r != "coronacion" else Color(Mundo.VARAS[0][6]), nombre_r, Callable(), modo_r)
 		"escena3", "escena3_perdido":
@@ -402,10 +430,19 @@ func _captura(que: String) -> void:
 					pantalla._elegir("gritar")
 				else:
 					pantalla._tocar()
-		"pasado0", "pasado1", "pasado2", "pasado3":
+		"pasado0", "pasado1", "pasado2", "pasado3", "pasado4":
 			Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[int(que[-1])]
 			var vc = VillanoCine.new()
 			add_child(vc)
+		"plano_avaricia":
+			# el recuerdo de la avaricia, plano a plano (avanza solo cada 3 segundos)
+			Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[4]
+			var vc = VillanoCine.new()
+			add_child(vc)
+			for k in 3:
+				await get_tree().create_timer(3.0).timeout
+				vc.n = k + 1
+				vc._empezar_plano()
 		"final_normal", "final_tirano":
 			Juego.partida["camino"] = "tirano" if que == "final_tirano" else ""
 			Juego.partida["aliado"] = "amigo2"
@@ -778,6 +815,9 @@ func _escenas_galeria() -> Array:
 			["Pasado: la invasión", func():
 				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[1]
 				_ver_cine(VillanoCine.new())],
+			["Pasado: la avaricia", func():
+				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[4]
+				_ver_cine(VillanoCine.new())],
 			["Pasado: la deuda", func():
 				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[2]
 				_ver_cine(VillanoCine.new())],
@@ -912,14 +952,20 @@ func titulo() -> void:
 	fila2.add_theme_constant_override("separation", 6)
 	vb.add_child(fila2)
 	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Dificultad: " + Juego.DIFICULTADES[Juego.dificultad()], _cambiar_dificultad], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
-	if OS.has_feature("web"):
-		chicos.append(["Probar una etapa", selector_prueba])
-		chicos.append(["Ver escenas", galeria])
 	for ch in chicos:
 		var b := _boton(fila2, ch[0], ch[1], 30)
 		b.custom_minimum_size.x = 112
 		b.add_theme_font_size_override("font_size", 13)
-		if ch[0] in ["Probar una etapa", "Ver escenas"]:
+	if OS.has_feature("web") or Juego.forzar_web:
+		# las herramientas de prueba van aparte, arriba a la izquierda, para que siempre quepan
+		var fila3 := VBoxContainer.new()
+		fila3.position = Vector2(8, 8)
+		fila3.add_theme_constant_override("separation", 4)
+		c.add_child(fila3)
+		for ch in [["Probar una etapa", selector_prueba], ["Ver escenas", galeria]]:
+			var b := _boton(fila3, ch[0], ch[1], 24)
+			b.custom_minimum_size.x = 116
+			b.add_theme_font_size_override("font_size", 13)
 			b.add_theme_color_override("font_color", Color("#9ad8ff"))
 	var pie := _label(vb, "Historias terminadas: %d" % int(Juego.datos.get("historias", 0)), 11, Color("#b8acd8"), true)
 	_contorno(pie, 6)

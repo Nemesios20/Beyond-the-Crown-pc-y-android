@@ -123,7 +123,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 	dano = d["dano"]
 	alcance = d["alcance"]
 	cd_max = d["cd"]
-	cd = randf_range(0.6, 1.4) * cd_max
+	cd = randf_range(0.3, 0.9) * cd_max
 	jefe = t in JEFES
 	sombra = Sprite2D.new()
 	sombra.texture = Arte.sombra()
@@ -272,6 +272,12 @@ func actualizar(delta: float) -> void:
 		invuln -= delta
 	if muerto:
 		t_muerte += delta
+		if tipo == "villano":
+			# el villano no desaparece al caer: queda en el suelo y luego habla
+			visible = true
+			if estado != "caido":
+				_estado("caido")
+			return
 		visible = int(t_muerte * 12) % 2 == 0
 		if t_muerte > 0.9:
 			queue_free()
@@ -707,7 +713,7 @@ func _ia(delta: float) -> void:
 		_estado("quieto")
 	if puede_atacar and abs(dx) <= alcance + 2 and abs(dy) <= 6 and cd <= 0:
 		# en dificultades altas atacan más seguido
-		cd = cd_max * randf_range(0.8, 1.3) * [1.2, 0.95, 0.8][Juego.dificultad()]
+		cd = cd_max * randf_range(0.7, 1.1) * [0.95, 0.72, 0.6][Juego.dificultad()]
 		_estado("ataque")
 
 ## El compañero camina detrás del héroe a corta distancia y se para cuando él se para
@@ -734,7 +740,7 @@ func _seguir_heroe(delta: float) -> void:
 		dir = h.dir
 
 func _ia_ataque() -> void:
-	var preparar := 0.35 if not tipo in ["golem", "guardian", "orco", "caudillo"] else 0.55
+	var preparar := 0.28 if not tipo in ["golem", "guardian", "orco", "caudillo"] else 0.46
 	if tipo in ["aliado", "rival", "campeon"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
