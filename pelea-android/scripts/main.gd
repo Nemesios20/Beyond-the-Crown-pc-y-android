@@ -9,6 +9,7 @@ const Menu := preload("res://scripts/menu.gd")
 const Intro := preload("res://scripts/intro.gd")
 const VillanoCine := preload("res://scripts/villano_cine.gd")
 const VaraCine := preload("res://scripts/vara_cine.gd")
+const TituloCapitulo := preload("res://scripts/titulo_capitulo.gd")
 const CamaraCine := preload("res://scripts/camara_cine.gd")
 const Epilogo := preload("res://scripts/epilogo.gd")
 
@@ -100,6 +101,23 @@ func _captura(que: String) -> void:
 			dialogo([Historia.L("heroe", "(¿Qué le respondes a {R}?)", [["Ignorarlo y seguir caminando.", "ignorar"], ["Pelear con {R} aquí mismo.", "pelear_rival"], ["Retarlo: \"Nos vemos en el torneo.\"", "retar"]])], 4, titulo)
 		"creador": creador()
 		"destino": destino()
+		"a_mi_gusto":
+			a_mi_gusto()
+		"sprites_ahora":
+			# guarda cómo se ven hoy cinco personajes, para compararlos con la propuesta de diseño
+			var gente := [
+				[{"genero": "M", "pelo": 1, "peinado": 0, "ojos": 0, "piel": 1}, "E", "Escarcha"],
+				[{"genero": "F", "pelo": 4, "peinado": 3, "ojos": 1, "piel": 0}, "W", "Fuego"],
+				[{"genero": "M", "pelo": 2, "peinado": 1, "ojos": 2, "piel": 3}, "S", "Trueno"],
+				[{"genero": "M", "pelo": 0, "peinado": 2, "ojos": 0, "piel": 2}, "W", "Fuego"],
+				[{"genero": "M", "pelo": 6, "peinado": 0, "ojos": 0, "piel": 1, "adulto": true}, "", "Trueno"],
+			]
+			for k in gente.size():
+				var g: Array = gente[k]
+				var e: Dictionary = Mundo.ESCUELAS[g[1]] if g[1] != "" else {"color": Color("#e8e0c8"), "claro": Color("#ffd700")}
+				var tex := Arte.personaje(g[0], e["color"], e["claro"], "quieto", 0, {"varita": Color(Mundo.magia(g[2])[3])})
+				tex.get_image().save_png(OS.get_environment("SALIDA_SPRITES") + "/ahora%d.png" % k)
+			get_tree().quit()
 		"logros": logros()
 		"como": como_jugar()
 		"examen": examen()
@@ -289,10 +307,10 @@ func _captura(que: String) -> void:
 		"robo":
 			Juego.asegurar_traidor()
 			dialogo(Historia.academia_robo(), 4, titulo)
-		"intro_bajan":
+		"intro_bajan", "intro_guardan":
 			var it = Intro.new()
 			_cambiar(it)
-			it.n = 6
+			it.n = 6 if que == "intro_bajan" else 7
 			it.call_deferred("_empezar_plano")
 		"lineas_grande", "lineas_grande2":
 			# retratos grandes, para ver bien las líneas (las 7 formas y los 3 recorridos)
@@ -1341,7 +1359,110 @@ func destino() -> void:
 		a.custom_minimum_size = Vector2(120, 0)
 		var b := _label(fila, d[1], 15, d[2])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton(_barra(c), "Comenzar la historia >" if empezar_en <= 1 else "Ir al capítulo %d >" % empezar_en, _comenzar, 46)
+	var barra := _barra(c)
+	if Juego.herramientas_prueba():
+		# solo en tu app de pruebas y en la web: elige tu destino en vez de dejarlo a la suerte
+		var bg := _boton(barra, "A mi gusto", a_mi_gusto, 46)
+		bg.add_theme_color_override("font_color", Color("#9ad8ff"))
+	_boton(barra, "Comenzar la historia >" if empezar_en <= 1 else "Ir al capítulo %d >" % empezar_en, _comenzar, 46)
+
+## "Historia a mi gusto" (solo app de pruebas y web): eliges clase, líneas, magia, Magic Cane, escuela
+## y si eres hijo del villano. Al terminar vuelves a la pantalla del destino con tus elecciones.
+func a_mi_gusto() -> void:
+	var h: Dictionary = Juego.heroe
+	var clases: Array = Mundo.CLASES.map(func(x): return x[0])
+	var magias: Array = Mundo.MAGIAS.map(func(m): return m[0])
+	var escuelas := ["", "E", "W", "S"]
+	var g := {
+		"clase": maxi(0, clases.find(h["clase"])),
+		"lineas": int(h["lineas"]) - 1,
+		"magia": maxi(0, magias.find(h["magia"])),
+		"vara": maxi(0, int(h.get("vara", 0))),
+		"escuela": maxi(0, escuelas.find(h.get("escuela", ""))),
+		"hijo": int(h.get("hijo_villano", 0)),
+	}
+	var c := _pantalla_base(0, 0.72)
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 40; col.offset_right = -40; col.offset_top = 8; col.offset_bottom = -64
+	col.add_theme_constant_override("separation", 3)
+	c.add_child(col)
+	_label(col, "Historia a mi gusto", 22, Color("#9ad8ff"))
+	var filas := [
+		["Clase", "clase", clases],
+		["Líneas", "lineas", ["1 línea", "2 líneas", "3 líneas"]],
+		["Magia", "magia", magias],
+		["Magic Cane", "vara", Mundo.VARAS.map(func(v): return v[0])],
+		["Escuela", "escuela", ["La decide el examen", "Easton", "Walkis", "Saint Ars"]],
+		["Hijo del villano", "hijo", ["No", "Sí: te crió él", "Sí: te abandonó"]],
+	]
+	var etiquetas := {}
+	var ref := [null]
+	for fdat in filas:
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		col.add_child(fila)
+		var nom := _label(fila, fdat[0], 14)
+		nom.custom_minimum_size = Vector2(120, 0)
+		var clave: String = fdat[1]
+		var opciones: Array = fdat[2]
+		var valor := Label.new()
+		valor.custom_minimum_size = Vector2(230, 0)
+		valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		valor.clip_text = true
+		etiquetas[clave] = [valor, opciones, fila]
+		for d in [-1, 1]:
+			var b := Button.new()
+			b.text = "<" if d < 0 else ">"
+			b.custom_minimum_size = Vector2(44, 32)
+			b.pressed.connect(func():
+				g[clave] = posmod(g[clave] + d, opciones.size())
+				Sonido.tocar("cursor")
+				ref[0].call())
+			fila.add_child(b)
+			if d < 0:
+				fila.add_child(valor)
+	var nota := _label(col, "", 12, Color("#d8cfee"))
+	var refrescar := func():
+		for k in etiquetas:
+			etiquetas[k][0].text = etiquetas[k][1][g[k]]
+		etiquetas["vara"][2].modulate.a = 1.0 if g["lineas"] == 2 else 0.3
+		etiquetas["magia"][0].add_theme_color_override("font_color", Color(Mundo.MAGIAS[g["magia"]][3]))
+		nota.text = "La Magic Cane solo cuenta con 3 líneas. Ser hijo del villano se guarda ya, pero se verá en la historia a partir de la 0.7.7." if g["hijo"] > 0 else "La Magic Cane solo cuenta con 3 líneas."
+	ref[0] = refrescar
+	refrescar.call()
+	var barra := _barra_simple(c)
+	_boton(barra, "< Volver", destino, 44)
+	var listo := _boton(barra, "Usar este destino >", func():
+		var clase: String = clases[g["clase"]]
+		if clase != h["clase"]:
+			h["clase"] = clase
+			if clase == "Noble":
+				var fam: Array = Mundo.NOBLES[randi() % Mundo.NOBLES.size()]
+				h["noble"] = fam
+				h["apellido"] = fam[0]
+			else:
+				h["noble"] = []
+				h["apellido"] = Mundo.APELLIDOS[randi() % Mundo.APELLIDOS.size()]
+		h["lineas"] = g["lineas"] + 1
+		h["magia"] = magias[g["magia"]]
+		h["heredada"] = false
+		h["vara"] = g["vara"] if h["lineas"] == 3 else -1
+		h["destino3"] = false
+		var esc: String = escuelas[g["escuela"]]
+		h["escuela"] = esc if esc != "" else ("S" if clase == "Noble" else "")
+		h["hijo_villano"] = g["hijo"]
+		destino(), 44)
+	listo.add_theme_color_override("font_color", Color("#ffe38a"))
+
+## Una barra de botones abajo, para pantallas sin desplazamiento
+func _barra_simple(c: Control) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.anchor_left = 0; hb.anchor_right = 1; hb.anchor_top = 1; hb.anchor_bottom = 1
+	hb.offset_left = 40; hb.offset_right = -40; hb.offset_top = -58; hb.offset_bottom = -10
+	c.add_child(hb)
+	return hb
 
 ## Empieza la historia: desde el principio o desde el capítulo elegido
 func _comenzar() -> void:
@@ -1490,30 +1611,15 @@ func capitulo(n: int, siguiente: Callable) -> void:
 		return
 	var cap: Array = Juego.CAPITULOS[n - 1]
 	var c := _pantalla_base({Juego.ETAPA_PRUEBAS: 1, Juego.ETAPA_PERSECUCION: 0}.get(cap[0], cap[0]), 0.75)
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 6)
-	c.add_child(vb)
-	_label(vb, "CAPÍTULO %d" % n, 18, Color("#b8acd8"), true)
-	_label(vb, Historia.f(cap[1]), 32, Color("#ffe38a"), true)
-	_label(vb, cap[2], 15, Color("#f4eedd"), true)
-	var aviso := _label(vb, "Toca para seguir", 12, Color(1, 1, 1, 0.5), true)
-	aviso.modulate.a = 0
-	create_tween().tween_property(aviso, "modulate:a", 1.0, 0.8).set_delay(1.0)
-	Sonido.tocar("logro", 0.7)
+	var tc = TituloCapitulo.new()
+	tc.preparar(n, Historia.f(cap[1]), cap[2])
+	c.add_child(tc)
 	var hecho := [false]
-	var seguir := func():
+	tc.seguir.connect(func():
 		if hecho[0] or pantalla != c:
 			return
 		hecho[0] = true
-		siguiente.call()
-	var boton := Button.new()
-	boton.flat = true
-	boton.set_anchors_preset(Control.PRESET_FULL_RECT)
-	boton.pressed.connect(seguir)
-	c.add_child(boton)
-	get_tree().create_timer(4.0).timeout.connect(seguir)
+		siguiente.call())
 
 ## Después de las ruinas: si venciste al villano, llega la Prueba de Ascenso
 func _tras_ruinas() -> void:

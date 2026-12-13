@@ -1076,9 +1076,12 @@ func rayo_remate(h, color: Color) -> void:
 			o.invuln = 0.0
 			if o.estado == "caido":
 				o._estado("levanta")
+			if not o.puede_ser_golpeado():
+				continue   # p. ej. el encapuchado justo mientras se teletransporta: el rayo lo atraviesa
 			var antes: float = o.vida
 			o.recibir(dano, h.dir, 160, true, h)
-			if o.vida >= antes:
+			# el encapuchado no baja de cierta vida (al llegar ahí huye): eso no es un fallo del rayo
+			if o.vida >= antes and o.tipo != "traidor":
 				Juego.partida["rayo_fallos"] = Juego.partida.get("rayo_fallos", 0) + 1
 			_estallido(o.p, color)
 			Juego.partida["rayo_golpes"] = Juego.partida.get("rayo_golpes", 0) + 1

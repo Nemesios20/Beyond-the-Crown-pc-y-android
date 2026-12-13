@@ -153,7 +153,8 @@ func _avanzar_tiempo(delta: float) -> void:
 		espera_t = 0.0
 	texto.visible_characters = int(t * VEL_TEXTO)
 	if aviso_seguir != null:
-		aviso_seguir.visible = esperando and fmod(total, 1.0) < 0.65
+		# el aviso de seguir sale en cuanto el texto está escrito: no hace falta esperar a que acabe el plano
+		aviso_seguir.visible = _texto_completo() and not Juego.prueba and fmod(total, 1.0) < 0.7
 	if t >= d:
 		_siguiente()
 
@@ -172,13 +173,19 @@ func _terminar() -> void:
 	termino.emit()
 	queue_free()
 
+## ¿Ya se escribió todo el texto del plano?
+func _texto_completo() -> bool:
+	return texto.visible_characters < 0 or texto.visible_characters >= texto.text.length()
+
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if texto.visible_characters < texto.text.length() and texto.visible_characters >= 0:
-			t = max(t, texto.text.length() / VEL_TEXTO)
+		# primer toque: termina de escribir el texto; segundo: pasa al siguiente plano al momento
+		if not _texto_completo():
+			t = max(t, texto.text.length() / VEL_TEXTO + 0.05)
+			texto.visible_characters = texto.text.length()
 		else:
-			saliendo = true
+			_siguiente()
 
 # ---------------------------------------------------------
 # Ayudas de dibujo

@@ -18,14 +18,17 @@ func _planos() -> Array:
 	var historia: String = Mundo.HISTORIAS_VARA[Juego.heroe["vara"]]
 	var r := [
 		["noche", 6.0, "Tienes 10 años. Una noche sin viento, te despiertas sin saber por qué. Todo el pueblo duerme."],
-		["estrella", 6.0, "Una luz baja del cielo, despacio, y se posa en el patio de tu casa."],
+		# la vara estaba guardada en la cámara de las quince: rompe su sello y sale a buscarte
+		["sello", 7.0, "Esa misma noche, lejos de allí, en la cámara sellada bajo la torre más alta, una de las quince Magic Canes empieza a temblar. Su sello se rompe."],
+		["vuela", 7.0, "La vara atraviesa el techo y cruza el cielo. Detrás de ella, una pequeña luz la sigue: el Gran Custodio, el guardián de las quince."],
+		["estrella", 6.0, "La luz baja del cielo, despacio, y se posa en el patio de tu casa."],
 		# a ti no se presenta del todo: solo una sombra, unos ojos y una voz
 		["susurro", 7.0, "Algo enorme te mira desde dentro de la luz. Una voz tranquila llena el patio: \"Todavía no necesitas saber mi nombre. Solo que llevo mucho tiempo esperándote.\""],
 		# al jugador sí: su pasado, como un recuerdo antiguo
 		["pasado", 10.0, "Lo que la voz no te contó... " + historia],
 		["nacimiento", 6.5, "Así nació la %s. Y dentro de ella despertó %s, que desde entonces busca a quien la merezca." % [vara[0], vara[1]]],
 		["eleccion", 7.0, "La vara no espera a que la elijas: te elige ella a ti. Por ahora, solo sientes su calor."],
-		["manana", 6.0, "Al amanecer, la vara duerme a tu lado. Nadie más puede verla... todavía."],
+		["manana", 7.0, "Al amanecer, la vara duerme a tu lado. En el camino, una figura con el manto de los Visionarios mira tu casa en silencio... y se marcha."],
 	]
 	for k in r.size():
 		r[k][2] = Historia.f(r[k][2])
@@ -35,6 +38,9 @@ func _empezar_plano() -> void:
 	super._empezar_plano()
 	match planos[n][0]:
 		"estrella": Sonido.tocar("magia", 0.6)
+		"sello":
+			Sonido.tocar("cristal", 0.7)
+		"vuela": Sonido.tocar("aire", 0.7)
 		"susurro":
 			Sonido.tocar("poder", 0.6)
 			sacudida = 0.25
@@ -55,6 +61,8 @@ func _draw() -> void:
 	match planos[n][0]:
 		"noche": _noche(w, hh)
 		"estrella": _estrella_cae(w, hh)
+		"sello": _sello(w, hh)
+		"vuela": _vuela(w, hh)
 		"deidad": _deidad(w, hh)
 		"susurro": _susurro(w, hh)
 		"pasado": _pasado(w, hh)
@@ -180,6 +188,100 @@ func _manana(w: float, hh: float) -> void:
 	_casa(w * 0.1, suelo, false)
 	_persona("heroe", Vector2(w * 0.5, suelo + 10), 3.5, "quieto", 1, {"vara": col_vara})
 	draw_circle(Vector2(w * 0.5 + 30, suelo - 110), 10 + abs(sin(total * 2)) * 4, Color(col_vara, 0.35))
+	# a lo lejos, en el camino, el Custodio mira y después se va
+	var se_va: float = clamp((t - 3.5) / 3.0, 0.0, 1.0)
+	_custodio(Vector2(w * 0.86 + se_va * 80, suelo + 2), 1.0, 1.0 - se_va * 0.6, t > 3.5)
+
+## El Gran Custodio de lejos: una silueta con manto dorado y una lámpara (no se le ve la cara)
+func _custodio(pie: Vector2, esc: float, a: float, camina: bool) -> void:
+	var paso: float = sin(total * 8.0) * 3.0 * esc if camina else 0.0
+	draw_rect(Rect2(pie.x - 5 * esc + paso * 0.3, pie.y - 10 * esc, 4 * esc, 10 * esc), Color(0.06, 0.05, 0.1, a))
+	draw_rect(Rect2(pie.x + 1 * esc - paso * 0.3, pie.y - 10 * esc, 4 * esc, 10 * esc), Color(0.06, 0.05, 0.1, a))
+	draw_colored_polygon(PackedVector2Array([Vector2(pie.x - 11 * esc, pie.y - 8 * esc), Vector2(pie.x + 11 * esc, pie.y - 8 * esc), Vector2(pie.x + 6 * esc, pie.y - 40 * esc), Vector2(pie.x - 6 * esc, pie.y - 40 * esc)]), Color(0.1, 0.08, 0.16, a))
+	draw_rect(Rect2(pie.x - 11 * esc, pie.y - 10 * esc, 22 * esc, 2 * esc), Color(1, 0.84, 0.35, a))
+	draw_circle(Vector2(pie.x, pie.y - 46 * esc), 7 * esc, Color(0.1, 0.08, 0.16, a))
+	# la lámpara
+	var lx := pie.x + 12 * esc
+	var ly := pie.y - 28 * esc
+	draw_circle(Vector2(lx, ly), 10 * esc, Color(1, 0.85, 0.4, 0.2 * a))
+	draw_rect(Rect2(lx - 2 * esc, ly - 3 * esc, 4 * esc, 6 * esc), Color(1, 0.85, 0.4, a))
+
+## En la cámara bajo la torre: las quince en sus pedestales; la tuya tiembla, rompe el sello y sale disparada
+func _sello(w: float, hh: float) -> void:
+	var suelo := hh * 0.72
+	draw_rect(Rect2(0, 0, w, hh), Color("#0e0a1c"))
+	# arcos de piedra
+	for k in 5:
+		var x := w * (0.1 + k * 0.2)
+		draw_rect(Rect2(x - 8, 0, 16, suelo), Color("#2a2440"))
+		draw_arc(Vector2(x + w * 0.1, suelo * 0.35), w * 0.09, PI, TAU, 16, Color("#2a2440"), 10.0)
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#1e1a30"))
+	var colores := ["#ff6a2a", "#8fe3ff", "#5fbf4a", "#ffe14a", "#c070e0", "#ff9dc0", "#70a0ff", "#ffffff"]
+	var mia := 7   # la del centro es la tuya
+	var sale: float = clamp((t - 3.0) / 0.9, 0.0, 1.0)
+	for k in 15:
+		var x := w * (0.06 + 0.88 * k / 14.0)
+		draw_rect(Rect2(x - 7, suelo - 18, 14, 18), Color("#3a3458"))
+		var col: Color = col_vara if k == mia else Color(colores[k % colores.size()]).darkened(0.35)
+		if k == mia:
+			# tiembla cada vez más y después se va hacia arriba
+			var temb: float = clamp(t / 3.0, 0.0, 1.0)
+			var dx := sin(total * 40.0) * 3.0 * temb
+			var y := lerpf(suelo - 20, -80.0, ease(sale, 2.2))
+			draw_circle(Vector2(x + dx, y - 22), 14 + temb * 10, Color(col, 0.2 + temb * 0.2))
+			draw_line(Vector2(x + dx, y), Vector2(x + dx, y - 24), Color("#e8d8b0"), 3)
+			draw_circle(Vector2(x + dx, y - 24), 5, col.lightened(0.4))
+			# el sello: un círculo de runas que se agrieta y estalla
+			if sale <= 0.0:
+				draw_arc(Vector2(x, suelo - 30), 20, 0, TAU, 24, Color("#ffd65a", 0.8), 2.0)
+				var grietas := int(temb * 6)
+				for g in grietas:
+					var ang := g * 1.1 + 0.4
+					draw_line(Vector2(x, suelo - 30) + Vector2.from_angle(ang) * 8, Vector2(x, suelo - 30) + Vector2.from_angle(ang) * 22, Color.WHITE, 1.5)
+			elif sale < 0.6:
+				for g in 10:
+					var ang2 := g * TAU / 10.0
+					var r := 20 + sale * 90
+					draw_rect(Rect2(Vector2(x, suelo - 30) + Vector2.from_angle(ang2) * r, Vector2(4, 4)), Color("#ffd65a", 1.0 - sale))
+				draw_rect(Rect2(0, 0, w, hh), Color(col, 0.35 * (1.0 - sale / 0.6)))
+				sacudida = max(sacudida, 0.2)
+			# estela hacia arriba
+			if sale > 0.0:
+				draw_line(Vector2(x, suelo - 30), Vector2(x + dx, y - 24), Color(col, 0.5), 6)
+		else:
+			draw_line(Vector2(x, suelo - 20), Vector2(x, suelo - 40), Color("#a89878"), 2)
+			draw_circle(Vector2(x, suelo - 42), 3, col)
+	# el Custodio entra corriendo con su lámpara, tarde
+	var entra: float = clamp((t - 4.2) / 2.0, 0.0, 1.0)
+	if entra > 0:
+		_custodio(Vector2(lerpf(-30, w * 0.3, entra), suelo + 4), 1.4, 1.0, entra < 1.0)
+
+## La vara cruza el cielo de noche; muy atrás la sigue la lamparita del Custodio
+func _vuela(w: float, hh: float) -> void:
+	var suelo := hh * 0.78
+	_cielo(w, suelo, Color("#06081a"), Color("#1c1838"))
+	_estrellas(w, hh)
+	# montañas y bosques que pasan por debajo
+	for capa in 2:
+		var vel := 30.0 + capa * 50.0
+		var col := Color("#141228") if capa == 0 else Color("#0c1414")
+		var pts := PackedVector2Array([Vector2(0, hh)])
+		for i in 17:
+			var x := i * w / 16.0
+			var base := x + total * vel
+			pts.append(Vector2(x, suelo - (30 + capa * -12) - abs(sin(base * 0.013 + capa)) * (50 - capa * 25)))
+		pts.append(Vector2(w, hh))
+		draw_colored_polygon(pts, col)
+	var q: float = clamp(t / 5.5, 0.0, 1.0)
+	var p := Vector2(lerpf(-40, w + 40, q), hh * 0.32 + sin(q * PI * 2.0) * 18)
+	for k in 14:
+		draw_circle(p - Vector2(k * 9, sin(q * PI * 2.0 - k * 0.1) * 2), 7 - k * 0.45, Color(col_vara, 0.55 - k * 0.035))
+	draw_circle(p, 16, Color(col_vara, 0.35))
+	_vara_dibujo(p, 40, 0.0, 0.5 + 0.5 * sin(total * 6))
+	# la lamparita del Custodio, muy lejos detrás
+	var lp := Vector2(lerpf(-160, w * 0.55, clamp((t - 1.0) / 6.0, 0.0, 1.0)), hh * 0.42)
+	draw_circle(lp, 6, Color(1, 0.85, 0.4, 0.25))
+	draw_circle(lp, 2.5, Color(1, 0.9, 0.5))
 
 # ---------------------------------------------------------
 # La presentación a medias y el recuerdo de cómo nació

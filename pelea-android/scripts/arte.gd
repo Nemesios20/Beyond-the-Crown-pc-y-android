@@ -169,7 +169,13 @@ func _color_sobre_piel(c: Color, piel: Color) -> Color:
 		c = c.darkened(0.45) if lp > 0.45 else c.lightened(0.55)
 	return c
 
+## Las líneas de la cara están apagadas (el usuario pidió quitarlas en la 0.7.3: algunas parecían sangre).
+## Para volver a verlas, pon LINEAS_EN_CARA en true.
+const LINEAS_EN_CARA := false
+
 func _marcas_cara(img: Image, x: int, y: int, ap: Dictionary, piel: Color, grande: bool) -> void:
+	if not LINEAS_EN_CARA:
+		return
 	var n := lineas_de(ap)
 	if n <= 0:
 		return
@@ -845,7 +851,7 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			else:
 				_r(img, cx0, 18 + dentro_dy, cw - mitad, ch, ceja_col)
 				_r(img, cx0 + cw - mitad, 18 + fuera_dy, mitad, ch, ceja_col)
-		if (fem or expr == "feliz") and lineas_de(ap) == 0:
+		if (fem or expr == "feliz") and (lineas_de(ap) == 0 or not LINEAS_EN_CARA):
 			# el rubor solo si no tiene líneas (si no, taparía las líneas de la mejilla)
 			_r(img, 15, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 			_r(img, 30, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))

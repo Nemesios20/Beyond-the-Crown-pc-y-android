@@ -13,13 +13,14 @@ const PLANOS := [
 	["reinos", 7.0, "Con los siglos, las líneas dieron forma a cinco reinos: Aurenmark, Valderach, Isla Brumosa, Cenizal y Mareluz."],
 	["guerra", 7.0, "Durante años pelearon entre ellos por tierras y por poder. El cielo se llenó de fuego y de magia."],
 	["tratado", 7.5, "Hasta que los cinco reyes se sentaron a la misma mesa y firmaron un tratado de paz."],
-	["bajan", 8.0, "Al salir, vieron algo que nadie había visto jamás: quince varas extrañas bajaban del cielo, envueltas en luz."],
+	["bajan", 8.5, "Al salir, vieron algo que nadie había visto jamás: quince varas bajaban del cielo, envueltas en luz. Detrás de ellas cayeron otras ocho, oscuras, que ardían sin dar calor."],
+	["guardan", 8.0, "Las quince luminosas las guardaron en una cámara sellada, bajo la torre más alta. Las ocho oscuras estaban malditas: las encerraron lejos, en un santuario de la frontera."],
 	["muros", 6.5, "En cada frontera levantaron muros, para no volver a cruzarlas con odio."],
 	["primeros", 8.0, "Esos cinco reyes fueron los primeros Visionarios Divinos. Un Visionario puede venir de cualquier reino, pero jura respetar a los demás."],
 	["marca", 7.0, "Pero la paz no curó todas las heridas. En algunos reinos quedó una marca que nunca se borró."],
 	["escuelas", 6.5, "Hoy, tres academias forman a quienes quieren más: Easton, Walkis y Saint Ars."],
 	["visionarios", 6.5, "Hoy son ocho Visionarios Divinos los que sostienen la paz. Pero se murmura que no todos son lo que parecen."],
-	["varas", 7.5, "Las llamaron Magic Canes. Solo eligen a quien nace con tres líneas, y dentro de cada una duerme un poder que pocos conocen. Hay otras varas, más oscuras, de las que nadie habla en voz alta."],
+	["varas", 7.5, "A las quince las llamaron Magic Canes. Solo eligen a quien nace con tres líneas: cuando llega su momento, la vara rompe su sello y vuela a buscarlo."],
 	["tu", 8.0, "Esta es tu historia: crecerás desde niño, elegirás tu camino y pelearás por él. Más allá de la corona."],
 ]
 const ORO := Color("#ffd65a")
@@ -97,6 +98,7 @@ func _empezar_plano() -> void:
 		"guerra": Sonido.tocar("golpe_fuerte", 0.7)
 		"tratado": Sonido.tocar("logro", 0.8)
 		"bajan": Sonido.tocar("poder", 0.9)
+		"guardan": Sonido.tocar("golpe_fuerte", 0.6)
 		"marca": Sonido.tocar("alarma", 0.6)
 		"tu":
 			Sonido.tocar("poder", 1.2)
@@ -128,7 +130,8 @@ func _avanzar_tiempo(delta: float) -> void:
 		espera_t = 0.0
 	texto.visible_characters = int(t * VEL_TEXTO)
 	if aviso_seguir != null:
-		aviso_seguir.visible = esperando and fmod(total, 1.0) < 0.65
+		# el aviso de seguir sale en cuanto el texto está escrito: no hace falta esperar a que acabe el plano
+		aviso_seguir.visible = _texto_completo() and not Juego.prueba and fmod(total, 1.0) < 0.7
 	if t >= d:
 		_siguiente()
 
@@ -147,14 +150,19 @@ func _terminar() -> void:
 	termino.emit()
 	queue_free()
 
+## ¿Ya se escribió todo el texto del plano?
+func _texto_completo() -> bool:
+	return texto.visible_characters < 0 or texto.visible_characters >= texto.text.length()
+
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		# primer toque: termina de escribir el texto; segundo: siguiente plano
-		if texto.visible_characters < texto.text.length() and texto.visible_characters >= 0:
-			t = max(t, texto.text.length() / VEL_TEXTO)
+		# primer toque: termina de escribir el texto; segundo: pasa al siguiente plano al momento
+		if not _texto_completo():
+			t = max(t, texto.text.length() / VEL_TEXTO + 0.05)
+			texto.visible_characters = texto.text.length()
 		else:
-			saliendo = true
+			_siguiente()
 
 # ---------------------------------------------------------
 # Dibujo de cada plano
@@ -178,6 +186,7 @@ func _draw() -> void:
 		"guerra": _guerra(w, h)
 		"tratado": _tratado(w, h)
 		"bajan": _bajan(w, h)
+		"guardan": _guardan(w, h)
 		"muros": _muros(w, h)
 		"primeros": _primeros(w, h)
 		"marca": _mapa(w, h, true)
@@ -596,6 +605,23 @@ func _bajan(w: float, h: float) -> void:
 		draw_circle(Vector2(x, y), 14 + 4 * sin(total * 4 + k), Color(col, 0.18))
 		draw_line(Vector2(x, y), Vector2(x, y + 26), Color("#e8d8b0"), 3)
 		draw_circle(Vector2(x, y), 5, col.lightened(0.3))
+	# detrás de las quince bajan otras ocho, oscuras: las varas malditas
+	for k in 8:
+		var r2 := RandomNumberGenerator.new()
+		r2.seed = k * 53 + 11
+		var x2: float = w * (0.14 + 0.72 * k / 7.0) + r2.randf_range(-14, 14)
+		var u2: float = clamp((t - 3.6 - r2.randf() * 1.2) / 2.6, 0.0, 1.0)
+		if u2 <= 0.0:
+			continue
+		var y2: float = lerp(-40.0, h * (0.08 + r2.randf() * 0.12), ease(u2, 0.5))
+		var roja := Color("#c01838")
+		# no dejan luz: dejan humo
+		for i in 4:
+			draw_circle(Vector2(x2 + sin(total * 3 + i + k) * 3, y2 - 14 - i * 10), 5 - i, Color(0.08, 0.02, 0.1, 0.5))
+		draw_circle(Vector2(x2, y2), 11 + 3 * sin(total * 7 + k), Color(roja, 0.22))
+		draw_line(Vector2(x2, y2), Vector2(x2 + 2, y2 + 24), Color("#1a0e22"), 3)
+		draw_circle(Vector2(x2, y2), 4, roja)
+		draw_circle(Vector2(x2, y2), 1.5, Color("#ffb0b0"))
 	# el suelo y los cinco reyes, de espaldas, mirando arriba
 	draw_rect(Rect2(0, suelo, w, h - suelo), Color("#1a1428"))
 	for k in 5:
@@ -609,6 +635,74 @@ func _bajan(w: float, h: float) -> void:
 			draw_rect(Rect2(x - 7 + i * 5, suelo - 64, 3, 4), ORO)
 		# la luz de las varas les ilumina la espalda
 		draw_rect(Rect2(x - 10, suelo - 40, 20, 3), Color(1, 0.95, 0.7, 0.5 * clamp((t - 2.0) / 2.0, 0.0, 1.0)))
+
+## Dónde las guardaron: a la izquierda la torre con la cámara de las quince, a la derecha el santuario de las ocho
+func _guardan(w: float, h: float) -> void:
+	draw_rect(Rect2(0, 0, w, h), Color("#0c0a1e"))
+	var suelo := h * 0.46   # alto: debajo va la cámara, y abajo del todo el texto
+	var mitad := w / 2
+	# --- izquierda: la torre más alta y, debajo, la cámara sellada ---
+	draw_rect(Rect2(0, 0, mitad, h), Color("#141030"))
+	var tx := mitad * 0.5
+	draw_rect(Rect2(tx - 22, suelo - 150, 44, 150), Color("#3a3458"))
+	draw_colored_polygon(PackedVector2Array([Vector2(tx - 28, suelo - 150), Vector2(tx + 28, suelo - 150), Vector2(tx, suelo - 190)]), Color("#2a2448"))
+	draw_rect(Rect2(tx - 5, suelo - 130, 10, 14), Color("#ffd65a", 0.8))
+	draw_rect(Rect2(0, suelo, mitad, h - suelo), Color("#1e1a34"))
+	# la cámara bajo tierra, con las quince en fila
+	var cam := Rect2(mitad * 0.08, suelo + 12, mitad * 0.84, h * 0.72 - suelo - 16)
+	draw_rect(cam, Color("#0a0818"))
+	draw_rect(cam, Color("#5a5080"), false, 2.0)
+	var entran: float = clamp(t / 3.0, 0.0, 1.0)
+	var colores := ["#ff6a2a", "#8fe3ff", "#5fbf4a", "#ffe14a", "#c070e0", "#ff9dc0", "#70a0ff", "#ffffff"]
+	for k in 15:
+		if float(k) / 15.0 > entran:
+			break
+		var x := cam.position.x + 8 + k * (cam.size.x - 16) / 14.0
+		var y := cam.position.y + cam.size.y - 6
+		var col := Color(colores[k % colores.size()])
+		draw_line(Vector2(x, y), Vector2(x, y - 16), Color("#e8d8b0"), 2)
+		draw_circle(Vector2(x, y - 18), 3 + sin(total * 4 + k) * 0.6, col.lightened(0.3))
+		draw_circle(Vector2(x, y - 18), 7, Color(col, 0.18))
+	# el sello se cierra sobre la cámara
+	var sello: float = clamp((t - 3.2) / 1.2, 0.0, 1.0)
+	if sello > 0:
+		draw_rect(Rect2(cam.position.x, cam.position.y, cam.size.x, 3), Color("#ffd65a", sello))
+		draw_arc(Vector2(cam.get_center().x, cam.position.y), 10 * sello, 0, TAU, 24, Color("#ffd65a", sello), 2.0)
+	# --- derecha: el santuario de la frontera, con las ocho encadenadas ---
+	draw_rect(Rect2(mitad, 0, mitad, h), Color("#1a0c14"))
+	draw_rect(Rect2(mitad, suelo, mitad, h - suelo), Color("#24121a"))
+	# un muro de la frontera al fondo
+	for i in 12:
+		draw_rect(Rect2(mitad + i * mitad / 12.0, suelo - 34 - (i % 2) * 4, mitad / 12.0 - 2, 34 + (i % 2) * 4), Color("#4a3a44"))
+	# el santuario: arco de piedra
+	var sx := mitad + mitad * 0.5
+	draw_rect(Rect2(sx - 70, suelo - 80, 14, 80), Color("#5a4450"))
+	draw_rect(Rect2(sx + 56, suelo - 80, 14, 80), Color("#5a4450"))
+	draw_arc(Vector2(sx, suelo - 80), 63, PI, TAU, 24, Color("#5a4450"), 14.0)
+	draw_rect(Rect2(sx - 56, suelo - 80, 112, 80), Color("#120810"))
+	var llegan: float = clamp((t - 0.8) / 3.0, 0.0, 1.0)
+	for k in 8:
+		if float(k) / 8.0 > llegan:
+			break
+		var x := sx - 46 + k * 13.1
+		var y := suelo - 6
+		draw_line(Vector2(x, y), Vector2(x + 2, y - 34), Color("#3a2030"), 3)
+		draw_circle(Vector2(x + 2, y - 37), 10 + sin(total * 6 + k) * 2, Color("#c01838", 0.2))
+		draw_circle(Vector2(x + 2, y - 37), 4.5, Color("#c01838"))
+		draw_circle(Vector2(x + 2, y - 37), 1.5, Color("#ffb0b0"))
+	# cadenas que las atan
+	var atan: float = clamp((t - 3.4) / 1.4, 0.0, 1.0)
+	if atan > 0:
+		for j in 2:
+			var yy := suelo - 14 - j * 14
+			var x0 := sx - 56
+			var x1: float = lerp(x0, sx + 56, atan)
+			var x: float = x0
+			while x < x1:
+				draw_arc(Vector2(x, yy), 2.5, 0, TAU, 8, Color("#9a8aa0", 0.85), 1.2)
+				x += 7
+	# la línea que separa los dos lugares: están lejos el uno del otro
+	draw_line(Vector2(mitad, 0), Vector2(mitad, h), Color("#ffd65a", 0.35), 2)
 
 ## Los muros: crecen murallas de piedra sobre cada frontera
 func _muros(w: float, h: float) -> void:
