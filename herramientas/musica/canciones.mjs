@@ -108,6 +108,46 @@ const CANCIONES = {
          "3:2 4:2 5:4 7:4 5:4|4:2 3:2 2:4 4:4 3:4|2:4 1:4 -1:4 1:4|0:12 r:4",
   },
 
+  // ---- v0.7.1: canciones que faltaban ----
+  historia: { // los diálogos entre peleas: tranquila, de cuento
+    clave: "G", modo: "mayor", bpm: 92, bat: "suave", bajo: "andante", acomp: "arpegio", lider: "triangle",
+    acordes: [0, 3, 4, 0, 5, 3, 4, 0],
+    mel: "4:4 5:4 4:4 2:4|3:8 1:8|2:4 4:4 5:4 7:4|6:12 r:4|7:4 6:4 5:4 4:4|5:8 3:8|2:4 3:4 1:4 2:4|0:12 r:4",
+  },
+  creador: { // crear tu personaje: animada y alegre
+    clave: "C", modo: "mayor", bpm: 132, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 4, 5, 3, 0, 4, 3, 4],
+    mel: "0:2 2:2 4:2 7:2 4:2 2:2 4:4|5:2 4:2 5:2 7:2 9:4 7:4|9:2 7:2 5:2 4:2 5:4 2:4|3:2 4:2 5:2 3:2 1:4 r:4|" +
+         "0:2 2:2 4:2 7:2 9:2 7:2 9:4|11:2 9:2 7:2 9:2 7:4 4:4|5:2 4:2 3:2 4:2 5:4 6:4|7:12 r:4",
+  },
+  entreno: { // los entrenamientos: animada, con paso firme
+    clave: "D", modo: "dorico", bpm: 126, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "double pulse",
+    acordes: [0, 6, 0, 6, 3, 4, 0, 4],
+    mel: "0:2 0:2 2:2 3:2 4:4 3:4|2:2 1:2 2:2 3:2 1:8|0:2 0:2 2:2 3:2 4:4 6:4|7:8 r:8|" +
+         "7:2 6:2 4:2 6:2 7:4 4:4|5:2 4:2 2:2 4:2 5:4 3:4|4:2 3:2 2:2 1:2 2:4 3:4|4:12 r:4",
+  },
+  prueba: { // la Prueba de Ascenso: épica
+    clave: "A", modo: "menor", bpm: 128, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "sawtooth",
+    acordes: [0, 5, 6, 4, 0, 5, 3, 4],
+    mel: "0:4 4:4 7:6 6:2|5:4 4:4 5:8|3:4 4:4 5:4 7:4|6:12 r:4|7:4 9:4 10:6 9:2|8:4 7:4 5:8|6:2 5:2 4:2 3:2 4:4 6:4|7:12 r:4",
+  },
+  recuerdo: { // el pasado del villano: triste
+    clave: "E", modo: "menor", bpm: 66, bat: "nada", bajo: "largo", acomp: "pad", lider: "rounded",
+    acordes: [0, 5, 3, 4],
+    mel: "7:8 5:4 4:4|3:8 2:8|4:6 3:2 1:8|0:16",
+  },
+  camara: { // la cámara de las varas: tensa, con tic-tac
+    clave: "C", modo: "armonico", bpm: 96, bat: "reloj", bajo: "pulso", acomp: "pad", lider: "sawtooth",
+    acordes: [0, 0, 5, 4, 0, 1, 5, 4],
+    mel: "0:4 r:4 1:4 0:4|-1:8 r:8|3:4 4:4 5:4 4:4|4:12 r:4|0:2 1:2 0:2 -1:2 0:8|1:4 2:4 3:4 1:4|5:4 4:4 3:4 2:4|1:12 r:4",
+  },
+  persecucion: { // persiguiendo al traidor: rápida y animada
+    clave: "E", modo: "menor", bpm: 156, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 6, 5, 4, 0, 6, 5, 4],
+    mel: "0:2 2:2 3:2 4:2 7:2 4:2 3:2 2:2|6:4 5:4 4:8|5:2 4:2 3:2 2:2 3:2 4:2 5:2 3:2|4:12 r:4|" +
+         "7:2 9:2 10:2 9:2 7:2 6:2 7:2 9:2|10:4 9:4 8:8|9:2 8:2 7:2 6:2 5:2 4:2 3:2 2:2|4:12 r:4",
+  },
+
   // ---- Las 15 Magic Canes: una canción para la historia de cada una ----
   vara0: { // Valkiria del Juicio: heroica
     clave: "D", modo: "mayor", bpm: 108, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",

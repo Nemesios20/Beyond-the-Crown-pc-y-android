@@ -192,6 +192,8 @@ func _persona(quien: String, pie: Vector2, esc: float, pose: String = "quieto", 
 		ap = h; ro = ropa; ad = adorno
 		if extra.is_empty():
 			extra = {"vara": Color(Mundo.VARAS[h["vara"]][6])} if h.get("vara", -1) >= 0 else {"varita": Color(Mundo.magia(h["magia"])[3])}
+	elif quien == "traidor":
+		ap = h.get("traidor", {}); ro = Color("#2a1838"); ad = Color("#8040c0")
 	elif quien == "villano":
 		ap = h["villano"]; ro = Color("#2a2030"); ad = Color("#c02848")
 		if extra.is_empty():

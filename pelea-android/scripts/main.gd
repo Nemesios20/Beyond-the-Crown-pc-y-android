@@ -9,6 +9,7 @@ const Menu := preload("res://scripts/menu.gd")
 const Intro := preload("res://scripts/intro.gd")
 const VillanoCine := preload("res://scripts/villano_cine.gd")
 const VaraCine := preload("res://scripts/vara_cine.gd")
+const CamaraCine := preload("res://scripts/camara_cine.gd")
 const Epilogo := preload("res://scripts/epilogo.gd")
 
 var pantalla: Node = null
@@ -267,6 +268,27 @@ func _captura(que: String) -> void:
 				await get_tree().create_timer(10.0).timeout
 				print("MEMORIA %ds: imagenes=%d memoria=%.1f MB" % [(k + 1) * 10, Arte.cache.size(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 			get_tree().quit()
+		"camara", "camara_otro":
+			# la cámara de las varas, plano a plano (avanza sola cada 3 segundos)
+			Juego.asegurar_traidor()
+			_forzar_traidor(que == "camara")
+			var cc = CamaraCine.new()
+			add_child(cc)
+			for k in 8:
+				await get_tree().create_timer(3.0).timeout
+				if not is_instance_valid(cc):
+					return
+				cc.n = k + 1
+				cc._empezar_plano()
+		"persecucion":
+			Juego.asegurar_traidor()
+			Juego.heroe["piel_ok"] = true
+			var pp = Pelea.new()
+			pp.mini = Historia.PERSECUCION1.duplicate(true)
+			_cambiar(pp)
+		"robo":
+			Juego.asegurar_traidor()
+			dialogo(Historia.academia_robo(), 4, titulo)
 		"intro_bajan":
 			var it = Intro.new()
 			_cambiar(it)
@@ -280,8 +302,9 @@ func _captura(que: String) -> void:
 			for fila in 2:
 				for k in 8:
 					var ap := Juego.apariencia_al_azar()
-					ap["lineas"] = 1 + k % 4
-					ap["simbolo"] = k / 2 % 4 if fila == 0 else (k + 1) % 4
+					ap["lineas"] = [1, 2, 3, 4, 3, 2, 3, 3][k]
+					ap["simbolo"] = k % 4
+					ap["ruta"] = (k / 2 + fila) % 3
 					var tr := TextureRect.new()
 					tr.custom_minimum_size = Vector2(76, 76) if fila == 0 else Vector2(76, 96)
 					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -852,6 +875,14 @@ func _escenas_galeria() -> Array:
 			["Pasado: las Magic Canes", func():
 				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[3]
 				_ver_cine(VillanoCine.new())],
+			["La cámara: el traidor es el Custodio", func():
+				Juego.asegurar_traidor()
+				_forzar_traidor(true)
+				_ver_cine(CamaraCine.new())],
+			["La cámara: el traidor es otro Visionario", func():
+				Juego.asegurar_traidor()
+				_forzar_traidor(false)
+				_ver_cine(CamaraCine.new())],
 		]],
 		["Escenas de la historia", [
 			["Infancia", func(): dialogo(Historia.infancia(), 3, galeria)],
@@ -871,6 +902,9 @@ func _escenas_galeria() -> Array:
 			["Robarle el poder", func():
 				Juego.partida["camino"] = "tirano"
 				dialogo(Historia.escena_final(), 2, galeria)],
+			["Los Visionarios cuentan el robo", func(): dialogo(Historia.academia_robo(), 4, galeria)],
+			["Tras la 1.ª persecución", func(): dialogo(Historia.tras_persecucion(1, true), 0, galeria)],
+			["Tras la 2.ª persecución", func(): dialogo(Historia.tras_persecucion(2, true), 8, galeria)],
 			["Unirse al villano", func():
 				Juego.partida["camino"] = "sombra"
 				Juego.partida["aliado"] = "rival"
@@ -894,6 +928,14 @@ func _escenas_galeria() -> Array:
 		]],
 	]
 
+## Para la galería: elige si el traidor es el Gran Custodio o no
+func _forzar_traidor(custodio: bool) -> void:
+	var tr: Dictionary = Juego.heroe["traidor"]
+	var de: Dictionary = Juego.heroe["defensor"]
+	var otro: String = Mundo.PUESTOS[3] if Juego.heroe["mentor"].get("puesto", "") != Mundo.PUESTOS[3] else Mundo.PUESTOS[4]
+	tr["puesto"] = Mundo.PUESTOS[0] if custodio else otro
+	de["puesto"] = otro if custodio else Mundo.PUESTOS[0]
+
 ## Crea el personaje de prueba con lo elegido y empieza la etapa
 func _empezar_prueba() -> void:
 	_heroe_de_prueba()
@@ -905,6 +947,9 @@ func _empezar_prueba() -> void:
 		return
 	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PRUEBAS:
 		_prueba(1)  # la Prueba de Ascenso son dos peleas cortas
+		return
+	if Juego.CAPITULOS[sel["etapa"]][0] == Juego.ETAPA_PERSECUCION:
+		_persecucion(1)  # la persecución también son dos peleas cortas
 		return
 	pelear(Juego.CAPITULOS[sel["etapa"]][0])
 
@@ -1022,6 +1067,8 @@ func continuar() -> void:
 		"prologo": _prologo()
 		"academia": _tras_examen()
 		"pruebas": _pruebas_ascenso()
+		"robo": _robo_varas()
+		"persecucion": _persecucion(int(partes[1]))
 		"pelea": pelear(int(partes[1]))
 		"ganada": _fin_pelea(int(partes[1]), "ganada")
 		_: titulo()
@@ -1034,6 +1081,7 @@ func _capitulo_guardado() -> int:
 		"prologo": return 1
 		"academia": return 2
 		"pruebas": return Juego.capitulo_de(Juego.ETAPA_PRUEBAS)
+		"robo", "persecucion": return Juego.capitulo_de(Juego.ETAPA_PERSECUCION)
 		"pelea", "ganada": return Juego.capitulo_de(int(partes[1]))
 	return 1
 
@@ -1087,6 +1135,7 @@ func _barra(c: Control) -> HBoxContainer:
 # CREAR PERSONAJE (aspecto)
 # =========================================================
 func creador() -> void:
+	Sonido.musica("creador")
 	if aspecto.is_empty():
 		aspecto = Juego.apariencia_al_azar()
 	var c := _pantalla_base(1, 0.6)
@@ -1259,6 +1308,7 @@ func _saltar_a_capitulo(k: int) -> void:
 		8: capitulo(k, _tercer_ano)
 		1: dialogo(Historia.antes_torneo(), 1, func(): capitulo(k, func(): pelear(1)))
 		2: dialogo(Historia.escena3(), 1, func(): capitulo(k, _antes_ruinas))
+		9: _robo_varas()
 		7: _pruebas_ascenso()
 		_: _prologo()
 
@@ -1313,7 +1363,7 @@ func elegir_capitulo() -> void:
 # HISTORIA
 # =========================================================
 func dialogo(lineas: Array, fondo: int, siguiente: Callable) -> void:
-	Sonido.musica("titulo")
+	Sonido.musica("historia")
 	var d = Dialogo.new()
 	d.configurar(lineas, fondo)
 	_cambiar(d)
@@ -1330,10 +1380,10 @@ func _cine_en_dialogo(d: Node, nombre: String) -> void:
 		Juego.partida[clave] = Juego.partida.get(clave, 0) + 1
 		d.call_deferred("tras_cine")
 		return
-	var c = VaraCine.new() if nombre == "vara" else VillanoCine.new()
+	var c = VaraCine.new() if nombre == "vara" else (CamaraCine.new() if nombre == "camara" else VillanoCine.new())
 	add_child(c)
 	c.termino.connect(func():
-		Sonido.musica("titulo")
+		Sonido.musica("historia")
 		if is_instance_valid(d):
 			d.tras_cine())
 
@@ -1353,7 +1403,7 @@ func _pelea_corta(d: Node, datos: Dictionary, efecto: String) -> void:
 			return
 		d.visible = true
 		d.process_mode = Node.PROCESS_MODE_INHERIT
-		Sonido.musica("titulo")
+		Sonido.musica("historia")
 		d.tras_pelea(efecto, r == "ganada"))
 
 ## Pantalla de título de cada capítulo (se toca para seguir)
@@ -1373,7 +1423,7 @@ func capitulo(n: int, siguiente: Callable) -> void:
 		siguiente.call()
 		return
 	var cap: Array = Juego.CAPITULOS[n - 1]
-	var c := _pantalla_base(cap[0] if cap[0] != Juego.ETAPA_PRUEBAS else 1, 0.75)
+	var c := _pantalla_base({Juego.ETAPA_PRUEBAS: 1, Juego.ETAPA_PERSECUCION: 0}.get(cap[0], cap[0]), 0.75)
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1404,7 +1454,56 @@ func _tras_ruinas() -> void:
 	if Juego.partida.get("camino", "") in ["sombra", "tirano"]:
 		epilogo()   # quien se unió al villano no tiene prueba
 	else:
-		_pruebas_ascenso()
+		_robo_varas()
+
+## 0.7.1: el secuestro era un cebo. La cámara de las Magic Canes, la academia y la persecución
+func _robo_varas() -> void:
+	Juego.asegurar_traidor()
+	if not modo_prueba:
+		Juego.guardar_partida("robo", aspecto)
+	var despues := func():
+		dialogo(Historia.academia_robo(), 4, func():
+			capitulo(Juego.capitulo_de(Juego.ETAPA_PERSECUCION), func(): _persecucion(1)))
+	if Juego.prueba:
+		Juego.partida["cine_camara"] = Juego.partida.get("cine_camara", 0) + 1
+		despues.call()
+		return
+	var cc = CamaraCine.new()
+	_cambiar(cc)
+	cc.termino.connect(func():
+		pantalla = null
+		despues.call())
+
+## Las dos peleas de la persecución: el encapuchado huye cuando lo hieres lo bastante.
+## Perder no detiene la historia: él escapa igual.
+func _persecucion(n: int) -> void:
+	if Juego.prueba:
+		var orden: Array = Juego.partida.get("orden", [])
+		orden.append("C%d" % n)
+		Juego.partida["orden"] = orden
+	if not modo_prueba:
+		Juego.guardar_partida("persecucion|%d" % n, aspecto)
+	var p = Pelea.new()
+	p.mini = (Historia.PERSECUCION1 if n == 1 else Historia.PERSECUCION2).duplicate(true)
+	_cambiar(p)
+	p.terminada.connect(func(r):
+		if r == "titulo":
+			titulo()
+			return
+		var gano: bool = r == "ganada"
+		Juego.partida["persecucion%d" % n] = gano
+		if gano and n == 2 and Juego.partida.get("persecucion1", false):
+			Juego.logro("rastro")
+		if modo_prueba:
+			if n == 1:
+				_persecucion(2)
+			else:
+				selector_prueba()
+			return
+		if n == 1:
+			dialogo(Historia.tras_persecucion(1, gano), 0, func(): _persecucion(2))
+		else:
+			dialogo(Historia.tras_persecucion(2, gano), 8, _pruebas_ascenso))
 
 ## Último capítulo: la Prueba de Ascenso (dos peleas; perderlas no detiene la historia)
 func _pruebas_ascenso() -> void:
@@ -1538,7 +1637,7 @@ func entrenamiento(modo: String, al_terminar: Callable) -> void:
 	if modo == "piel":
 		var sp: Array = Mundo.SEGUNDA_PIEL[h["magia"]]
 		q.preparar(modo, Color(Mundo.magia(h["magia"])[3]), "Entrenamiento · " + sp[0])
-		Sonido.musica("patio")
+		Sonido.musica("entreno")
 	else:
 		var v: Array = Mundo.VARAS[h["vara"]]
 		q.preparar(modo, Color(v[6]), ("Última oportunidad · " if modo == "invocar2" else "La prueba de la vara · ") + v[1])
@@ -1848,7 +1947,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "cine_villano": Juego.partida.get("cine_villano", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", []), "maldita": Juego.partida.get("maldita", -1), "sucesos": Juego.partida.get("sucesos", []).size(), "frontera": Juego.ETAPA_FRONTERA in Juego.partida.get("orden", [])})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "cine_villano": Juego.partida.get("cine_villano", 0), "cine_camara": Juego.partida.get("cine_camara", 0), "huidas": int(Juego.partida.get("persecucion1", false)) + int(Juego.partida.get("persecucion2", false)), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", []), "maldita": Juego.partida.get("maldita", -1), "sucesos": Juego.partida.get("sucesos", []).size(), "frontera": Juego.ETAPA_FRONTERA in Juego.partida.get("orden", [])})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	print("MEMORIA: estatica=%.1f MB objetos=%d recursos=%d nodos=%d texturas_video=%.1f MB cache_arte=%d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Arte.cache.size() if "cache" in Arte else -1])
 	historias_prueba += 1
@@ -1944,7 +2043,10 @@ func _registrar_prueba(fin: Array) -> void:
 			# el orden sale de la lista de capítulos (sin la Prueba de Ascenso, que son "P1" y "P2")
 			var esperado: Array = []
 			for cap in Juego.CAPITULOS:
-				if cap[0] != Juego.ETAPA_PRUEBAS:
+				if cap[0] == Juego.ETAPA_PERSECUCION:
+					if not sin_pruebas:
+						esperado.append_array(["C1", "C2"])
+				elif cap[0] != Juego.ETAPA_PRUEBAS:
 					esperado.append(cap[0])
 			if not sin_pruebas:
 				esperado.append_array(["P1", "P2"])
@@ -1989,6 +2091,18 @@ func _registrar_prueba(fin: Array) -> void:
 			if (x["cine_villano"] == 1) != debe:
 				pasado_ok = false
 		print("PRUEBA PASADO DEL VILLANO: %d cinemáticas del pasado, solo al vencerlo por el camino normal -> %s" % [con_pasado, "OK" if pasado_ok else "FALLO"])
+		var cam_ok := true
+		var con_cam := 0
+		for x in informe:
+			var debe2: bool = x["camino"] in ["normal", ""] and not x["derrota"]
+			con_cam += x["cine_camara"]
+			if (x["cine_camara"] == 1) != debe2:
+				cam_ok = false
+		var hui := 0
+		for x in informe:
+			hui += x["huidas"]
+		print("PRUEBA PERSECUCIÓN: %d de %d persecuciones terminaron con el encapuchado herido y huyendo -> %s" % [hui, con_cam * 2, "OK" if hui > 0 or con_cam == 0 else "FALLO"])
+		print("PRUEBA CÁMARA DE LAS VARAS: %d cinemáticas del robo, solo tras vencer al subordinado por el camino normal -> %s" % [con_cam, "OK" if cam_ok else "FALLO"])
 		print("PRUEBA MAGIC CANE: %d historias con 3 líneas desde el principio; la cinemática salió solo en esas -> %s" % [con_tres, "OK" if vara_ok else "FALLO"])
 		print("PRUEBA COLOR Y QUEMADURA: %d fotogramas revisados, %d con el héroe pintado sin motivo, %d con quemadura o aturdimiento de más -> %s" % [mc, fc, fq, "OK" if fc == 0 and fq == 0 else "FALLO"])
 		print("PRUEBA ALIADO: distancia máxima al héroe sin enemigos = %.1f -> %s" % [dmax, "OK" if dmax > 0 and dmax < 90 else "FALLO"])

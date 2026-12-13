@@ -12,7 +12,7 @@ const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta"}
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado"}
 
 var etapa := 0
 var mundo: Node2D
@@ -110,6 +110,7 @@ func _ready() -> void:
 	_crear_ui()
 	if not mini.is_empty():
 		anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
+		Sonido.musica(mini.get("musica", Juego.MUSICA_ETAPA[etapa]))
 		Juego.partida["duelos"] = Juego.partida.get("duelos", 0) + 1
 		if Juego.prueba and Juego.partida["duelos"] % 2 == 0 and not mini.has("cartel"):
 			# la prueba pierde una de cada dos peleas a propósito, para ver que la historia sigue
@@ -126,7 +127,7 @@ func _ready() -> void:
 	elif etapa == 3:
 		titulo = {"Clase normal": "El barrio de tu infancia", "Noble": "La casa de tu infancia"}.get(str(Juego.heroe.get("clase", "")), titulo)
 	anunciar("CAPÍTULO %d" % Juego.capitulo_de(etapa), titulo, Color("#f4eedd"), 2.2)
-	Sonido.musica(Juego.MUSICA_ETAPA[etapa])
+	Sonido.musica(mini.get("musica", Juego.MUSICA_ETAPA[etapa]))
 	if Juego.partida.get("mejora_pendiente", false):
 		get_tree().create_timer(0.4 if not Juego.prueba else 0.01).timeout.connect(mostrar_mejoras)
 
@@ -604,6 +605,8 @@ func _entrada_jefe(t: String) -> void:
 
 ## En las ruinas sigue sonando la canción del jugador también con el jefe
 func _musica_jefe() -> String:
+	if mini.has("musica_jefe"):
+		return mini["musica_jefe"]
 	return "ruinas" if Juego.MUSICA_ETAPA[etapa] == "ruinas" else "jefe"
 
 func _nombre_jefe(a) -> String:
@@ -638,6 +641,12 @@ func _victoria() -> void:
 		heroe.piel_t = min(heroe.piel_t, 0.01)
 		if heroe.vida > 0:
 			heroe._estado("victoria")
+		if huida:
+			# la persecución: el encapuchado escapa, pero lo hiciste retroceder
+			anunciar("¡HUYÓ!", "Lo heriste... pero escapó otra vez", Color("#c080ff"), 1.8)
+			Sonido.tocar("logro")
+			get_tree().create_timer(2.4 if not Juego.prueba else 0.1).timeout.connect(func(): terminada.emit("ganada"))
+			return
 		Juego.partida["duelos_ganados"] = Juego.partida.get("duelos_ganados", 0) + 1
 		if Juego.partida["duelos_ganados"] >= 3:
 			Juego.logro("pendenciero")
@@ -1136,6 +1145,22 @@ func enemigo_vencido(a) -> void:
 					o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
 		elif jefe_activo == null:
 			jefe_activo = otros_jefes[0]
+
+## El encapuchado huye cuando lo hieres lo bastante: se va en un destello y la pelea termina
+var huida := false
+func traidor_huye(a) -> void:
+	if huida or estado in ["victoria", "caido"]:
+		return
+	huida = true
+	destello(a, Color("#a040ff"))
+	shake = 0.6
+	Sonido.tocar("poder", 0.7)
+	a.muerto = true
+	a.visible = false
+	for o in _enemigos_vivos():
+		if o != a:
+			o.recibir(999, sign(o.p.x - a.p.x), 100, true, heroe)
+	_victoria()
 
 func heroe_caido() -> void:
 	if estado == "caido" or estado == "victoria":

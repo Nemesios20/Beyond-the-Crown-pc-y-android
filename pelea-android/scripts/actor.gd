@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -34,6 +34,7 @@ const TIPOS := {
 	"guardian": {"vida": 320, "vel": 24, "dano": 17, "alcance": 26, "cd": 2.0},
 	"rival": {"vida": 200, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.05},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
+	"traidor": {"vida": 400, "vel": 48, "dano": 13, "alcance": 18, "cd": 0.95},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
 	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
 }
@@ -166,6 +167,14 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ropa = Color("#2a2030")
 			adorno = Color("#c02848")
 			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058")}
+		"traidor":
+			# el villano verdadero, con capucha: nadie sabe quién es todavía
+			Juego.asegurar_traidor()
+			ap = Juego.heroe["traidor"]
+			nombre = "El encapuchado"
+			ropa = Color("#2a1838")
+			adorno = Color("#8040c0")
+			extra = {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": Color("#a040ff")}
 		"saqueador", "capitan":
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#6a4a30") if t == "saqueador" else Color("#7a2a22")
@@ -256,7 +265,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -637,10 +646,10 @@ func _ia(delta: float) -> void:
 		"magia":
 			if t_estado >= 0.3 and not ya_golpeo:
 				ya_golpeo = true
-				var c := Color("#c02848") if tipo == "villano" else Color(adorno)
+				var c := Color("#c02848") if tipo == "villano" else (Color("#a040ff") if tipo == "traidor" else Color(adorno))
 				pelea.lanzamiento(self, c)
 				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo in ["rival", "campeon"] else ("congela" if tipo == "examinador" else ("atrapa" if tipo == "mercader" else "quema")), 8)
-				if tipo == "villano" and vida < vida_max * 0.5:
+				if tipo in ["villano", "traidor"] and vida < vida_max * 0.5:
 					pelea.disparar(self, c, dano, "quema", 8, -10)
 					pelea.disparar(self, c, dano, "quema", 8, 10)
 				Sonido.tocar("magia", 0.8)
@@ -674,18 +683,21 @@ func _ia(delta: float) -> void:
 				if abs(dy) < 14:
 					_estado("magia")
 					return
-			"villano":
+			"villano", "traidor":
 				if randf() < 0.5:
 					p.x = obj.p.x - obj.dir * 30
 					p.y = obj.p.y
 					invuln = 0.3
-					pelea.destello(self, Color("#c02848"))
+					pelea.destello(self, Color("#c02848") if tipo == "villano" else Color("#a040ff"))
 				else:
 					_estado("magia")
 					return
 	if tipo == "villano" and invoco < 2 and vida < vida_max * (0.6 if invoco == 0 else 0.3):
 		invoco += 1
 		pelea.invocar_secuaces(self)
+	if tipo == "traidor" and invoco < 1 and vida < vida_max * 0.8:
+		invoco += 1
+		pelea.invocar_secuaces(self, "lobo")
 	if tipo == "examinador" and invoco < 1 and vida < vida_max * 0.5:
 		invoco += 1
 		pelea.invocar_secuaces(self, "alumno")
@@ -745,7 +757,7 @@ func _ia_ataque() -> void:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "guardian", "villano"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6)
+		var derriba := tipo in ["golem", "guardian", "villano", "traidor"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")
@@ -780,6 +792,11 @@ func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacant
 		ganar_linea(cant * 0.6)
 	vida -= cant
 	dano_total += cant
+	if tipo == "traidor" and vida <= vida_max * float(pelea.mini.get("huye", 0.5)):
+		# el encapuchado nunca cae aquí: cuando lo hieres lo bastante, huye
+		vida = vida_max * float(pelea.mini.get("huye", 0.5))
+		pelea.traidor_huye(self)
+		return
 	if desde != 0:
 		dir = -int(sign(desde))
 	if atacante != null and atacante.tipo == "heroe":

@@ -29,16 +29,21 @@ static func f(t: String) -> String:
 	}
 	# dónde creciste: aldea, ciudad o mansión (según tu clase)
 	rep.merge(lugar(str(h.get("clase", ""))))
-	for k in ["amigo", "amigo2", "rival", "mentor", "villano"]:
+	for k in ["amigo", "amigo2", "rival", "mentor", "villano", "defensor", "traidor"]:
 		var p: Dictionary = h.get(k, {})
 		if p.is_empty():
 			continue
-		var tag: String = {"amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}", "villano": "{V}"}[k]
+		var tag: String = {"amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}", "villano": "{V}", "defensor": "{DEF}", "traidor": "{T}"}[k]
 		rep[tag] = p.get("nombre", "")
 		if p.has("escuela") and Mundo.ESCUELAS.has(p["escuela"]):
 			rep[tag.replace("}", "ESC}")] = Mundo.ESCUELAS[p["escuela"]]["corto"]
 	if h.has("mentor"):
 		rep["{PUESTO}"] = h["mentor"]["puesto"]
+	if h.has("defensor"):
+		rep["{DPUESTO}"] = h["defensor"]["puesto"]
+		rep["{TPUESTO}"] = h["traidor"]["puesto"]
+		rep["{ODEF}"] = "o" if h["defensor"].get("genero", "M") == "M" else "a"
+		rep["{OT}"] = "o" if h["traidor"].get("genero", "M") == "M" else "a"
 	if h.has("villano"):
 		rep["{REINO}"] = h["villano"]["reino"]
 		rep["{MOTIVO}"] = h["villano"]["motivo"]
@@ -379,13 +384,13 @@ static func derrota_final() -> Array:
 # ---------------------------------------------------------
 # La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
 # ---------------------------------------------------------
-const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true}
+const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
 ## La segunda prueba son dos oleadas: un campeón en cada una, siempre uno contra uno
-const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true}
+const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
 
 static func prueba_intro() -> Array:
-	var r := [L("narrador", "Días después de las ruinas, una carta con el sello de los ocho Visionarios llega a tu cuarto."),
-		L("narrador", "— La Prueba de Ascenso —\nPor vencer a {V}, los Visionarios Divinos te dan una oportunidad que casi nadie recibe. Quien supere las dos pruebas ocupará uno de los puestos vacíos."),
+	var r := [L("narrador", "Días después de la persecución, una carta con el sello de los ocho Visionarios llega a tu cuarto."),
+		L("narrador", "— La Prueba de Ascenso —\nPor vencer a {V} y plantar cara al encapuchado, los Visionarios Divinos te dan una oportunidad que casi nadie recibe. Quien supere las dos pruebas ocupará uno de los puestos vacíos."),
 		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a los dos campeones de {RESC}, los más fuertes de esa escuela. Uno contra uno, primero a uno y después al otro."),
 		L("mentor", "Si pierdes, el reino igual recordará lo que hiciste en las ruinas. Pero no podrás ser Visionario Divino.")]
 	if confianza("mentor") <= -2:
@@ -609,12 +614,13 @@ const PISTAS := [
 	"Los reyes firmaron su paz, los dioses repartieron sus varas... y nadie me preguntó a mí. Vengo por lo que quiero.",
 ]
 ## Lo que dice después de su recuerdo, antes de deshacerse
+## (desde la 0.7.1 es un subordinado: su motivo es por qué sirve a su amo)
 const PASADOS_FIN := [
-	"El altar de {REINO} sigue vacío. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
-	"Los pueblos quemados siguen sin nombre. Hoy caigo yo... pero alguien más los recordará.",
-	"La piedra lisa sigue esperando nombres. Hoy caigo yo... pero la deuda sigue ahí.",
-	"{REINO} sigue sin una sola Magic Cane. Hoy caigo yo... pero esa herida no se cierra con mi derrota.",
-	"Disfruta tu victoria, {H}. La avaricia no muere conmigo. Siempre habrá alguien que las quiera.",
+	"Mi amo me prometió que el altar de {REINO} volvería a brillar. Por eso le sirvo.",
+	"Mi amo me prometió que nadie volvería a olvidar los pueblos quemados. Por eso le sirvo.",
+	"Mi amo me prometió que la deuda de los muros se pagaría por fin. Por eso le sirvo.",
+	"Mi amo me prometió que {REINO} tendría sus propias Magic Canes. Por eso le sirvo.",
+	"Mi amo me prometió una parte de todo lo que tome. Y yo lo quiero todo.",
 ]
 static func motivo_n() -> int:
 	return max(0, Mundo.MOTIVOS.find(Juego.heroe["villano"].get("motivo", "")))
@@ -651,8 +657,16 @@ static func escena_final() -> Array:
 		{"q": "narrador", "t": "", "op": [], "cine": "villano"},
 		LA("villano", PASADOS_FIN[motivo_n()],
 			[["zoom", 1.0, 320, 0.8]]),
-		LA("narrador", "{V} se deshace en ceniza roja. El viento se la lleva hacia el horizonte.",
-			[["desvanecer", "villano"], ["destello", "#c02848"]]),
+		# la sorpresa: el secuestro era un cebo
+		LA("villano", "Ja... ja, ja. ¿De verdad creíste que todo esto era por {F}?",
+			[["zoom_a", "villano", 1.8, 0.6], ["temblor", 0.3]]),
+		L("heroe", "¿Qué quieres decir?"),
+		LA("villano", "Yo solo soy la mano, {H}. La cabeza está mucho más cerca de ti de lo que crees.",
+			[["cielo", "#5010a099", 1.2]]),
+		LA("villano", "Mientras peleabas aquí, mi amo ya abrió la cámara de las varas.",
+			[["zoom_a", "villano", 2.1, 0.5], ["destello", "#a040ff"]]),
+		LA("narrador", "{V} se deshace en ceniza roja, riéndose. El viento se la lleva hacia el horizonte.",
+			[["zoom", 1.0, 320, 0.8], ["desvanecer", "villano"], ["destello", "#c02848"]]),
 	]
 	if Juego.partida.get("promesa", false):
 		r.append(LA("amigo", "¡{H}! Viniste... Cumpliste tu promesa.", [["pose", "amigo", "quieto"], ["mover", "amigo", 300, 0.9]]))
@@ -661,9 +675,60 @@ static func escena_final() -> Array:
 	match aliado:
 		"amigo2": r.append(L("amigo2", "¡Lo logramos! Espera a que se enteren en {F2ESC}."))
 		"rival": r.append(L("rival", "No te acostumbres. La próxima vez que nos veamos, seremos rivales otra vez."))
-	r.append(LA("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Esto es solo el comienzo."),
+	r.append(LA("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Lo hiciste bien."),
 		[["poner", "mentor", "mentor", -40], ["mover", "mentor", 100, 1.2]]))
+	r.append(L("mentor", "Pero si es verdad lo que dijo... la cámara de las varas. Hay que volver a la academia. Ya."))
 	return r
+
+# ---------------------------------------------------------
+# 0.7.1 · El robo de las Magic Canes y la persecución
+# ---------------------------------------------------------
+## Cuántas Magic Canes se llevó: si tú tienes una, quedaban catorce
+static func varas_robadas() -> String:
+	return "las catorce que quedaban" if Juego.heroe.get("vara", -1) >= 0 else "las quince"
+
+## En la academia, al amanecer: los Visionarios te cuentan lo que pasó en la cámara
+static func academia_robo() -> Array:
+	Juego.asegurar_traidor()
+	var r := [
+		L("narrador", "Al amanecer llegan a la academia. Hay Visionarios por todas partes y los alumnos hablan en voz baja."),
+		L("mentor", "Anoche alguien entró en la cámara de las Magic Canes y se llevó " + varas_robadas() + ". {DEF} intentó detenerlo."),
+		L("heroe", "¿La cámara de las Magic Canes? Ni siquiera sabía que existía."),
+		L("mentor", "Casi nadie lo sabe. Solo los ocho Visionarios Divinos conocen el camino y los sellos. Por eso es tan grave."),
+		L("defensor", "Era un encapuchado. Rompió los sellos uno a uno, como si los hubiera estudiado durante años. Le pregunté por qué... y solo dijo: «Tengo mis motivos»."),
+		L("defensor", "Sé que lo conocía, {H}. Su voz... Pero su magia prohibida me borró su cara de la memoria."),
+	]
+	if Juego.traidor_es_custodio():
+		r.append(L("mentor", "Y el Gran Custodio de las 15 Varas ha desaparecido. Nadie sabe dónde está."))
+	else:
+		r.append(L("mentor", "{DEF} es el Gran Custodi{ODEF}: proteger esas varas es su deber. Y aun así no pudo con él."))
+	r.append(L("mentor", "Esa magia no se aprende en ninguna academia. Alguien la inventó... y con las Magic Canes en sus manos podría romper el tratado entero."))
+	if Juego.heroe.get("vara", -1) >= 0:
+		r.append(L("narrador", "Tu Magic Cane, {VARA}, tiembla en tu mano. Es como si llamara a sus hermanas."))
+	r.append(L("mentor", "Las varas dejan un rastro de luz. Va hacia el Bosque de las Linternas, y después hacia la frontera de los Muros."))
+	r.append(L("mentor", "Tú conoces esos caminos mejor que nadie. Ven conmigo, {H}. No podemos dejar que cruce los Muros."))
+	return r
+
+const PERSECUCION1 := {"olas": [{"x": 0, "e": ["lobo", "lobo"]}, {"x": 260, "e": ["goblin", "lobo", "goblin"]}, {"x": 520, "e": ["traidor"], "jefe": "traidor"}],
+	"fondo": 0, "titulo": "Persecución: el bosque de noche", "vida": 0.8, "cartel": "¡PERSECUCIÓN!", "musica": "persecucion", "musica_jefe": "persecucion", "huye": 0.55}
+const PERSECUCION2 := {"olas": [{"x": 0, "e": ["lobo", "orco"]}, {"x": 260, "e": ["goblin", "orco", "lobo"]}, {"x": 540, "e": ["traidor", "lobo"], "jefe": "traidor"}],
+	"fondo": 8, "titulo": "Persecución: los Muros", "vida": 1.0, "cartel": "¡PERSECUCIÓN!", "musica": "persecucion", "musica_jefe": "persecucion", "huye": 0.35}
+
+static func tras_persecucion(n: int, gano: bool) -> Array:
+	if n == 1:
+		return [
+			L("narrador", "El encapuchado se envuelve en humo morado y desaparece entre los árboles." if gano else "Te levantas del barro. El encapuchado ya está lejos... pero su rastro de luz sigue ahí."),
+			L("mentor", "Le has hecho daño. Nadie le había tocado en toda la noche." if gano else "No te rindas. Todavía podemos alcanzarlo."),
+			L("mentor", "Va hacia la frontera. Si cruza los Muros, lo perderemos."),
+			L("heroe", "Entonces no lo dejemos cruzar."),
+		]
+	return [
+		L("narrador", "En lo alto del Muro, el encapuchado se gira y te mira con sus ojos rojos."),
+		L("traidor", ("Eres tenaz, niñ{O}. Me has herido dos veces." if gano else "Eres tenaz, niñ{O}. Pero no lo bastante.") + " Aun así, llegas tarde."),
+		L("narrador", "Abre una grieta morada en el aire y la cruza. Las Magic Canes brillan un instante al otro lado... y la grieta se cierra."),
+		L("mentor", "Se ha ido... por ahora. Pero ya sabemos algo: es uno de los ocho. Lo encontraremos."),
+		L("narrador", "(Continuará en la versión 0.7.2: la batalla final contra el encapuchado. Por ahora, la historia salta a la Prueba de Ascenso.)"),
+	]
 
 ## Lo que pasa al elegir una opción
 ## Opciones que son una pelea: al elegirlas empieza una pelea corta.

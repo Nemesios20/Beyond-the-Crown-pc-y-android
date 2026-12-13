@@ -68,6 +68,7 @@ const LOGROS := [
 	["maldito", "Contra todo", "Nace con una maldición y sigue adelante.", true],
 	["pasillo", "Pelea de pasillo", "Gánale a tu rival en el pasillo de la academia.", false],
 	["pendenciero", "Nunca digo que no", "Gana 3 peleas que hayas elegido en los diálogos.", false],
+	["rastro", "Tras su rastro", "Hiere al encapuchado en las dos persecuciones.", false],
 	["prueba1", "Primera prueba", "Vence al Examinador de los Visionarios.", false],
 	["ascenso", "Digno del puesto", "Supera las dos pruebas de la Prueba de Ascenso.", false],
 	["rival_aliado", "Enemigo íntimo", "Consigue que tu rival te acompañe a las ruinas.", false],
@@ -109,14 +110,17 @@ const CAPITULOS := [
 	[8, "Tercer año: la frontera", "15 años"],
 	[1, "El Torneo de las Tres Escuelas", "16 años"],
 	[2, "Las Ruinas de {REINO}", "16 años"],
+	[9, "La persecución", "16 años"],
 	[7, "La Prueba de Ascenso", "El final"],
 ]
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "torneo", "frontera"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "persecucion", "persecucion"]
 ## La frontera: el capítulo del tercer año
 const ETAPA_FRONTERA := 8
+## La persecución del encapuchado: dos peleas cortas después de las ruinas
+const ETAPA_PERSECUCION := 9
 
 ## Número de capítulo (1, 2...) de una etapa
 func capitulo_de(e: int) -> int:
@@ -302,7 +306,7 @@ func apariencia_al_azar() -> Dictionary:
 		"accesorio": 0 if rng.randf() < 0.5 else 1 + rng.randi() % (Mundo.ACCESORIOS.size() - 1),
 		"estilo": rng.randi() % Mundo.ESTILOS.size(),
 		# casi todos nacen con 1 línea; algunos con 2; muy pocos con 3
-		"lineas": 1 if rng.randf() < 0.75 else (2 if rng.randf() < 0.9 else 3), "simbolo": rng.randi() % 4}
+		"lineas": 1 if rng.randf() < 0.75 else (2 if rng.randf() < 0.9 else 3), "simbolo": rng.randi() % 4, "ruta": rng.randi() % 3}
 
 func nombre_al_azar(genero: String) -> String:
 	var lista: Array = Mundo.NOMBRES_M if genero == "M" else Mundo.NOMBRES_F
@@ -365,7 +369,8 @@ func crear_personajes() -> void:
 	var amigo2 := npc(otras[rng.randi() % 2], usados); usados.append(amigo2["nombre"])
 	var rival := npc(otras[rng.randi() % 2], usados); usados.append(rival["nombre"])
 	var mentor := npc(["E", "W", "S"][rng.randi() % 3], usados); usados.append(mentor["nombre"])
-	mentor["puesto"] = Mundo.PUESTOS[rng.randi() % Mundo.PUESTOS.size()]
+	# tu mentor nunca es el Gran Custodio: ese puesto es el de la cámara de las varas
+	mentor["puesto"] = Mundo.PUESTOS[1 + rng.randi() % (Mundo.PUESTOS.size() - 1)]
 	mentor["adulto"] = true  # los Visionarios ya no visten como alumnos
 	mentor["lineas"] = 2 + rng.randi() % 2   # un Visionario Divino tiene 2 o 3 líneas
 	rival["lineas"] = 2                     # tu rival es fuerte: tiene 2 líneas
@@ -386,6 +391,39 @@ func crear_personajes() -> void:
 	heroe["rival"] = rival
 	heroe["mentor"] = mentor
 	heroe["villano"] = villano
+	_crear_traidor(usados)
+
+## El villano verdadero: uno de los ocho Visionarios Divinos. Cada partida es uno distinto:
+## a veces el Gran Custodio de las 15 Varas, a veces otro. Lleva capucha hasta la batalla final.
+func _crear_traidor(usados: Array = []) -> void:
+	var puestos_libres: Array = Mundo.PUESTOS.filter(func(x): return x != heroe["mentor"].get("puesto", ""))
+	var traidor := npc(["E", "W", "S"][rng.randi() % 3], usados + [heroe["villano"]["nombre"]])
+	traidor["adulto"] = true
+	traidor["lineas"] = 2   # nació con 2: la tercera se la hará con magia prohibida
+	traidor["puesto"] = Mundo.PUESTOS[0] if rng.randf() < 0.5 else puestos_libres[1 + rng.randi() % (puestos_libres.size() - 1)]
+	var defensor := npc(["E", "W", "S"][rng.randi() % 3], usados + [traidor["nombre"], heroe["villano"]["nombre"]])
+	defensor["adulto"] = true
+	defensor["lineas"] = 2 + rng.randi() % 2
+	if traidor["puesto"] == Mundo.PUESTOS[0]:
+		# el traidor es el propio Custodio: lo descubre otro Visionario
+		var otros: Array = puestos_libres.filter(func(x): return x != Mundo.PUESTOS[0])
+		defensor["puesto"] = otros[rng.randi() % otros.size()]
+	else:
+		defensor["puesto"] = Mundo.PUESTOS[0]
+	heroe["traidor"] = traidor
+	heroe["defensor"] = defensor
+
+## Las partidas guardadas antes de la versión 0.7.1 no tienen traidor: se crea al vuelo
+func asegurar_traidor() -> void:
+	if not heroe.has("traidor") and heroe.has("mentor"):
+		if heroe["mentor"].get("puesto", "") == Mundo.PUESTOS[0]:
+			heroe["mentor"]["puesto"] = Mundo.PUESTOS[1]
+		_crear_traidor([heroe.get("nombre", "")])
+
+## ¿El traidor es el Gran Custodio?
+func traidor_es_custodio() -> bool:
+	asegurar_traidor()
+	return heroe["traidor"]["puesto"] == Mundo.PUESTOS[0]
 
 func nombre_completo(p: Dictionary) -> String:
 	return "%s %s" % [p.get("nombre", "?"), p.get("apellido", "")]

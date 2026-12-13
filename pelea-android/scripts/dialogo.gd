@@ -200,17 +200,23 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 		"villano":
 			var v: Dictionary = h["villano"]
 			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}.merged(cara, true)), true]
+		"traidor":
+			# el villano verdadero: capucha y ojos rojos; nadie le ve la cara hasta el final
+			var tr: Dictionary = h.get("traidor", {})
+			return ["El encapuchado", Color("#c080ff"), Arte.retrato(tr, Color("#2a1838"), Color("#8040c0"), {"capucha": Color("#241430"), "mascara": Color("#140c18")}.merged(cara, true)), true]
 	var p: Dictionary = h.get(q, {})
 	var esc: Dictionary = Mundo.ESCUELAS.get(p.get("escuela", "E"), Mundo.ESCUELAS["E"])
 	var ex2 := {}
 	if q == "rival":
 		ex2["enfadado"] = true
-	if q == "mentor":
+	if q in ["mentor", "defensor"]:
 		ex2["insignia"] = Color("#ffd700")
 	ex2.merge(cara, true)
 	var titulo: String = p.get("nombre", "?")
 	if q == "mentor":
 		titulo += " · Visionario Divino"
+	elif q == "defensor":
+		titulo += " · " + str(p.get("puesto", "Visionario Divino"))
 	else:
 		titulo += " · " + esc["corto"]
 	return [titulo, esc["claro"], Arte.retrato(p, esc["color"], esc["claro"], ex2), true]

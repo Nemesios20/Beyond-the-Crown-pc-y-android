@@ -16,7 +16,7 @@ func _ready() -> void:
 	motivo = max(0, Mundo.MOTIVOS.find(Juego.heroe["villano"].get("motivo", "")))
 	reino = max(0, Mundo.REINOS.find(Juego.heroe["villano"].get("reino", "")))
 	super._ready()
-	Sonido.musica("caida")
+	Sonido.musica("recuerdo")
 
 func _planos() -> Array:
 	var p: Array = Historia.PASADOS[motivo]
