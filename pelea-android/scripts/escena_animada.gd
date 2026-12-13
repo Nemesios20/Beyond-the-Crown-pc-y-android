@@ -172,13 +172,13 @@ func _datos_de(quien: String) -> Array:
 				ex = {"vara": Color(Mundo.VARAS[h["vara"]][6])}
 			return [h, e["color"], e["claro"], ex]
 		"villano":
-			return [h["villano"], Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030")}]
+			return [h["villano"], Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "varita": Color("#ff3058"), "estilo_vara": "maldita1"}]
 		"mentor":
 			var m: Dictionary = h["mentor"]
-			return [m, Color("#e8e0c8"), Color("#ffd700"), {"capa": Color("#806020")}]
+			return [m, Color("#e8e0c8"), Color("#ffd700"), {"capa": Color("#806020"), "varita": Color("#ffe890"), "estilo_vara": "visionario"}]
 	var p: Dictionary = h[quien]
 	var es: Dictionary = Mundo.ESCUELAS[p["escuela"]]
-	var ex2 := {"varita": es["claro"]}
+	var ex2 := {"varita": Color(Mundo.magia(p["magia"])[3]) if p.has("magia") else es["claro"]}
 	if quien == "rival":
 		ex2["enfadado"] = true
 	return [p, es["color"], es["claro"], ex2]

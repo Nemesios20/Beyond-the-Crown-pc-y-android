@@ -86,10 +86,10 @@ func _draw() -> void:
 # Ayudas
 # ---------------------------------------------------------
 func _traidor(pie: Vector2, esc: float, pose := "quieto", mira := 1, a := 1.0) -> void:
-	_persona("traidor", pie, esc, pose, mira, {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": MORADO}, a)
+	_persona("traidor", pie, esc, pose, mira, {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": EX_TRAIDOR["varita"], "estilo_vara": "prohibida"}, a)
 
 func _defensor(pie: Vector2, esc: float, pose := "quieto", mira := -1, a := 1.0) -> void:
-	_persona("defensor", pie, esc, pose, mira, {"varita": ORO_LUZ, "insignia": Color("#ffd700")}, a)
+	_persona("defensor", pie, esc, pose, mira, {"varita": EX_DEFENSOR["varita"], "estilo_vara": "visionario", "insignia": Color("#ffd700")}, a)
 
 ## La cámara: piedra, arcos y el suelo con el círculo del tratado
 func _sala(w: float, hh: float, luz: float) -> float:
@@ -228,6 +228,38 @@ func _motivos(w: float, hh: float) -> void:
 		draw_circle(ojo, lado * 0.07, Color("#ff3050", 0.25 * brillo))
 		draw_circle(ojo, lado * 0.035, Color("#ff6070", 0.5 * brillo))
 
+const EX_TRAIDOR := {"varita": Color("#a040ff"), "estilo_vara": "prohibida"}
+const EX_DEFENSOR := {"varita": Color("#ffe890"), "estilo_vara": "visionario"}
+
+## La punta de la varita de quien está en "pie", con escala "esc", mirando a "mira"
+func _punta(pie: Vector2, esc: float, mira: int, ex: Dictionary) -> Vector2:
+	var o := Arte.punta_varita(ex, "magia")
+	return pie + Vector2(o.x * mira, o.y) * esc
+
+## Un haz de magia que nace en la varita: brillo en la punta, cuerpo ondulado y un núcleo blanco
+func _haz(desde: Vector2, hasta: Vector2, col: Color, grueso: float) -> void:
+	var dir := (hasta - desde)
+	var largo := dir.length()
+	if largo < 2.0:
+		return
+	var n := dir / largo
+	var lado := Vector2(-n.y, n.x)
+	var tramos := int(largo / 10.0) + 2
+	var capas := [[grueso * 2.2, Color(col, 0.18)], [grueso * 1.4, Color(col, 0.45)], [grueso * 0.8, col.lightened(0.3)], [grueso * 0.3, Color.WHITE]]
+	for c in capas:
+		var pts := PackedVector2Array()
+		for i in tramos + 1:
+			var u := float(i) / tramos
+			# la onda es pequeña junto a la varita y crece hacia el choque
+			var onda := sin(u * 14.0 - total * 18.0) * grueso * 0.25 * u
+			pts.append(desde + dir * u + lado * onda)
+		draw_polyline(pts, c[1], c[0], true)
+	# destello en la punta de la varita
+	var pulso := 1.0 + sin(total * 22.0) * 0.2
+	draw_circle(desde, grueso * 1.3 * pulso, Color(col, 0.35))
+	draw_circle(desde, grueso * 0.7 * pulso, col.lightened(0.5))
+	draw_circle(desde, grueso * 0.35, Color.WHITE)
+
 func _duelo(w: float, hh: float) -> void:
 	var suelo := _sala(w, hh, 0.3)
 	_pedestales(w, suelo, 0.3)
@@ -237,14 +269,17 @@ func _duelo(w: float, hh: float) -> void:
 	_defensor(Vector2(xb, suelo + 6), 3.0, "magia", -1)
 	# los dos rayos se encuentran en un punto que se mueve
 	var choque := Vector2(w / 2 + sin(total * 3.0) * 40, suelo - 40)
-	var ya := Vector2(xa + 40, suelo - 40)
-	var yb := Vector2(xb - 40, suelo - 40)
-	for k in 3:
-		var g := 10.0 - k * 3.5
-		draw_line(ya, choque + Vector2(0, randf_range(-3, 3)), Color(MORADO.lightened(k * 0.25), 0.9), g)
-		draw_line(yb, choque + Vector2(0, randf_range(-3, 3)), Color(ORO_LUZ.lightened(k * 0.25), 0.9), g)
-	draw_circle(choque, 26 + sin(total * 20) * 6, Color(1, 1, 1, 0.75))
-	draw_circle(choque, 44, Color(1, 1, 1, 0.15))
+	var ya := _punta(Vector2(xa, suelo + 6), 3.0, 1, EX_TRAIDOR)
+	var yb := _punta(Vector2(xb, suelo + 6), 3.0, -1, EX_DEFENSOR)
+	choque.y = lerp(ya.y, yb.y, 0.5) + sin(total * 5.0) * 4.0
+	_haz(ya, choque, MORADO, 9.0)
+	_haz(yb, choque, ORO_LUZ, 9.0)
+	# el choque: anillos que se abren y un centro que tiembla
+	for r in 3:
+		var fase := fmod(total * 1.6 + r / 3.0, 1.0)
+		draw_arc(choque, 10 + fase * 50, 0, TAU, 40, Color(1, 1, 1, 0.5 * (1.0 - fase)), 2.0)
+	draw_circle(choque, 18 + sin(total * 20) * 4, Color(1, 1, 1, 0.8))
+	draw_circle(choque, 30, Color(MORADO.lerp(ORO_LUZ, 0.5 + 0.5 * sin(total * 3)), 0.25))
 	_chispas(choque, Color.WHITE, 30, 90, 3)
 	_chispas(choque, MORADO, 16, 70, 5)
 	if fmod(total, 0.9) < 0.08:
@@ -258,9 +293,9 @@ func _cae(w: float, hh: float) -> void:
 	var u: float = clamp(t / 2.0, 0.0, 1.0)
 	_traidor(Vector2(xa, suelo + 6), 3.0, "magia", 1)
 	# el morado empuja al dorado hasta tocar al defensor
-	var punta := Vector2(lerp(w / 2, w * 0.72, u), suelo - 40)
-	for k in 3:
-		draw_line(Vector2(xa + 40, suelo - 40), punta, Color(MORADO.lightened(k * 0.25), 0.95), 12.0 - k * 4)
+	var desde := _punta(Vector2(xa, suelo + 6), 3.0, 1, EX_TRAIDOR)
+	var punta := Vector2(lerp(w / 2, w * 0.72, u), desde.y)
+	_haz(desde, punta, MORADO, 11.0)
 	_chispas(punta, MORADO, 24, 60, 7)
 	var dx: float = 30.0 * clamp((t - 1.6) / 0.6, 0.0, 1.0)
 	_defensor(Vector2(w * 0.76 + dx, suelo + 6), 3.0, "dolor" if t < 2.2 else "suelo", -1)

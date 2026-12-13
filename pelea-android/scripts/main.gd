@@ -294,24 +294,90 @@ func _captura(que: String) -> void:
 			_cambiar(it)
 			it.n = 6
 			it.call_deferred("_empezar_plano")
+		"lineas_grande", "lineas_grande2":
+			# retratos grandes, para ver bien las líneas (las 7 formas y los 3 recorridos)
+			var g2 := GridContainer.new()
+			g2.columns = 5
+			add_child(g2)
+			for k in 10:
+				var ap := Juego.apariencia_al_azar()
+				var m := k + (10 if que == "lineas_grande2" else 0)
+				ap["lineas"] = [3, 2, 3, 1, 2, 3, 2, 3, 2, 3][k]
+				ap["simbolo"] = m % 7
+				ap["ruta"] = (m / 7 + m) % 3
+				ap["lados"] = m % 2
+				ap["magia"] = Mundo.MAGIAS[(m * 5) % Mundo.MAGIAS.size()][0]
+				ap["piel"] = m % Mundo.PIELES.size()
+				var tr2 := TextureRect.new()
+				tr2.custom_minimum_size = Vector2(126, 176)
+				tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				var e2: Dictionary = Mundo.ESCUELAS[["E", "W", "S"][k % 3]]
+				tr2.texture = Arte.retrato(ap, e2["color"], e2["claro"])
+				g2.add_child(tr2)
+				var lb := Label.new()
+				lb.text = "%s · %s" % [["recta", "curva", "ola", "rayo", "llama", "espiral", "rama"][m % 7], ["ojo-lado", "pómulo", "ojo-barbilla"][(m / 7 + m) % 3]]
+				lb.position = Vector2((k % 5) * 126 + 4, (k / 5) * 176 + 2)
+				lb.add_theme_font_size_override("font_size", 10)
+				add_child(lb)
+		"varitas", "varitas_magia":
+			# todas las varitas: 22 magias, o las 15 Magic Canes + las malditas + Visionario + la prohibida
+			var g3 := GridContainer.new()
+			g3.columns = 9
+			add_child(g3)
+			var lista: Array = []
+			if que == "varitas_magia":
+				for m in Mundo.MAGIAS:
+					lista.append([m[0], {"varita": Color(m[3])}])
+			else:
+				for i in Mundo.VARAS.size():
+					lista.append([Mundo.VARAS[i][0].split(" ")[0], {"vara": Color(Mundo.VARAS[i][6])}])
+				for i in 4:
+					lista.append(["maldita %d" % i, {"varita": Color("#c02040"), "estilo_vara": "maldita%d" % i}])
+				lista.append(["Visionario", {"varita": Color("#ffe890"), "estilo_vara": "visionario"}])
+				lista.append(["PROHIBIDA", {"varita": Color("#a040ff"), "estilo_vara": "prohibida"}])
+			var ap3 := Juego.apariencia_al_azar()
+			for k in lista.size():
+				var cel := Control.new()
+				cel.custom_minimum_size = Vector2(70, 64)
+				g3.add_child(cel)
+				for j in 2:
+					var tr3 := TextureRect.new()
+					tr3.texture = Arte.personaje(ap3, Color("#3050a0"), Color("#80b0ff"), ["quieto", "magia"][j], 0, lista[k][1])
+					tr3.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					tr3.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tr3.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+					tr3.position = Vector2(j * 34 - 4, 12)
+					tr3.size = Vector2(60, 48)
+					cel.add_child(tr3)
+				var lb3 := Label.new()
+				lb3.text = lista[k][0]
+				lb3.add_theme_font_size_override("font_size", 9)
+				lb3.position = Vector2(2, 0)
+				cel.add_child(lb3)
 		"lineas_cara":
 			# un retrato y un muñeco por cada número de líneas y cada símbolo
 			var g := GridContainer.new()
 			g.columns = 8
 			add_child(g)
-			for fila in 2:
+			for fila in 3:
 				for k in 8:
 					var ap := Juego.apariencia_al_azar()
-					ap["lineas"] = [1, 2, 3, 4, 3, 2, 3, 3][k]
-					ap["simbolo"] = k % 4
-					ap["ruta"] = (k / 2 + fila) % 3
+					ap["lineas"] = [1, 2, 3, 2, 3, 2, 3, 4][k]
+					ap["simbolo"] = (k + fila * 3) % 7
+					ap["ruta"] = (k + fila) % 3
+					ap["lados"] = (k + fila) % 2
+					ap["magia"] = Mundo.MAGIAS[(k * 3 + fila) % Mundo.MAGIAS.size()][0]
 					var tr := TextureRect.new()
-					tr.custom_minimum_size = Vector2(76, 76) if fila == 0 else Vector2(76, 96)
+					tr.custom_minimum_size = Vector2(78, 110) if fila == 2 else Vector2(78, 118)
+					if fila == 2:
+						fila = 2
 					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 					var esc_c: Dictionary = Mundo.ESCUELAS[["E", "W", "S"][k % 3]]
-					tr.texture = Arte.retrato(ap, esc_c["color"], esc_c["claro"]) if fila == 0 else Arte.personaje(ap, esc_c["color"], esc_c["claro"], "quieto")
+					tr.texture = Arte.retrato(ap, esc_c["color"], esc_c["claro"]) if fila < 2 else Arte.personaje(ap, esc_c["color"], esc_c["claro"], "quieto")
 					g.add_child(tr)
 		"intro_mundo":
 			var it = Intro.new()

@@ -306,7 +306,7 @@ func apariencia_al_azar() -> Dictionary:
 		"accesorio": 0 if rng.randf() < 0.5 else 1 + rng.randi() % (Mundo.ACCESORIOS.size() - 1),
 		"estilo": rng.randi() % Mundo.ESTILOS.size(),
 		# casi todos nacen con 1 línea; algunos con 2; muy pocos con 3
-		"lineas": 1 if rng.randf() < 0.75 else (2 if rng.randf() < 0.9 else 3), "simbolo": rng.randi() % 4, "ruta": rng.randi() % 3}
+		"lineas": 1 if rng.randf() < 0.75 else (2 if rng.randf() < 0.9 else 3), "simbolo": rng.randi() % 7, "ruta": rng.randi() % 3, "lados": rng.randi() % 2}
 
 func nombre_al_azar(genero: String) -> String:
 	var lista: Array = Mundo.NOMBRES_M if genero == "M" else Mundo.NOMBRES_F

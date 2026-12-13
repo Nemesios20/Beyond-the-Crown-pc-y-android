@@ -166,7 +166,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = ap["nombre"]
 			ropa = Color("#2a2030")
 			adorno = Color("#c02848")
-			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058")}
+			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058"), "estilo_vara": "maldita1"}
 		"traidor":
 			# el villano verdadero, con capucha: nadie sabe quién es todavía
 			Juego.asegurar_traidor()
@@ -174,7 +174,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = "El encapuchado"
 			ropa = Color("#2a1838")
 			adorno = Color("#8040c0")
-			extra = {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": Color("#a040ff")}
+			extra = {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": Color("#a040ff"), "estilo_vara": "prohibida"}
 		"saqueador", "capitan":
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#6a4a30") if t == "saqueador" else Color("#7a2a22")
@@ -245,7 +245,7 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#5a2a80")
 			adorno = Color("#f0c040")
-			extra = {"capa": Color("#3a1a50"), "varita": Color("#ff4070"), "enfadado": true, "sombrero": Color("#2a1a3a")}
+			extra = {"capa": Color("#3a1a50"), "varita": Color("#ff4070"), "estilo_vara": "maldita0", "enfadado": true, "sombrero": Color("#2a1a3a")}
 			nombre = "El Mercader de Varas"
 	if equipo == 1:
 		# la dificultad cambia cuánta vida tienen los enemigos y cuánto pegan
@@ -260,6 +260,10 @@ func _poner_vara() -> void:
 	if Juego.heroe.get("vara", -1) >= 0:
 		extra["vara"] = Color(Mundo.VARAS[Juego.heroe["vara"]][6])
 		extra.erase("varita")
+	elif tipo == "heroe" and int(Juego.partida.get("maldita", -1)) >= 0:
+		# la vara maldita que tomó en la frontera
+		extra["varita"] = Color("#c02040")
+		extra["estilo_vara"] = "maldita%d" % int(Juego.partida["maldita"])
 	else:
 		# todos llevan la varita de su escuela; la punta tiene el color de su magia
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno

@@ -197,7 +197,7 @@ func _persona(quien: String, pie: Vector2, esc: float, pose: String = "quieto", 
 	elif quien == "villano":
 		ap = h["villano"]; ro = Color("#2a2030"); ad = Color("#c02848")
 		if extra.is_empty():
-			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058")}
+			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058"), "estilo_vara": "maldita1"}
 	else:
 		ap = h.get(quien, {})
 		if ap.is_empty():
@@ -209,7 +209,6 @@ func _persona(quien: String, pie: Vector2, esc: float, pose: String = "quieto", 
 	var hh: float = tex.get_height() * esc
 	var rect := Rect2(pie.x - w / 2, pie.y - hh, w, hh)
 	if mira < 0:
-		rect.position.x += w
 		rect.size.x = -w
 	draw_texture_rect(tex, rect, false, Color(1, 1, 1, a))
 

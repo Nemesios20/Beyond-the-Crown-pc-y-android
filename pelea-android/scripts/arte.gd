@@ -45,91 +45,158 @@ func _contorno(img: Image, c: Color = BORDE) -> void:
 		img.set_pixelv(m, c)
 
 func _k(ap: Dictionary) -> String:
-	return "%s%s-%s-%s%s-%s-%s%s-L%d%d" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0), "A" if ap.get("adulto", false) else "", lineas_de(ap), simbolo_de(ap) * 3 + ruta_de(ap)]
+	return "%s%s-%s-%s%s-%s-%s%s-L%d%d%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0), "A" if ap.get("adulto", false) else "", lineas_de(ap), simbolo_de(ap) * 6 + ruta_de(ap) * 2 + lados_de(ap) - 1, magia_de(ap) if lineas_de(ap) > 0 else ""]
 
 ## Cuántas líneas lleva en la cara (0 = no se dibujan, por ejemplo en monstruos o retratos viejos)
 func lineas_de(ap: Dictionary) -> int:
 	return clampi(int(ap.get("lineas", 0)), 0, 4)
 
-## La forma de sus líneas: 0 recta, 1 zigzag, 2 curva, 3 quebrada. Si no la tiene, sale de su nombre.
+## La forma de sus líneas (nunca puntos): 0 recta, 1 curva, 2 ola, 3 rayo, 4 llama, 5 espiral, 6 rama.
+## Si no la tiene, sale de su nombre.
+const FORMAS_LINEA := 7
 func simbolo_de(ap: Dictionary) -> int:
 	if ap.has("simbolo"):
-		return int(ap["simbolo"]) % 4
-	return absi(hash(str(ap.get("nombre", "")) + str(ap.get("apellido", "")))) % 4
+		return int(ap["simbolo"]) % FORMAS_LINEA
+	return absi(hash(str(ap.get("nombre", "")) + str(ap.get("apellido", "")))) % FORMAS_LINEA
 
-## Por dónde pasan: 0 del ojo hacia el lado, 1 de la frente al ojo y luego al lado, 2 del ojo a la barbilla
+## Por dónde pasan: 0 del ojo hacia el lado (en diagonal), 1 por el pómulo, 2 del ojo a la barbilla
 func ruta_de(ap: Dictionary) -> int:
 	if ap.has("ruta"):
 		return int(ap["ruta"]) % 3
 	return absi(hash(str(ap.get("apellido", "")) + "r" + str(ap.get("nombre", "")))) % 3
 
-## Recorrido de la línea k en el retrato (lado derecho de la cara; el izquierdo es su espejo)
+## En un lado de la cara o en los dos
+func lados_de(ap: Dictionary) -> int:
+	if ap.has("lados"):
+		return 1 + int(ap["lados"]) % 2
+	return 1 + absi(hash("l" + str(ap.get("nombre", "")))) % 2
+
+## La magia de una persona (los que no tienen una apuntada la sacan de su nombre)
+func magia_de(ap: Dictionary) -> String:
+	if ap.has("magia"):
+		return str(ap["magia"])
+	return Mundo.MAGIAS[absi(hash("m" + str(ap.get("nombre", "")) + str(ap.get("apellido", "")))) % Mundo.MAGIAS.size()][0]
+
+## Todas las líneas de una persona son del color de su magia (un poco más vivo para que se vea)
+func color_lineas(ap: Dictionary) -> Color:
+	var c := Color(Mundo.magia(magia_de(ap))[3])
+	if c.get_luminance() < 0.35:
+		c = c.lightened(0.3)
+	return Color(c.r, c.g, c.b, 1.0)
+
+## Recorrido de la línea k en el retrato (lado derecho de la cara; el izquierdo es su espejo).
+## Las líneas son paralelas y entre una y otra quedan 2 píxeles libres.
 func _ruta_retrato(ruta: int, k: int) -> Array:
+	# El retrato mide 48x48: la cara va de x 14 a 34, el ojo derecho está en x 27-30, y 21-23,
+	# la nariz en y 26 y la boca en y 29-31. Las líneas quedan a 3 píxeles unas de otras (2 de piel en medio).
+	if k >= 3:
+		# la cuarta línea (prohibida) cruza la barbilla
+		return [Vector2(24, 33), Vector2(29, 32)]
 	match ruta:
-		0: return [Vector2(29, 25 + k * 2), Vector2(34, 27 + k * 2)]
-		1: return [Vector2(26 + k * 2, 11), Vector2(26 + k * 2, 16), Vector2(34, 19 + k * 2)]
-		_: return [Vector2(28 + k * 2, 25), Vector2(28 + k * 2, 33)]
+		0:
+			# del ojo hacia el lado: en diagonal, desde debajo del rabillo del ojo hacia la oreja
+			return [[Vector2(29, 25), Vector2(33, 29)], [Vector2(27, 27), Vector2(30, 30)], [Vector2(31, 23), Vector2(34, 26)]][k]  # diagonales exactas: no forman escalones que se toquen
+		1:
+			# por el pómulo: rayas casi horizontales que salen de debajo del ojo
+			return [[Vector2(27, 25), Vector2(33, 24)], [Vector2(27, 28), Vector2(33, 27)], [Vector2(27, 31), Vector2(31, 30)]][k]
+		_:
+			# del ojo hacia la barbilla: rayas que bajan
+			return [[Vector2(29, 25), Vector2(29, 31)], [Vector2(32, 25), Vector2(32, 30)], [Vector2(26, 26), Vector2(26, 29)]][k]
 
-## Pinta una línea siguiendo el recorrido, con su forma (recta, zigzag, curva o quebrada)
-func _trazo(img: Image, pts: Array, forma: int, c: Color, espejo: bool) -> void:
-	var largo := 0.0
-	for q in range(1, pts.size()):
-		largo += pts[q - 1].distance_to(pts[q])
-	var hecho := 0.0
-	for q in range(1, pts.size()):
-		var a: Vector2 = pts[q - 1]
-		var b: Vector2 = pts[q]
-		var d: float = a.distance_to(b)
-		var perp: Vector2 = (b - a).normalized().orthogonal()
-		var pasos := int(d * 2) + 1
-		for st in pasos + 1:
-			var u := float(st) / pasos
-			var t: float = (hecho + d * u) / max(largo, 1.0)   # 0..1 a lo largo de toda la línea
-			var off := 0.0
-			match forma:
-				1: off = 1.0 if int(t * largo / 2.0) % 2 == 0 else -1.0
-				2: off = sin(t * PI) * 1.6
-				3: off = 0.0 if t < 0.5 else 1.0
-			var p: Vector2 = a.lerp(b, u) + perp * off
-			var x := int(round(p.x))
-			if espejo:
-				x = 47 - x
-			_p(img, x, int(round(p.y)), c)
-		hecho += d
+## ¿Este píxel es piel? (las líneas no se pintan sobre ojos, cejas, boca ni pelo)
+func _es_piel(c: Color, piel: Color) -> bool:
+	if c.a < 0.5:
+		return false
+	for k in 3:
+		var p := piel.darkened(k * 0.1)
+		if absf(c.r - p.r) + absf(c.g - p.g) + absf(c.b - p.b) < 0.09:
+			return true
+	return false
 
-## Color de las líneas: que contraste con la piel (oscuro en piel clara, brillante en piel oscura)
+## Pinta una línea de un solo píxel de grueso siguiendo el recorrido, con su forma.
+## La forma solo se aparta 1 píxel de la recta: así las líneas nunca se tocan entre ellas.
+func _trazo(img: Image, pts: Array, forma: int, c: Color, espejo: bool, piel: Color) -> void:
+	var a: Vector2 = pts[0]
+	var b: Vector2 = pts[1]
+	var pasos := int(maxf(absf(b.x - a.x), absf(b.y - a.y)))
+	if pasos < 1:
+		return
+	var dir: Vector2 = (b - a).normalized()
+	# hacia dónde se aparta la forma: siempre hacia abajo o hacia fuera de la cara
+	var perp: Vector2 = Vector2(-dir.y, dir.x)
+	if perp.y < 0 or (absf(perp.y) < 0.1 and perp.x < 0):
+		perp = -perp
+	var puntos: Array = []
+	for st in pasos + 1:
+		var off := 0
+		match forma:
+			1: off = 1 if st > 0 and st < pasos else 0           # curva: el centro se arquea
+			2: off = [0, 0, 1, 1][st % 4]                         # ola (solo hacia un lado, para no tocar a la vecina)
+			3: off = 1 if st * 2 >= pasos else 0                  # rayo: un quiebro a la mitad
+		puntos.append((a + (b - a) * float(st) / pasos + perp * off).round())
+	var fin: Vector2 = b.round()
+	match forma:
+		4:  # llama: la punta se abre en dos
+			puntos.append((fin + dir + perp).round())
+			puntos.append((fin + dir - perp).round())
+		5:  # espiral: la punta se enrosca hacia atrás
+			puntos.append((fin + perp).round())
+			puntos.append((fin + perp - dir).round())
+		6:  # rama: una ramita sale del medio
+			var m: Vector2 = (a + (b - a) * 0.5).round()
+			puntos.append((m + perp + dir).round())
+	for p in puntos:
+		var x := int(p.x)
+		var y := int(p.y)
+		if espejo:
+			x = 47 - x
+		if x < 0 or y < 0 or x > 47 or y > 47:
+			continue
+		if _es_piel(img.get_pixel(x, y), piel):
+			_p(img, x, y, c)
+
+## Color de las líneas de quien no tiene magia (ya no se usa para las líneas)
 func _color_marca(piel: Color, ropa: Color, adorno: Color) -> Color:
 	if piel.get_luminance() > 0.55:
 		return ropa.darkened(0.15) if ropa.get_luminance() > 0.25 else ropa.lightened(0.1)
 	return adorno.lightened(0.35)
 
-func _marcas_cara(img: Image, x: int, y: int, ap: Dictionary, col: Color, grande: bool) -> void:
+## El color de su magia, oscurecido o aclarado lo justo para que se vea sobre su piel
+func _color_sobre_piel(c: Color, piel: Color) -> Color:
+	var lp := piel.get_luminance()
+	var lc := c.get_luminance()
+	if absf(lp - lc) < 0.35:
+		c = c.darkened(0.45) if lp > 0.45 else c.lightened(0.55)
+	return c
+
+func _marcas_cara(img: Image, x: int, y: int, ap: Dictionary, piel: Color, grande: bool) -> void:
 	var n := lineas_de(ap)
 	if n <= 0:
 		return
+	var col := _color_sobre_piel(color_lineas(ap), piel)
 	var prohibida := Color("#a020ff")   # una cuarta línea solo puede ser prohibida
 	var ruta := ruta_de(ap)
 	var forma := simbolo_de(ap)
+	var lados := lados_de(ap)
 	for k in n:
 		var c := col if k < 3 else prohibida
 		if grande:
 			var pts := _ruta_retrato(ruta, k)
-			_trazo(img, pts, forma, c, false)
-			_trazo(img, pts, forma, c, true)
+			_trazo(img, pts, forma, c, false, piel)
+			if lados == 2:
+				_trazo(img, pts, forma, c, true, piel)
 		else:
-			# en el muñeco pequeño (cabeza de 8x9, mira a la derecha): trazos de 2 píxeles
+			# en el muñeco (cabeza de 8x9 que mira a la derecha): trazos de 3 píxeles con 1 libre entre ellos
 			match ruta:
-				0:
-					_p(img, x + 4, y + k, c)
-					_p(img, x + 5, y + k + (1 if forma == 1 else 0), c)
-				1:
-					var cx := x + 5 - k
-					_p(img, cx, y - 3, c)
-					_p(img, cx + (1 if forma == 3 else 0), y - 2, c)
-				_:
-					var cx2: int = [x + 4, x + 2, x + 5, x + 3][k]
-					_p(img, cx2, y, c)
-					_p(img, cx2 + (1 if forma == 1 else 0), y + 1, c)
+				0:   # del ojo hacia atrás, en filas
+					var fy: int = [5, 7, 2, 0][k]
+					_r(img, x - 1, y + fy - 5, 3, 1, c)
+				1:   # de la frente hacia el ojo
+					var fx: int = [x + 3, x + 1, x + 5, x - 1][k]
+					_r(img, fx, y - 5, 1, 3, c)
+				_:   # bajo el ojo, hacia la barbilla
+					var fx2: int = [x + 5, x + 1, x - 1, x + 3][k]
+					_r(img, fx2, y, 1, 3, c)
 
 func _tex(img: Image) -> ImageTexture:
 	# red de seguridad: si algún día se guardan demasiadas imágenes, se vacía el almacén
@@ -159,7 +226,13 @@ func personaje(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: i
 	var clave := "pj|%s|%s|%s|%s|%d|%s" % [_k(ap), ropa.to_html(), adorno.to_html(), pose, fase, str(extra)]
 	if cache.has(clave):
 		return cache[clave]
-	var img := _cuerpo(ap, ropa, adorno, "salto" if pose == "rueda" else pose, fase, extra)
+	var ex_cuerpo := extra
+	if pose in ["rueda", "suelo"] and (extra.has("vara") or extra.has("varita")):
+		# rodando o en el suelo la varita no se ve (y el dibujo usa el lienzo normal)
+		ex_cuerpo = extra.duplicate()
+		ex_cuerpo.erase("vara")
+		ex_cuerpo.erase("varita")
+	var img := _cuerpo(ap, ropa, adorno, "salto" if pose == "rueda" else pose, fase, ex_cuerpo)
 	if pose == "rueda":
 		# voltereta: el cuerpo encogido gira en 4 pasos
 		var bola := img.get_region(Rect2i(4, 2, 18, 28))
@@ -380,7 +453,7 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			_p(img, hx + 4, hy + 3, pelo.darkened(0.35))
 			_p(img, hx + 6, hy + 3, pelo.darkened(0.35))
 			_p(img, hx + 5, hy + 7, piel.darkened(0.3) if pose != "victoria" else Color("#a03030"))
-		_marcas_cara(img, hx + 2, hy + 5, ap, _color_marca(piel, ropa, adorno), false)
+		_marcas_cara(img, hx + 2, hy + 5, ap, piel, false)
 		match acc:
 			6: # cicatriz
 				_p(img, hx + 5, hy + 5, Color("#a04040"))
@@ -502,31 +575,157 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 				sw2 = [-1, 0, 1, 0][fase % 4]
 			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, ropa.lightened(0.1))
 			_r(img, 13 + dx + sw2, 19 + dy, 2, 2, piel)
-	# Varita de escuela o Magic Cane, en la mano de delante
+	# Varita de escuela, Magic Cane o vara maldita, en la mano de delante: cada una con su propia forma
 	if extra.has("vara") or extra.has("varita"):
-		var mano := _mano(pose, dx, dy, fase)
-		var es_cane := extra.has("vara")
-		var vc: Color = extra["vara"] if es_cane else extra["varita"]
-		var palo := Color("#5a3a22") if es_cane else Color("#7a5236")
-		if pose == "magia":
-			# apunta hacia delante y la punta brilla
-			var largo := 7 if es_cane else 5
-			_r(img, mano.x + 1, mano.y, largo, 1, palo)
-			var px := mano.x + 1 + largo
-			_r(img, px, mano.y - 1, 2, 3, vc)
-			_p(img, px + 2, mano.y, Color.WHITE)
-			_p(img, px + 1, mano.y - 2, Color(vc.lightened(0.5), 0.8))
-			_p(img, px + 1, mano.y + 2, Color(vc.lightened(0.5), 0.8))
-		else:
-			var largo2 := 9 if es_cane else 6
-			_r(img, mano.x, mano.y - largo2 + 2, 1, largo2, palo)
-			if es_cane:
-				_r(img, mano.x - 1, mano.y - largo2, 3, 3, vc)
-				_p(img, mano.x, mano.y - largo2 + 1, Color.WHITE)
-			else:
-				_r(img, mano.x, mano.y - largo2, 1, 2, vc)
-				_p(img, mano.x, mano.y - largo2 - 1, Color(vc.lightened(0.5), 0.7))
+		# el lienzo crece 6 píxeles por cada lado para que la varita no se corte (el cuerpo sigue en el centro)
+		var ancho := _img(24 + MARGEN_VARA * 2, 32)
+		ancho.blit_rect(img, Rect2i(0, 0, 24, 32), Vector2i(MARGEN_VARA, 0))
+		img = ancho
+		_varita(img, _mano(pose, dx, dy, fase) + Vector2i(MARGEN_VARA, 0), pose == "magia", extra)
 	return img
+
+## ---------- Varitas: cada una tiene su propia cabeza y su propio mango ----------
+## Cabezas: puntos (x hacia el lado, y hacia arriba desde el final del mango) y su tono.
+## c = color de la magia, l = claro, w = blanco, d = oscuro, o = oro, n = negro, p = madera
+const MARGEN_VARA := 8
+const CABEZAS := {
+	"orbe": [[0, 0, "c"], [0, 1, "l"]],
+	"cristal": [[0, 0, "c"], [-1, 1, "c"], [0, 1, "l"], [1, 1, "c"], [0, 2, "w"]],
+	"llama": [[0, 0, "c"], [-1, 1, "c"], [0, 1, "l"], [1, 2, "c"], [0, 2, "w"], [0, 3, "c"]],
+	"rama": [[0, 0, "p"], [-1, 1, "p"], [1, 1, "p"], [-1, 2, "c"], [1, 2, "l"]],
+	"rayo": [[0, 0, "c"], [1, 1, "c"], [0, 2, "l"], [1, 3, "w"]],
+	"luna": [[0, 0, "c"], [-1, 1, "c"], [-1, 2, "c"], [0, 3, "l"], [1, 0, "d"]],
+	"espiral": [[0, 0, "c"], [1, 1, "c"], [0, 2, "l"], [-1, 1, "c"], [0, 1, "w"]],
+	"estrella": [[0, 0, "c"], [-1, 1, "c"], [0, 1, "w"], [1, 1, "c"], [0, 2, "c"]],
+	"piedra": [[0, 0, "d"], [1, 0, "c"], [0, 1, "c"], [1, 1, "l"]],
+	"gota": [[0, 0, "c"], [-1, 1, "c"], [0, 1, "l"], [1, 1, "c"], [0, 2, "c"]],
+	"engranaje": [[-1, 0, "o"], [1, 0, "o"], [0, 1, "w"], [-1, 2, "o"], [1, 2, "o"], [0, 3, "c"]],
+	# Magic Canes: más grandes y con adornos
+	"alas": [[0, 0, "o"], [-2, 1, "l"], [-1, 1, "c"], [0, 1, "w"], [1, 1, "c"], [2, 1, "l"], [0, 2, "c"], [0, 3, "w"]],
+	"reloj": [[-1, 0, "o"], [0, 0, "o"], [1, 0, "o"], [0, 1, "c"], [-1, 2, "l"], [0, 2, "w"], [1, 2, "l"], [-1, 3, "o"], [0, 3, "o"], [1, 3, "o"]],
+	"eclipse": [[0, 0, "d"], [-1, 1, "c"], [1, 1, "n"], [-1, 2, "c"], [1, 2, "n"], [0, 3, "l"], [0, 1, "n"], [0, 2, "n"]],
+	"brasa": [[-1, 0, "n"], [0, 0, "c"], [1, 0, "n"], [-1, 1, "c"], [0, 1, "w"], [1, 1, "c"], [0, 2, "l"], [-1, 3, "c"], [1, 3, "c"]],
+	"galerna": [[0, 0, "c"], [1, 1, "l"], [0, 2, "c"], [-1, 2, "l"], [-1, 3, "w"], [1, 3, "c"]],
+	"bastion": [[-1, 0, "d"], [0, 0, "c"], [1, 0, "d"], [-1, 1, "c"], [0, 1, "l"], [1, 1, "c"], [-1, 2, "d"], [1, 2, "d"]],
+	"pulso": [[0, 0, "c"], [-2, 1, "c"], [2, 1, "c"], [0, 1, "w"], [-1, 2, "l"], [1, 2, "l"], [0, 3, "c"]],
+	"sol": [[0, 0, "o"], [-1, 1, "c"], [0, 1, "w"], [1, 1, "c"], [0, 2, "c"], [-2, 1, "o"], [2, 1, "o"], [0, 3, "o"]],
+	"guadana": [[0, 0, "c"], [0, 1, "c"], [0, 2, "c"], [1, 3, "c"], [2, 3, "l"], [3, 2, "w"]],
+	"vortice": [[0, 0, "c"], [1, 0, "c"], [1, 1, "l"], [0, 2, "c"], [-1, 1, "c"], [-1, 2, "l"], [0, 1, "n"]],
+	"arbol": [[0, 0, "p"], [-1, 1, "p"], [1, 1, "p"], [-2, 2, "c"], [-1, 2, "l"], [1, 2, "l"], [2, 2, "c"], [0, 3, "c"]],
+	"relampago": [[0, 0, "c"], [1, 1, "w"], [0, 2, "c"], [1, 3, "l"], [0, 4, "w"]],
+	"espejo": [[-1, 0, "o"], [1, 0, "o"], [-1, 1, "l"], [0, 1, "w"], [1, 1, "l"], [-1, 2, "o"], [0, 2, "c"], [1, 2, "o"]],
+	"lanza": [[-1, 0, "d"], [0, 0, "c"], [1, 0, "d"], [0, 1, "l"], [0, 2, "w"]],
+	"corona": [[-1, 0, "o"], [0, 0, "o"], [1, 0, "o"], [-1, 1, "o"], [0, 1, "c"], [1, 1, "o"], [-1, 2, "w"], [1, 2, "w"], [0, 2, "o"]],
+	# los Visionarios Divinos: un anillo de oro con una piedra
+	"visionario": [[-1, 0, "o"], [1, 0, "o"], [-1, 1, "o"], [0, 1, "c"], [1, 1, "o"], [0, 2, "o"], [0, 3, "w"]],
+	# varas malditas: retorcidas, con una grieta y una luz que no debería estar ahí
+	"ojo": [[-1, 0, "n"], [0, 0, "n"], [1, 0, "n"], [-1, 1, "n"], [0, 1, "c"], [1, 1, "n"], [0, 2, "n"]],
+	"garra": [[0, 0, "n"], [-1, 1, "n"], [1, 1, "n"], [-1, 2, "c"], [1, 2, "c"], [0, 1, "c"]],
+	"craneo": [[-1, 0, "w"], [0, 0, "n"], [1, 0, "w"], [-1, 1, "w"], [0, 1, "w"], [1, 1, "w"], [0, 2, "c"]],
+	"espina": [[0, 0, "n"], [-1, 1, "c"], [0, 1, "n"], [1, 2, "c"], [0, 2, "n"], [0, 3, "c"]],
+	# la del villano: un fragmento partido que flota sobre un mango roto
+	"prohibida": [[0, 0, "n"], [-1, 1, "c"], [1, 1, "n"], [0, 2, "w"], [-1, 3, "n"], [1, 3, "c"], [0, 4, "c"], [2, 2, "l"]],
+}
+## Las 15 Magic Canes, en el orden de Mundo.VARAS: [cabeza, mango]
+const CANES := [["alas", "anillos"], ["reloj", "anillos"], ["eclipse", "oscuro"], ["brasa", "retorcido"], ["galerna", "liso"],
+	["bastion", "grueso"], ["pulso", "anillos"], ["sol", "anillos"], ["guadana", "oscuro"], ["vortice", "retorcido"],
+	["arbol", "nudoso"], ["relampago", "liso"], ["espejo", "anillos"], ["lanza", "grueso"], ["corona", "anillos"]]
+## La forma de la varita según la magia de quien la lleva
+const POR_MAGIA := {"Escarcha": "cristal", "Raíces": "rama", "Sombra": "luna", "Trueno": "rayo", "Fuego": "llama",
+	"Viento": "espiral", "Arena": "piedra", "Marea": "espiral", "Luz": "estrella", "Piedra": "piedra", "Espejo": "cristal",
+	"Gravedad": "piedra", "Veneno": "gota", "Sueños": "luna", "Metal": "cristal", "Tiempo": "engranaje", "Vacío": "luna",
+	"Sangre": "gota", "Almas": "gota", "Nacimiento de Estrellas": "estrella", "Voz del Origen": "estrella", "Reloj del Mundo": "engranaje"}
+const MALDITAS := ["ojo", "garra", "craneo", "espina", "garra", "ojo", "espina", "craneo"]
+
+## Qué varita es: [cabeza, mango, color, largo extra]
+func forma_varita(extra: Dictionary) -> Array:
+	var es_cane := extra.has("vara")
+	var vc: Color = extra["vara"] if es_cane else extra["varita"]
+	var est := str(extra.get("estilo_vara", ""))
+	if est == "prohibida":
+		return ["prohibida", "roto", vc, 3]
+	if est == "visionario":
+		return ["visionario", "anillos", vc, 2]
+	if est.begins_with("maldita"):
+		return [MALDITAS[int(est.substr(7)) % MALDITAS.size()], "retorcido", vc, 2]
+	if es_cane:
+		for i in Mundo.VARAS.size():
+			if Color(Mundo.VARAS[i][6]).is_equal_approx(vc):
+				return [CANES[i][0], CANES[i][1], vc, 3]
+		return ["alas", "anillos", vc, 3]
+	if est != "" and CABEZAS.has(est):
+		return [est, "liso", vc, 0]
+	for m in Mundo.MAGIAS:
+		if Color(m[3]).is_equal_approx(vc):
+			return [POR_MAGIA.get(m[0], "orbe"), "liso", vc, 0]
+	return ["orbe", "liso", vc, 0]
+
+## Dónde queda la punta de la varita, contada desde los pies del dibujo (en píxeles del dibujo, x hacia donde mira).
+## Sirve para que la magia de las escenas salga justo de la varita.
+func punta_varita(extra: Dictionary, pose := "magia") -> Vector2:
+	var f := forma_varita(extra)
+	var alto := 0
+	for q in CABEZAS.get(f[0], CABEZAS["orbe"]):
+		alto = maxi(alto, int(q[1]))
+	var ancho := 24 + MARGEN_VARA * 2
+	if pose == "magia":
+		var mano := _mano("magia", 1, 0, 0) + Vector2i(MARGEN_VARA, 0)
+		var largo := 3 + mini(int(f[3]), 1)
+		return Vector2(mano.x + 1 + largo + alto + 0.5 - ancho / 2.0, mano.y + 0.5 - 32)
+	var m2 := _mano(pose, 0, 0, 0) + Vector2i(MARGEN_VARA, 0)
+	return Vector2(m2.x + 1.5 - ancho / 2.0, m2.y + 1 - (5 + int(f[3])) - alto - 32)
+
+func _tono(k: String, vc: Color) -> Color:
+	match k:
+		"l": return vc.lightened(0.45)
+		"w": return Color.WHITE
+		"d": return vc.darkened(0.45)
+		"o": return Color("#ffd24a")
+		"n": return Color("#1a0e22")
+		"p": return Color("#7a5236")
+	return vc
+
+## Dibuja la varita. De pie apunta hacia arriba; al lanzar magia, hacia delante (y la cabeza queda en la punta)
+func _varita(img: Image, mano: Vector2i, adelante: bool, extra: Dictionary) -> void:
+	var f := forma_varita(extra)
+	var cab: Array = CABEZAS.get(f[0], CABEZAS["orbe"])
+	var mango: String = f[1]
+	var vc: Color = f[2]
+	var largo: int = (3 + mini(int(f[3]), 1)) if adelante else (5 + int(f[3]))
+	var madera := Color("#7a5236")
+	match mango:
+		"oscuro", "roto": madera = Color("#2a1a30")
+		"grueso": madera = Color("#5a3a22")
+		"anillos", "liso": madera = Color("#6a4428") if f[3] > 0 else madera
+		"retorcido", "nudoso": madera = Color("#4a3020")
+	# a: a lo largo del mango, b: de lado. Pinta un punto en esas coordenadas.
+	var punto := func(a: int, b: int, c: Color) -> void:
+		if adelante:
+			_p(img, mano.x + 1 + a, mano.y - b, c)
+		else:
+			_p(img, mano.x + 1 + b, mano.y + 1 - a, c)
+	for a in largo:
+		var c := madera
+		var b := 0
+		match mango:
+			"anillos":
+				if a % 3 == 2: c = Color("#ffd24a")
+			"retorcido":
+				b = 1 if a % 4 == 2 else 0
+				if a % 2 == 1: c = madera.lightened(0.2)
+			"nudoso":
+				if a % 3 == 1: punto.call(a, -1, madera)
+			"grueso":
+				punto.call(a, 1 if adelante else -1, madera.darkened(0.2))
+			"roto":
+				if a == largo / 2: continue  # el mango está partido: la cabeza flota
+				if a % 2 == 0: c = Color("#6020a0")
+		punto.call(a, b, c)
+	for q in cab:
+		var col := _tono(q[2], vc)
+		if q[2] == "c" and mango == "roto" and (q[1] % 2 == 1):
+			col = vc.lightened(0.2)
+		punto.call(largo + int(q[1]), int(q[0]), col)
 
 ## Dónde queda la mano de delante en cada pose (para poner la varita)
 func _mano(pose: String, dx: int, dy: int, fase: int) -> Vector2i:
@@ -646,11 +845,12 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			else:
 				_r(img, cx0, 18 + dentro_dy, cw - mitad, ch, ceja_col)
 				_r(img, cx0 + cw - mitad, 18 + fuera_dy, mitad, ch, ceja_col)
-		if fem or expr == "feliz":
+		if (fem or expr == "feliz") and lineas_de(ap) == 0:
+			# el rubor solo si no tiene líneas (si no, taparía las líneas de la mejilla)
 			_r(img, 15, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 			_r(img, 30, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 		# las líneas en la mejilla, bajo el ojo derecho
-		_marcas_cara(img, 30 - lineas_de(ap) * 3 / 2, 25, ap, _color_marca(piel, ropa, adorno), true)
+		_marcas_cara(img, 0, 0, ap, piel, true)
 		if expr == "triste" and not cerrados:
 			_r(img, 18, 25, 1, 2, Color("#9ad0ff"))
 		_r(img, 23, 26, 2, 1, piel.darkened(0.25))
@@ -744,9 +944,6 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			8: # diadema
 				_r(img, 16, 9, 16, 2, Color("#ffd040"))
 				_r(img, 23, 6, 2, 3, Color("#7af0ff"))
-	# las líneas que bajan desde la frente se pintan encima del flequillo, para que se vean
-	if ruta_de(ap) == 1 and not extra.has("mascara"):
-		_marcas_cara(img, 0, 0, ap, _color_marca(piel, ropa, adorno), true)
 	if extra.has("sombrero"):
 		var so: Color = extra["sombrero"]
 		_r(img, 6, 12, 36, 3, so)
