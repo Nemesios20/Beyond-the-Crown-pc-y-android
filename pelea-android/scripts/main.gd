@@ -267,6 +267,29 @@ func _captura(que: String) -> void:
 				await get_tree().create_timer(10.0).timeout
 				print("MEMORIA %ds: imagenes=%d memoria=%.1f MB" % [(k + 1) * 10, Arte.cache.size(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 			get_tree().quit()
+		"intro_bajan":
+			var it = Intro.new()
+			_cambiar(it)
+			it.n = 6
+			it.call_deferred("_empezar_plano")
+		"lineas_cara":
+			# un retrato y un muñeco por cada número de líneas y cada símbolo
+			var g := GridContainer.new()
+			g.columns = 8
+			add_child(g)
+			for fila in 2:
+				for k in 8:
+					var ap := Juego.apariencia_al_azar()
+					ap["lineas"] = 1 + k % 4
+					ap["simbolo"] = k / 2 % 4 if fila == 0 else (k + 1) % 4
+					var tr := TextureRect.new()
+					tr.custom_minimum_size = Vector2(76, 76) if fila == 0 else Vector2(76, 96)
+					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					var esc_c: Dictionary = Mundo.ESCUELAS[["E", "W", "S"][k % 3]]
+					tr.texture = Arte.retrato(ap, esc_c["color"], esc_c["claro"]) if fila == 0 else Arte.personaje(ap, esc_c["color"], esc_c["claro"], "quieto")
+					g.add_child(tr)
 		"intro_mundo":
 			var it = Intro.new()
 			_cambiar(it)
@@ -808,6 +831,11 @@ func _escenas_galeria() -> Array:
 				_ver_cine(it)
 				it.n = 3
 				it.call_deferred("_empezar_plano")],
+			["Las 15 varas bajan del cielo", func():
+				var it2 = Intro.new()
+				_ver_cine(it2)
+				it2.n = 6
+				it2.call_deferred("_empezar_plano")],
 			["Magic Cane (la elegida)", func(): _ver_cine(VaraCine.new())],
 			["Pasado: la reliquia", func():
 				Juego.heroe["villano"]["motivo"] = Mundo.MOTIVOS[0]
@@ -828,6 +856,10 @@ func _escenas_galeria() -> Array:
 		["Escenas de la historia", [
 			["Infancia", func(): dialogo(Historia.infancia(), 3, galeria)],
 			["El caballo explica el examen", func(): dialogo(Historia.examen_intro(), 1, galeria)],
+			["El mentor explica el INVOCAR", func():
+				if Juego.heroe.get("vara", -1) < 0:
+					Juego.heroe["vara"] = 0
+				dialogo(Historia.entreno_invocar_intro(false), 8, galeria)],
 			["Tercer año: la frontera", func(): dialogo(Historia.tercer_ano(), 8, galeria)],
 			["La vara maldita", func(): dialogo(Historia.vara_maldita(), 8, galeria)],
 			["Un suceso de la vida", func(): dialogo(Historia.suceso(), 4, galeria)],
@@ -956,7 +988,7 @@ func titulo() -> void:
 		var b := _boton(fila2, ch[0], ch[1], 30)
 		b.custom_minimum_size.x = 112
 		b.add_theme_font_size_override("font_size", 13)
-	if OS.has_feature("web") or Juego.forzar_web:
+	if Juego.herramientas_prueba():
 		# las herramientas de prueba van aparte, arriba a la izquierda, para que siempre quepan
 		var fila3 := VBoxContainer.new()
 		fila3.position = Vector2(8, 8)

@@ -435,10 +435,18 @@ static func entreno_invocar_intro(segunda: bool) -> Array:
 	if segunda:
 		return [L("narrador", "Frente a las ruinas, tu Magic Cane tiembla en tu mano. Esta vez no espera a que la llames."),
 			L("narrador", "—Me rendiste una vez —susurra " + v[1] + "—. Te doy una última oportunidad. Será más difícil. Si fallas, pelearás sin mí.")]
-	return [L("narrador", "La primera noche en la frontera, junto al fuego del campamento, no puedes dormir. Tu Magic Cane brilla sola sobre tu manta."),
-		L("narrador", "Una voz antigua llena el cuarto: —Soy " + v[1] + ". Me llevas desde niñ{O}, pero nunca me has llamado de verdad."),
+	# primero el mentor te explica qué es INVOCAR y por qué te entrena; después habla la vara
+	return [L("narrador", "La primera noche en la frontera, tu mentor te llama junto al fuego del campamento."),
+		L("mentor", "Siéntate, {H}. Antes de que esa vara te hable, tienes que saber lo que llevas contigo."),
+		L("mentor", "¿Recuerdas las quince varas que bajaron del cielo después del tratado? Durante años, todos creyeron que eran solo armas muy fuertes."),
+		L("mentor", "Hasta que alguien, a punto de perder una batalla, gritó el nombre de su vara... y la vara le contestó."),
+		L("mentor", "Dentro de cada Magic Cane duerme quien la forjó. Si lo llamas y te acepta, viene a pelear a tu lado. A eso lo llamamos INVOCAR."),
+		L("mentor", "Funciona así: primero entras en tu Segunda Piel. Cuando tu línea se llene otra vez, llamas a tu vara... y su poder cae sobre tus enemigos."),
+		L("mentor", "Pero la vara no obedece a cualquiera. Antes te pondrá a prueba. Por eso te traje aquí, lejos de la academia: si algo sale mal, no habrá nadie a quien herir."),
+		L("narrador", "Como si te hubiera oído, tu Magic Cane empieza a brillar sobre tus rodillas."),
+		L("narrador", "Una voz antigua llena la noche: —Soy " + v[1] + ". Me llevas desde niñ{O}, pero nunca me has llamado de verdad."),
 		L("narrador", "—Si quieres mi poder, demuéstrame que puedes soportarlo. No será fácil. Puedes intentarlo cuantas veces quieras... o rendirte."),
-		L("mentor", "(Desde la tienda de al lado) ¿{H}? ...Ah. Ya te habló. Nadie puede ayudarte con esto. Solo tú.")]
+		L("mentor", "Ya te habló. Desde aquí nadie puede ayudarte: solo tú. Yo estaré al lado del fuego.")]
 
 static func entreno_invocar_fin(exito: bool, segunda: bool) -> Array:
 	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]

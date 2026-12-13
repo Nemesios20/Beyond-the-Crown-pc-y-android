@@ -45,7 +45,46 @@ func _contorno(img: Image, c: Color = BORDE) -> void:
 		img.set_pixelv(m, c)
 
 func _k(ap: Dictionary) -> String:
-	return "%s%s-%s-%s%s-%s-%s%s" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0), "A" if ap.get("adulto", false) else ""]
+	return "%s%s-%s-%s%s-%s-%s%s-L%d%d" % [ap.get("genero", "M"), ap.get("pelo", 0), ap.get("peinado", 0), ap.get("ojos", 0), ap.get("piel", 0), ap.get("accesorio", 0), ap.get("estilo", 0), "A" if ap.get("adulto", false) else "", lineas_de(ap), simbolo_de(ap)]
+
+## Cuántas líneas lleva en la cara (0 = no se dibujan, por ejemplo en monstruos o retratos viejos)
+func lineas_de(ap: Dictionary) -> int:
+	return clampi(int(ap.get("lineas", 0)), 0, 4)
+
+## La forma de sus marcas: 0 raya, 1 punto, 2 gancho, 3 flecha. Si no tiene, sale de su nombre.
+func simbolo_de(ap: Dictionary) -> int:
+	if ap.has("simbolo"):
+		return int(ap["simbolo"]) % 4
+	return absi(hash(str(ap.get("nombre", "")) + str(ap.get("apellido", "")))) % 4
+
+## Las marcas de las líneas en la cara, con la forma de su símbolo.
+## celda de 2x3 píxeles por línea; x, y: esquina de la primera
+const SIMBOLOS := [
+	[Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2)],                 # raya
+	[Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2)], # punto
+	[Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 2)],                 # gancho
+	[Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 2)],                 # flecha
+]
+## Color de las marcas: que contraste con la piel (oscuro en piel clara, brillante en piel oscura)
+func _color_marca(piel: Color, ropa: Color, adorno: Color) -> Color:
+	if piel.get_luminance() > 0.55:
+		return ropa.darkened(0.15) if ropa.get_luminance() > 0.25 else ropa.lightened(0.1)
+	return adorno.lightened(0.35)
+
+func _marcas_cara(img: Image, x: int, y: int, ap: Dictionary, col: Color, grande: bool) -> void:
+	var n := lineas_de(ap)
+	if n <= 0:
+		return
+	var s: Array = SIMBOLOS[simbolo_de(ap)]
+	var prohibida := Color("#a020ff")
+	for k in n:
+		var c := col if k < 3 else prohibida   # una cuarta línea solo puede ser prohibida
+		if grande:
+			for q in s:
+				_p(img, x + k * 3 + q.x, y + q.y, c)
+		else:
+			# en el muñeco pequeño, un píxel por línea bajo el ojo
+			_p(img, x + (k % 2), y + k / 2 + (k % 2), c)
 
 func _tex(img: Image) -> ImageTexture:
 	# red de seguridad: si algún día se guardan demasiadas imágenes, se vacía el almacén
@@ -296,6 +335,7 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 			_p(img, hx + 4, hy + 3, pelo.darkened(0.35))
 			_p(img, hx + 6, hy + 3, pelo.darkened(0.35))
 			_p(img, hx + 5, hy + 7, piel.darkened(0.3) if pose != "victoria" else Color("#a03030"))
+		_marcas_cara(img, hx + 2, hy + 5, ap, _color_marca(piel, ropa, adorno), false)
 		match acc:
 			6: # cicatriz
 				_p(img, hx + 5, hy + 5, Color("#a04040"))
@@ -564,6 +604,8 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 		if fem or expr == "feliz":
 			_r(img, 15, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
 			_r(img, 30, 27, 3, 1, Color(1, 0.45, 0.5, 0.6))
+		# las líneas en la mejilla, bajo el ojo derecho
+		_marcas_cara(img, 30 - lineas_de(ap) * 3 / 2, 25, ap, _color_marca(piel, ropa, adorno), true)
 		if expr == "triste" and not cerrados:
 			_r(img, 18, 25, 1, 2, Color("#9ad0ff"))
 		_r(img, 23, 26, 2, 1, piel.darkened(0.25))

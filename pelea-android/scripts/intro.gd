@@ -13,12 +13,13 @@ const PLANOS := [
 	["reinos", 7.0, "Con los siglos, las líneas dieron forma a cinco reinos: Aurenmark, Valderach, Isla Brumosa, Cenizal y Mareluz."],
 	["guerra", 7.0, "Durante años pelearon entre ellos por tierras y por poder. El cielo se llenó de fuego y de magia."],
 	["tratado", 7.5, "Hasta que los cinco reyes se sentaron a la misma mesa y firmaron un tratado de paz."],
+	["bajan", 8.0, "Al salir, vieron algo que nadie había visto jamás: quince varas extrañas bajaban del cielo, envueltas en luz."],
 	["muros", 6.5, "En cada frontera levantaron muros, para no volver a cruzarlas con odio."],
 	["primeros", 8.0, "Esos cinco reyes fueron los primeros Visionarios Divinos. Un Visionario puede venir de cualquier reino, pero jura respetar a los demás."],
 	["marca", 7.0, "Pero la paz no curó todas las heridas. En algunos reinos quedó una marca que nunca se borró."],
 	["escuelas", 6.5, "Hoy, tres academias forman a quienes quieren más: Easton, Walkis y Saint Ars."],
 	["visionarios", 6.5, "Hoy son ocho Visionarios Divinos los que sostienen la paz. Pero se murmura que no todos son lo que parecen."],
-	["varas", 6.5, "Quince varas esperan a quien las merezca. Y hay otras, más oscuras, de las que nadie habla en voz alta."],
+	["varas", 7.5, "Las llamaron Magic Canes. Solo eligen a quien nace con tres líneas, y dentro de cada una duerme un poder que pocos conocen. Hay otras varas, más oscuras, de las que nadie habla en voz alta."],
 	["tu", 8.0, "Esta es tu historia: crecerás desde niño, elegirás tu camino y pelearás por él. Más allá de la corona."],
 ]
 const ORO := Color("#ffd65a")
@@ -95,6 +96,7 @@ func _empezar_plano() -> void:
 		"visionarios": Sonido.tocar("ko", 0.5)
 		"guerra": Sonido.tocar("golpe_fuerte", 0.7)
 		"tratado": Sonido.tocar("logro", 0.8)
+		"bajan": Sonido.tocar("poder", 0.9)
 		"marca": Sonido.tocar("alarma", 0.6)
 		"tu":
 			Sonido.tocar("poder", 1.2)
@@ -175,6 +177,7 @@ func _draw() -> void:
 		"reinos": _mapa(w, h, false)
 		"guerra": _guerra(w, h)
 		"tratado": _tratado(w, h)
+		"bajan": _bajan(w, h)
 		"muros": _muros(w, h)
 		"primeros": _primeros(w, h)
 		"marca": _mapa(w, h, true)
@@ -567,6 +570,45 @@ func _tratado(w: float, h: float) -> void:
 		# firman uno tras otro: chispa dorada en el pergamino
 		if t > 1.8 + k * 0.3 and t < 2.3 + k * 0.3:
 			draw_line(Vector2(x, c.y - 20), c + Vector2(-20 + k * 10, 4), Color(ORO, 0.9), 2)
+
+## Después del tratado: quince varas de luz bajan del cielo y los cinco reyes las miran
+func _bajan(w: float, h: float) -> void:
+	var noche: float = clamp(t / 2.0, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, w, h), Color("#1a1030").lerp(Color("#0c0a24"), noche))
+	for k in 30:
+		var r := RandomNumberGenerator.new()
+		r.seed = k * 7 + 3
+		draw_rect(Rect2(r.randf() * w, r.randf() * h * 0.5, 2, 2), Color(1, 1, 0.9, 0.3 + 0.3 * sin(total * 2 + k)))
+	var colores := ["#ff6a2a", "#8fe3ff", "#5fbf4a", "#ffe14a", "#c070e0", "#ff9dc0", "#70a0ff", "#ffffff"]
+	var suelo := h * 0.7
+	for k in 15:
+		var r := RandomNumberGenerator.new()
+		r.seed = k * 31 + 5
+		var x: float = w * (0.08 + 0.84 * k / 14.0) + r.randf_range(-10, 10)
+		var arranque: float = 0.6 + r.randf() * 2.2
+		var u: float = clamp((t - arranque) / 3.2, 0.0, 1.0)
+		if u <= 0.0:
+			continue
+		var y: float = lerp(-40.0, h * (0.18 + r.randf() * 0.2), ease(u, 0.5))
+		var col := Color(colores[k % colores.size()])
+		# estela de luz que deja al bajar
+		draw_line(Vector2(x, y - 60 * (1.0 - u * 0.6)), Vector2(x, y), Color(col, 0.25), 6)
+		draw_circle(Vector2(x, y), 14 + 4 * sin(total * 4 + k), Color(col, 0.18))
+		draw_line(Vector2(x, y), Vector2(x, y + 26), Color("#e8d8b0"), 3)
+		draw_circle(Vector2(x, y), 5, col.lightened(0.3))
+	# el suelo y los cinco reyes, de espaldas, mirando arriba
+	draw_rect(Rect2(0, suelo, w, h - suelo), Color("#1a1428"))
+	for k in 5:
+		var rr: Array = REINOS_MAPA[k]
+		var x := w / 2 - 130 + k * 65
+		var col: Color = rr[1]
+		draw_rect(Rect2(x - 10, suelo - 40, 20, 40), col.darkened(0.55))
+		draw_circle(Vector2(x, suelo - 48), 8, Color("#3a2a24"))
+		draw_rect(Rect2(x - 7, suelo - 60, 14, 4), ORO)
+		for i in 3:
+			draw_rect(Rect2(x - 7 + i * 5, suelo - 64, 3, 4), ORO)
+		# la luz de las varas les ilumina la espalda
+		draw_rect(Rect2(x - 10, suelo - 40, 20, 3), Color(1, 0.95, 0.7, 0.5 * clamp((t - 2.0) / 2.0, 0.0, 1.0)))
 
 ## Los muros: crecen murallas de piedra sobre cada frontera
 func _muros(w: float, h: float) -> void:

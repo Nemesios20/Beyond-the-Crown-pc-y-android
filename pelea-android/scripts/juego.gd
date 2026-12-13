@@ -146,6 +146,11 @@ func _ready() -> void:
 	cargar()
 	prueba = "--prueba" in OS.get_cmdline_user_args()
 
+## Las herramientas de prueba ("Probar una etapa" y "Ver escenas") salen en la web
+## y en la app de pruebas (la tuya), pero no en la de tus amigos
+func herramientas_prueba() -> bool:
+	return OS.has_feature("web") or OS.has_feature("pruebas") or forzar_web
+
 func _crear_controles() -> void:
 	var teclas := {
 		"izq": [KEY_LEFT, KEY_A], "der": [KEY_RIGHT, KEY_D], "arr": [KEY_UP, KEY_W], "aba": [KEY_DOWN, KEY_S],
@@ -295,7 +300,9 @@ func apariencia_al_azar() -> Dictionary:
 		"peinado": rng.randi() % Mundo.PEINADOS.size(), "ojos": rng.randi() % Mundo.OJOS.size(),
 		"piel": rng.randi() % Mundo.PIELES.size(),
 		"accesorio": 0 if rng.randf() < 0.5 else 1 + rng.randi() % (Mundo.ACCESORIOS.size() - 1),
-		"estilo": rng.randi() % Mundo.ESTILOS.size()}
+		"estilo": rng.randi() % Mundo.ESTILOS.size(),
+		# casi todos nacen con 1 línea; algunos con 2; muy pocos con 3
+		"lineas": 1 if rng.randf() < 0.75 else (2 if rng.randf() < 0.9 else 3), "simbolo": rng.randi() % 4}
 
 func nombre_al_azar(genero: String) -> String:
 	var lista: Array = Mundo.NOMBRES_M if genero == "M" else Mundo.NOMBRES_F
@@ -360,10 +367,13 @@ func crear_personajes() -> void:
 	var mentor := npc(["E", "W", "S"][rng.randi() % 3], usados); usados.append(mentor["nombre"])
 	mentor["puesto"] = Mundo.PUESTOS[rng.randi() % Mundo.PUESTOS.size()]
 	mentor["adulto"] = true  # los Visionarios ya no visten como alumnos
+	mentor["lineas"] = 2 + rng.randi() % 2   # un Visionario Divino tiene 2 o 3 líneas
+	rival["lineas"] = 2                     # tu rival es fuerte: tiene 2 líneas
 	var villano := npc("V", usados)
 	villano["reino"] = Mundo.REINOS[rng.randi() % Mundo.REINOS.size()]
 	villano["motivo"] = Mundo.MOTIVOS[rng.randi() % Mundo.MOTIVOS.size()]
 	villano["previo"] = false
+	villano["lineas"] = 2   # nació con 2; la tercera se la fabricará con magia prohibida
 	# El villano puede ser el protagonista de tu historia anterior
 	var ult: Dictionary = datos.get("ultimo", {})
 	if not ult.is_empty() and rng.randf() < 0.35:
