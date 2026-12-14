@@ -24,6 +24,16 @@ const GUIONES := {
 	"segunda": [["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
 	# Coronación: se abre un portal, baja la deidad de la Magic Cane y su poder cae
 	"coronacion": [["alzar", 0.55], ["portal", 0.7], ["deidad", 0.8], ["mirada", 0.45], ["juicio", 1.0]],
+	# v0.7.8 · las dos manos del villano, cada una con su remate propio
+	# espejo roto (Garran): el cristal de su brazo se vuelve un espejo gigante que tu golpe hace estallar
+	"mano_espejo": [["espejo", 1.0], ["astillas", 1.3], ["golpe", 0.55]],
+	# red cortada (Sorel): tu magia corre por sus hilos como una mecha hasta llegar a ella
+	"mano_red": [["red", 0.9], ["mecha", 1.3], ["silueta", 0.7]],
+	# v0.7.8 · los dos remates del villano final (sus dos combates)
+	# eclipse: la luna se apaga, las quince varas giran y tu luz rompe la sombra
+	"villano_eclipse": [["eclipse", 1.0], ["quince", 1.3], ["amanecer", 0.8]],
+	# el último eco: el mundo se queda quieto y gris, solo tu color se mueve; un golpe, y el color vuelve
+	"villano_eco": [["quieto_gris", 0.9], ["eco", 1.3], ["grieta", 0.8]],
 	# derrotar al villano: cae de rodillas (sigue vivo: luego cuenta su pasado) y amanece
 	"villano": [["choque", 0.55], ["grieta", 0.8], ["rodillas", 0.9], ["amanecer", 0.8]],
 }
@@ -32,8 +42,8 @@ const GUIONES := {
 const ESTILO_JEFE := {"rival": ["jefe_duelo", "jefe_combo"], "prefecto": ["jefe_duelo", "jefe_tormenta"],
 	"examinador": ["jefe_duelo", "jefe_combo"], "campeon": ["jefe_duelo", "jefe_combo", "jefe_tormenta"],
 	"golem": ["jefe_coloso", "jefe_tormenta"], "guardian": ["jefe_coloso", "jefe_tormenta"], "capitan": ["jefe_corte", "jefe_combo"],
-	"mercader": ["jefe_corte", "jefe_tormenta"], "caudillo": ["jefe_coloso", "jefe_combo"], "mano1": ["jefe_coloso", "jefe_combo"],
-	"mano1b": ["jefe_coloso", "jefe_tormenta"], "traidor": ["jefe", "jefe_tormenta"]}
+	"mercader": ["jefe_corte", "jefe_tormenta"], "caudillo": ["jefe_coloso", "jefe_combo"], "mano1": ["jefe_combo"],
+	"mano1b": ["mano_espejo"], "mano2": ["jefe_tormenta"], "mano2b": ["mano_red"], "traidor": ["jefe", "jefe_tormenta"]}
 const LARGO := 1.4  # cada plano dura un 40 % más (v0.6.0: más despacio)
 const Rayo := preload("res://scripts/rayo.gd")
 var modo := "jefe"
@@ -188,6 +198,14 @@ func _draw() -> void:
 		"silueta": _plano_silueta(W, H, k)
 		"tormenta": _plano_tormenta(W, H, k)
 		"combo": _plano_combo(W, H, k)
+		"espejo": _plano_espejo(W, H, k)
+		"astillas": _plano_astillas(W, H, k)
+		"red": _plano_red(W, H, k)
+		"mecha": _plano_mecha(W, H, k)
+		"eclipse": _plano_eclipse(W, H, k)
+		"quince": _plano_quince(W, H, k)
+		"quieto_gris": _plano_quieto_gris(W, H, k)
+		"eco": _plano_eco(W, H, k)
 	draw_set_transform(Vector2.ZERO)
 	# franjas negras de cine
 	draw_rect(Rect2(0, 0, W, 34), Color.BLACK)
@@ -327,6 +345,18 @@ func _off() -> Vector2:
 func _al_entrar(nombre: String) -> void:
 	match nombre:
 		"zoom": Sonido.tocar("aire", 0.7)
+		"espejo": Sonido.tocar("sello", 1.2)
+		"astillas":
+			Sonido.tocar("golpe_fuerte", 0.7)
+			sacudida = 0.5
+		"red": Sonido.tocar("cadenas", 1.4)
+		"mecha": Sonido.repetir("chispa" if Sonido.sonidos.has("chispa") else "magia", 3, 0.35, 1.4)
+		"eclipse": Sonido.tocar("retumbo", 0.6)
+		"quince": Sonido.repetir("campana", 2, 0.6, 1.2)
+		"quieto_gris": Sonido.tocar("latido", 0.7)
+		"eco":
+			Sonido.tocar("poder", 0.6)
+			sacudida = 0.3
 		"golpe": Sonido.tocar("magia", 0.6)
 		"aura": Sonido.tocar("poder", 1.3)
 		"deidad": Sonido.tocar("poder", 0.7)
@@ -934,3 +964,192 @@ func _esc_alto(tex: Texture2D, alto: float) -> float:
 	if tex == null:
 		return 4.0
 	return min(5.0, alto / max(tex.get_height(), 1), alto * 1.1 / max(tex.get_width(), 1))
+
+
+# ---------------------------------------------------------
+# v0.7.8 · Remates de las dos manos
+# ---------------------------------------------------------
+## Espejo roto, 1: el jefe dentro de un cristal gigante; tu reflejo se acerca y aparece la primera grieta
+func _plano_espejo(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.74
+	draw_rect(Rect2(0, 0, W, H), Color("#120a22"))
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	# el marco del cristal: un rombo enorme que late
+	var c := Vector2(W / 2, H * 0.46)
+	var r := H * 0.42
+	var rombo := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 1.3, 0), c + Vector2(0, r), c + Vector2(-r * 1.3, 0)])
+	draw_colored_polygon(rombo, Color(color_rival.lightened(0.3), 0.18))
+	draw_polyline(rombo + PackedVector2Array([rombo[0]]), Color(color_rival.lightened(0.5), 0.8), 3)
+	# el jefe dentro, quieto; tu reflejo superpuesto, cada vez más cerca
+	_figura(tex, Vector2(c.x + 40, suelo), _esc_alto(tex, 170.0), true, Color(1, 1, 1, 0.9))
+	_figura(tex_golpe, Vector2(lerpf(-40.0, c.x - 60, ease(k, 0.5)), suelo), 4.0, false, Color(color.lightened(0.5), 0.55))
+	# brillo que barre el cristal
+	var bx: float = lerpf(c.x - r * 1.3, c.x + r * 1.3, fmod(t * 0.9, 1.0))
+	draw_line(Vector2(bx - 20, c.y - r), Vector2(bx + 20, c.y + r), Color(1, 1, 1, 0.25), 8)
+	# la primera grieta, al final
+	if k > 0.7:
+		var q := (k - 0.7) / 0.3
+		var p := c + Vector2(-20, -10)
+		var pts := PackedVector2Array([p])
+		for j in 6:
+			p += Vector2(sin(j * 2.1) * 26, -r / 6.0 * q)
+			pts.append(p)
+		draw_polyline(pts, Color(1, 1, 1, 0.9), 2)
+
+## Espejo roto, 2: el cristal estalla en astillas que vuelan despacio; en cada una se ve tu reflejo
+func _plano_astillas(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.8))
+	_rayos(Vector2(W / 2, H / 2), t * 0.5, color.darkened(0.55), color.darkened(0.7), W)
+	var c := Vector2(W / 2, H * 0.48)
+	var q: float = ease(k, 0.6)
+	for i in 22:
+		var ang: float = i * 2.399 + 0.3
+		var dist: float = 20.0 + q * (140.0 + fmod(i * 37.0, 160.0))
+		var p := c + Vector2.from_angle(ang) * dist
+		var tam: float = 10.0 + fmod(i * 13.0, 18.0)
+		var giro: float = ang + q * (2.0 + i % 3)
+		var pts := PackedVector2Array([p + Vector2.from_angle(giro) * tam, p + Vector2.from_angle(giro + 2.2) * tam * 0.7, p + Vector2.from_angle(giro + 4.0) * tam * 0.9])
+		draw_colored_polygon(pts, Color(color_rival.lightened(0.4), 0.55))
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1, 1, 1, 0.8), 1.5)
+		# tu reflejo diminuto en las astillas grandes
+		if tam > 20 and tex_heroe:
+			_figura(tex_heroe, p + Vector2(0, tam * 0.5), 0.9, false, Color(color.lightened(0.6), 0.7))
+	# tú en el centro, con el puño hacia delante
+	_figura(tex_golpe, Vector2(c.x - 30, H * 0.78), lerpf(4.5, 6.0, k), false, Color.WHITE)
+	_estrella(c + Vector2(30, -10), 40 * (1.0 - q) + 10, Color(1, 1, 1, 0.9))
+	if k < 0.12:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, 1.0 - k / 0.12))
+
+## Red cortada, 1: la sala llena de hilos; ella en el centro, sostenida por ellos
+func _plano_red(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#0c0616"))
+	var c := Vector2(W * 0.6, H * 0.46)
+	_hilos_red(W, H, c, -1.0)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	_figura(tex, Vector2(c.x, c.y + 70 + sin(t * 2.0) * 4), _esc_alto(tex, 150.0), true, Color.WHITE)
+	# tú tocas un hilo con la punta de la varita: se enciende un punto
+	_figura(tex_golpe, Vector2(W * 0.12, H * 0.8), 4.0, false, Color.WHITE)
+	if k > 0.6:
+		var p := Vector2(W * 0.12 + 32, H * 0.8 - 74)
+		draw_circle(p, 6 + 6 * sin(t * 20.0), color.lightened(0.5))
+
+## Los hilos de la red: radios desde "c" hasta los bordes, y anillos; "luz" (0..1) los enciende desde fuera
+func _hilos_red(W: float, H: float, c: Vector2, luz: float) -> void:
+	var gris := Color("#b070ff", 0.35)
+	for i in 14:
+		var ang: float = TAU * i / 14.0 + 0.2
+		var fin := c + Vector2.from_angle(ang) * W
+		draw_line(c, fin, gris, 1.5)
+		if luz >= 0.0:
+			# la parte encendida va desde fuera hacia el centro
+			var desde: Vector2 = fin
+			var hasta: Vector2 = fin.lerp(c, clamp(luz * 1.15 - (i % 4) * 0.05, 0.0, 1.0))
+			draw_line(desde, hasta, Color(color.lightened(0.3), 0.9), 3)
+			draw_circle(hasta, 4, Color(1, 1, 1, 0.9))
+	for anillo in 5:
+		var rr: float = 40.0 + anillo * 55.0
+		var col := gris
+		if luz >= 0.0 and luz > 1.0 - anillo * 0.18:
+			col = Color(color.lightened(0.3), 0.8)
+		var pts := PackedVector2Array()
+		for i in 15:
+			pts.append(c + Vector2.from_angle(TAU * i / 14.0 + 0.2) * rr)
+		draw_polyline(pts, col, 1.5)
+
+## Red cortada, 2: tu magia corre por todos los hilos como una mecha y estalla en el centro
+func _plano_mecha(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#0c0616").lerp(color.darkened(0.8), k * 0.6))
+	var c := Vector2(W * 0.6, H * 0.46)
+	_hilos_red(W, H, c, k / 0.8)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var sacude := Vector2(sin(t * 80.0) * 3.0, 0) if k > 0.5 else Vector2.ZERO
+	_figura(tex, Vector2(c.x, c.y + 70) + sacude, _esc_alto(tex, 150.0), true, Color.WHITE.lerp(color.lightened(0.5), clamp((k - 0.5) * 2.0, 0.0, 0.7)))
+	if k > 0.8:
+		var q := (k - 0.8) / 0.2
+		draw_circle(c, 20 + q * W, Color(color.lightened(0.6), 1.0 - q))
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, q * 0.9))
+
+# ---------------------------------------------------------
+# v0.7.8 · Remates del villano final (para su batalla, en la 0.7.9)
+# ---------------------------------------------------------
+## Eclipse, 1: una sombra tapa la luna; el villano, gigante, a contraluz
+func _plano_eclipse(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#05030a"))
+	var luna := Vector2(W / 2, H * 0.4)
+	draw_circle(luna, 70, Color("#f0e8d0"))
+	# la sombra avanza sobre la luna
+	draw_circle(luna + Vector2(lerpf(-150.0, 0.0, ease(k, 0.5)), 0), 72, Color("#05030a"))
+	# corona roja alrededor cuando ya está tapada
+	if k > 0.7:
+		var q := (k - 0.7) / 0.3
+		for i in 24:
+			var ang: float = TAU * i / 24.0 + t * 0.3
+			draw_line(luna + Vector2.from_angle(ang) * 72, luna + Vector2.from_angle(ang) * (80 + 30 * q * (0.5 + 0.5 * sin(i * 3.1))), Color(color_rival, 0.8), 2)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	_figura(tex, Vector2(W / 2, H * 0.95), _esc_alto(tex, 220.0), true, Color(0.05, 0.02, 0.08))
+	draw_rect(Rect2(0, H * 0.9, W, H * 0.1), Color("#05030a"))
+
+## Eclipse, 2: las quince varas giran en un anillo; una a una se encienden con tu color y caen sobre él
+func _plano_quince(W: float, H: float, k: float) -> void:
+	draw_rect(Rect2(0, 0, W, H), Color("#07040e").lerp(color.darkened(0.75), k))
+	var c := Vector2(W / 2, H * 0.48)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	_figura(tex, Vector2(c.x, H * 0.82), _esc_alto(tex, 160.0), true, Color.WHITE.lerp(color.lightened(0.5), clamp((k - 0.6) * 2.5, 0.0, 0.8)))
+	var encendidas: int = int(k * 15.0 / 0.85)
+	for i in 15:
+		var ang: float = TAU * i / 15.0 + t * (1.0 + k * 2.0)
+		var radio: float = 150.0
+		if i < encendidas:
+			radio = lerpf(150.0, 10.0, clamp(k * 1.3 - i * 0.04, 0.0, 1.0))
+		var p := c + Vector2(cos(ang) * radio * 1.3, sin(ang) * radio * 0.55)
+		var col_v: Color = Color(Mundo.VARAS[i][6]) if i < Mundo.VARAS.size() else color
+		var on: bool = i < encendidas
+		var d := Vector2.from_angle(ang + PI / 2) * 18
+		draw_line(p - d, p + d, (color.lightened(0.4) if on else col_v.darkened(0.5)), 4)
+		draw_circle(p - d, 5, (Color.WHITE if on else col_v))
+		if on:
+			draw_circle(p - d, 12, Color(color.lightened(0.4), 0.3))
+	if k > 0.85:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (k - 0.85) / 0.15))
+
+## El último eco, 1: todo se queda quieto y gris; solo tu silueta conserva el color
+func _plano_quieto_gris(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.74
+	draw_rect(Rect2(0, 0, W, H), Color("#3a3a3e"))
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#2a2a2c"))
+	# gotas de lluvia congeladas en el aire
+	for i in 60:
+		var x: float = fmod(i * 61.0, W)
+		var y: float = fmod(i * 37.0, suelo)
+		draw_rect(Rect2(x, y, 1, 6), Color(0.8, 0.8, 0.8, 0.4))
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	_figura(tex, Vector2(W * 0.68, suelo), _esc_alto(tex, 180.0), true, Color(0.55, 0.55, 0.58))
+	_figura(tex_heroe, Vector2(W * 0.24, suelo), 4.2, false, Color.WHITE)
+	# un latido de tu color que sale de ti
+	var q := fmod(t * 1.2, 1.0)
+	draw_arc(Vector2(W * 0.24, suelo - 60), 20 + q * 80, 0, TAU, 40, Color(color, 0.6 * (1.0 - q)), 2)
+
+## El último eco, 2: cruzas la pantalla en un instante; detrás de ti el color vuelve en una onda
+func _plano_eco(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.74
+	var x_onda: float = lerpf(-40.0, W + 200.0, ease(k, 0.7))
+	draw_rect(Rect2(0, 0, W, H), Color("#3a3a3e"))
+	# lo que ya cruzó la onda recupera el color
+	draw_rect(Rect2(0, 0, x_onda, H), color.darkened(0.7))
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#2a2a2c"))
+	draw_rect(Rect2(0, suelo, x_onda, H - suelo), color.darkened(0.85))
+	for i in 4:
+		draw_line(Vector2(x_onda - i * 14, 0), Vector2(x_onda - i * 14 - 30, H), Color(color.lightened(0.5), 0.8 - i * 0.2), 4 - i)
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var pasado: bool = x_onda > W * 0.68
+	_figura(tex, Vector2(W * 0.68, suelo), _esc_alto(tex, 180.0), true, Color.WHITE if pasado else Color(0.55, 0.55, 0.58))
+	# tú, en la punta de la onda, con estela
+	for e in 5:
+		_figura(tex_golpe, Vector2(x_onda - 40 - e * 30, suelo), 4.2, false, Color(color.lightened(0.4), 0.5 - e * 0.1))
+	_figura(tex_golpe, Vector2(x_onda - 20, suelo), 4.4, false, Color.WHITE)
+	if pasado and not ya_sono.has("eco_golpe"):
+		ya_sono["eco_golpe"] = true
+		Sonido.tocar("golpe_fuerte", 0.8)
+		sacudida = 0.4
+	if pasado:
+		_estrella(Vector2(W * 0.68, suelo - 90), 50, Color(1, 1, 1, 0.9))

@@ -15,7 +15,7 @@ var llegada_cartel := "¡JEFE!"
 var llegada_nombre := ""
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo"}
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo", "mano2": "Sorel, la Mano Izquierda", "mano2b": "Sorel, la Tejedora del Velo"}
 
 var etapa := 0
 var mundo: Node2D
@@ -223,7 +223,7 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
-	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival", "mano1", "mano1b"]:
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival", "mano1", "mano1b", "mano2", "mano2b"]:
 		print("FALLO UNO CONTRA UNO: apareció ", tipo)
 		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
 	if mini.get("solo", false) and equipo == 1 and tipo in ["campeon", "examinador"]:
@@ -292,6 +292,8 @@ func limite_der(a) -> float:
 
 func _process(delta: float) -> void:
 	if cine != null:
+		if cine is Llegada:
+			_animar_llegada(delta)
 		return
 	if Juego.prueba:
 		_bot()
@@ -601,7 +603,7 @@ func _entrada_jefe(t: String) -> void:
 		nombre = ("Primer" if ya == 0 else "Segundo") + " campeón de " + Mundo.ESCUELAS[Juego.heroe["rival"]["escuela"]]["corto"]
 	if not mini.is_empty():
 		cartel = mini.get("cartel", "¡DUELO!")
-	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
+	# v0.7.8: el cartel y el nombre los muestra la llegada, en las franjas de cine
 	llegada_cartel = cartel
 	llegada_nombre = nombre
 	Sonido.musica(_musica_jefe())
@@ -623,7 +625,9 @@ func _nombre_jefe(a) -> String:
 	return NOMBRES_JEFE.get(a.tipo, "El jefe")
 
 func continue_jefe(t: String) -> void:
-	jefe_activo = _crear(t, 1, Vector2(cam + ancho_vista() - 50, 142))
+	# cae del cielo delante del héroe, lejos de los botones de la derecha
+	var x_cae: float = min(cam + ancho_vista() - 120, heroe.p.x + 170) if is_instance_valid(heroe) else cam + ancho_vista() - 120
+	jefe_activo = _crear(t, 1, Vector2(x_cae, 142))
 	_ajustar_mini(jefe_activo)
 	jefe_activo.dir = -1
 	jefes_creados.append({"tipo": t, "actor": jefe_activo})
@@ -637,7 +641,40 @@ func _llegada(a) -> void:
 	cine.preparar(a, llegada_cartel, llegada_nombre if llegada_nombre != "" else _nombre_jefe(a))
 	capa_ui.add_child(cine)
 	Juego.partida["llegadas"] = Juego.partida.get("llegadas", 0) + 1
-	cine.termino.connect(func(): cine = null)
+	cine.termino.connect(func():
+		cine = null
+		if is_instance_valid(a):
+			a.z = 0.0
+			a.actualizar_sprite())
+	llegada_actor = a
+	llegada_cayo = false
+
+## v0.7.8 · La llegada pasa dentro del escenario: el jefe cae del cielo delante de ti,
+## el suelo tiembla, y la pelea sigue en el mismo sitio, sin cambiar de pantalla.
+var llegada_actor = null
+var llegada_cayo := false
+func _animar_llegada(delta: float) -> void:
+	var a = llegada_actor
+	var tt: float = cine.t
+	if is_instance_valid(a):
+		var caida: float = clamp(1.0 - tt / 0.55, 0.0, 1.0)
+		a.z = 260.0 * caida * caida
+		if tt >= 0.55 and not llegada_cayo:
+			llegada_cayo = true
+			var col: Color = cine.col
+			onda(a.p, col, 60.0, 0.6, 0.35)
+			onda(a.p, Color.WHITE, 30.0, 0.35, 0.35)
+			for k in 14:
+				_chispa(Vector2(a.p.x + (k - 7) * 9, a.p.y - 2), col)
+			shake = 0.5
+		a.actualizar_sprite()
+	# el héroe y su compañero se giran hacia el jefe
+	for o in actores:
+		if is_instance_valid(o) and o.equipo == 0 and is_instance_valid(a):
+			o.dir = 1 if a.p.x > o.p.x else -1
+			o.actualizar_sprite()
+	_actualizar_efectos(delta)
+	_camara(delta)
 
 ## En las peleas cortas los enemigos tienen menos vida
 func _ajustar_mini(a) -> void:
@@ -1156,6 +1193,7 @@ func enemigo_vencido(a) -> void:
 				"guardian": Juego.logro("tinta")
 				"caudillo": Juego.logro("caudillo")
 				"mano1b": Juego.logro("mano1")
+				"mano2b": Juego.logro("mano2")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:

@@ -774,9 +774,42 @@ static func mano1_fin(gano: bool) -> Array:
 	r.append(L("narrador", "Garran se deja caer contra la pared. No intenta detenerte."))
 	return r
 
-## Por ahora (hasta la 0.7.6), la historia vuelve a la academia para la segunda prueba
-static func continuara_076() -> Array:
-	return [L("narrador", "(Continuará en la versión 0.7.6: la segunda mano, más arriba en el castillo. Por ahora, la historia salta a la segunda prueba.)")]
+## Más arriba en el castillo: la segunda mano te espera
+static func mano2_intro() -> Array:
+	return [L("narrador", "Las escaleras siguen subiendo. Cada piso está más oscuro, y en el aire cuelgan hilos finos como telarañas que brillan de color violeta."),
+		L("narrador", "En lo alto, en una sala llena de velos, una mujer con una máscara blanca te espera de pie. No tiene ojos pintados en la máscara. Aun así, gira la cabeza justo hacia ti."),
+		L("sorel", "Garran siempre fue el blando de los dos. Yo no voy a sentarme contra una pared."),
+		L("heroe", "¿Tú eres «ella»?"),
+		L("sorel", "Soy Sorel, la Mano Izquierda. Padre me tejió este velo para que viera cada hilo que mueves antes de que lo muevas. No puedes sorprenderme.", [["Ya veremos.", "sorel_reto"], ["¿Y tú lo elegiste?", "sorel_duda"]])]
+
+## Las dos peleas contra Sorel: uno contra uno, en la sala de los velos
+const MANO2_A := {"olas": [{"x": 0, "e": ["mano2"], "jefe": "mano2"}], "fondo": 10, "titulo": "El último eco: Sorel, la Mano Izquierda", "vida": 1.0, "cartel": "¡LA SEGUNDA MANO!", "solo": true, "musica": "mano2", "musica_jefe": "mano2"}
+const MANO2_B := {"olas": [{"x": 0, "e": ["mano2b"], "jefe": "mano2b"}], "fondo": 10, "titulo": "El último eco: la Tejedora del Velo", "vida": 1.0, "cartel": "¡SEGUNDA FORMA!", "solo": true, "musica": "mano2", "musica_jefe": "mano2"}
+
+## Después de vencer (o no) a la segunda forma de Sorel
+static func mano2_fin(gano: bool) -> Array:
+	var r := []
+	if gano:
+		r.append(L("narrador", "Tu golpe corta el hilo más grueso. Todos los demás se sueltan a la vez y caen al suelo como lluvia apagada."))
+	else:
+		r.append(L("narrador", "Los hilos te atan los brazos y las piernas. No puedes moverte. Entonces una luz cae del techo y los corta todos de un tajo."))
+		r.append(L("narrador", "Es {DEF}, {DPUESTO}. Viene herid{ODEF}, pero de pie."))
+		r.append(L("defensor", "¡Ahora, {H}! ¡Su velo no ve lo que viene de arriba!"))
+		r.append(L("narrador", "Saltas por encima de los hilos y tu golpe da justo en la máscara."))
+	r.append(L("narrador", "La máscara blanca se parte en dos. Debajo, Sorel tiene los ojos cerrados con fuerza, como una niña que no quiere mirar."))
+	if Juego.partida.get("sorel_duda", false):
+		r.append(L("sorel", "Me preguntaste si lo elegí. Nadie me había preguntado eso."))
+	r.append(L("sorel", "Padre decía que sin el velo yo no veía nada. Que me perdería sin él."))
+	r.append(L("narrador", "Abre los ojos despacio. Ve perfectamente."))
+	r.append(L("sorel", "...Me mintió. Todos estos años."))
+	r.append(L("narrador", "Se oyen pasos en la escalera. Llegan dos de los Visionarios que entraron contigo, con cadenas de luz en las manos."))
+	r.append(L("sorel", "Que me lleven. Ve tú arriba. Él ya empezó el hechizo, y cuando termine, las quince varas solo le obedecerán a él."))
+	r.append(L("narrador", "Sorel extiende las muñecas sin pelear. Arriba, el castillo entero empieza a temblar."))
+	return r
+
+## Por ahora (hasta la 0.7.9), la historia vuelve a la academia para la segunda prueba
+static func continuara_079() -> Array:
+	return [L("narrador", "(Continuará en la versión 0.7.9: la batalla final en la cima del castillo. Por ahora, la historia salta a la segunda prueba.)")]
 
 ## Antes de la segunda prueba: los campeones de la escuela de tu rival
 static func antes_prueba2() -> Array:
@@ -871,6 +904,11 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			return f("Rompes una cadena y la %s salta a tu mano, fría como el hielo. Sientes su poder... y también su precio. (Tus golpes y tu magia pegan mucho más fuerte, pero tienes menos vida.)" % v[0]) + rel("mentor", -2)
 		"mano_reto":
 			return f("Garran sonríe por primera vez. «Eso es lo que padre dijo que dirías.»") + rel("rival", 1)
+		"sorel_reto":
+			return f("Sorel ladea la cabeza. «Eso mismo pensó Garran.»") + rel("rival", 1)
+		"sorel_duda":
+			Juego.partida["sorel_duda"] = true
+			return f("Sorel se queda quieta. Por un momento los hilos dejan de brillar. «...Eso no importa.»")
 		"mano_paz":
 			Juego.partida["mano_paz"] = true
 			return f("Garran duda un segundo. Solo un segundo. «Yo tampoco quería. Pero padre no me dio a elegir.»")

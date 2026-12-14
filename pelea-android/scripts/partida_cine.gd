@@ -13,7 +13,7 @@ const ORO_LUZ := Color("#ffd65a")
 
 var modo := "voz"
 
-const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano"}
+const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2"}
 
 func _ready() -> void:
 	Juego.asegurar_traidor()
@@ -65,6 +65,12 @@ func _planos() -> Array:
 				["devora", 8.0, "«No... todavía no. Padre dijo que solo en caso de...» El cristal le trepa por el brazo y le cubre los hombros."],
 				["abismo", 7.0, "Garran se levanta, más grande que antes. Ya no es la Mano Derecha: es el Brazo del Abismo."],
 			]
+		"transforma2":
+			r = [
+				["grieta", 6.0, "La máscara de Sorel se raja. Por la grieta asoma un hilo de luz violeta."],
+				["hilos", 8.0, "«Padre... dame más.» Los velos de la sala se deshacen en mil hilos que vuelan hacia ella y la envuelven."],
+				["tejedora", 7.0, "Sorel flota sobre el suelo, con un manto de hilos que se mueve solo. Es la Tejedora del Velo."],
+			]
 	for p in r:
 		p[2] = Historia.f(p[2])
 	return r
@@ -90,9 +96,11 @@ func _empezar_plano() -> void:
 		"rodilla": Sonido.tocar("golpe_fuerte", 0.8)
 		"devora":
 			Sonido.tocar("sello", 0.9)
-		"abismo":
+		"abismo", "tejedora":
 			sacudida = 0.6
 			Sonido.tocar("retumbo", 0.8)
+		"grieta": Sonido.tocar("golpe_fuerte", 1.1)
+		"hilos": Sonido.repetir("cadenas", 3, 1.6, 1.2)
 
 func _draw() -> void:
 	if n >= planos.size():
@@ -121,6 +129,9 @@ func _draw() -> void:
 		"rodilla": _garran(w, hh, 0)
 		"devora": _garran(w, hh, 1)
 		"abismo": _garran(w, hh, 2)
+		"grieta": _sorel(w, hh, 0)
+		"hilos": _sorel(w, hh, 1)
+		"tejedora": _sorel(w, hh, 2)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 0, w, 14), Color.BLACK)
 	draw_rect(Rect2(0, hh - 84, w, 84), Color(0, 0, 0, 0.6))
@@ -472,4 +483,68 @@ func _garran(w: float, hh: float, fase: int) -> void:
 	var y_ex := 30.0 if fase == 0 else 0.0
 	draw_texture_rect(tex, Rect2(c.x - tw / 2, c.y - th + y_ex, -tw, th), false)
 	# tú, a un lado
+	_persona("heroe", Vector2(w * 0.16, suelo + 4), 2.6, "quieto", 1)
+
+## Sorel, la segunda mano, en la sala de los velos
+const VIOLETA := Color("#b070ff")
+const ROSA := Color("#ff60c0")
+func _sorel(w: float, hh: float, fase: int) -> void:
+	_cielo(w, hh, Color("#0c0618"), Color("#2a0c3a"))
+	var suelo := hh * 0.72
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#2a2038"))
+	# velos colgando del techo, que se mueven
+	for k in 9:
+		var x := w * (0.05 + k * 0.115)
+		var ondea := sin(total * 1.5 + k) * 8.0
+		var alto_v: float = 0.0
+		if fase == 0:
+			alto_v = hh * 0.55
+		elif fase == 1:
+			alto_v = hh * 0.55 * (1.0 - clamp(t / 4.0, 0.0, 1.0))
+		if alto_v > 2:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 14, 14), Vector2(x + 14, 14), Vector2(x + 10 + ondea, 14 + alto_v), Vector2(x - 10 + ondea, 14 + alto_v)]), Color(VIOLETA, 0.14))
+	var c := Vector2(w * 0.58, suelo + 4)
+	var flota := 0.0
+	var ex := {"mascara": Color("#d8d0e8"), "capa": Color("#3a1a5a")}
+	var ropa_s := Color("#1c1430")
+	var ador := VIOLETA
+	match fase:
+		0:
+			# la grieta en la máscara: una línea de luz que late
+			var bri := 0.5 + 0.5 * sin(total * 7.0)
+			draw_circle(c + Vector2(0, -150), 26 + 10 * bri, Color(VIOLETA, 0.22))
+		1:
+			# los hilos vuelan desde los velos hacia ella
+			var u: float = clamp(t / 6.0, 0.0, 1.0)
+			for k in 18:
+				var desde := Vector2(w * (0.05 + (k % 9) * 0.115), 14 + (k / 9) * hh * 0.3)
+				var hasta := c + Vector2(sin(k * 1.7) * 30, -90 + cos(k) * 40)
+				var p := desde.lerp(hasta, clamp(u * 1.4 - (k % 5) * 0.08, 0.0, 1.0))
+				draw_line(desde, p, Color(VIOLETA if k % 2 == 0 else ROSA, 0.55), 1.5)
+			if fmod(total, 0.8) < 0.1:
+				draw_rect(Rect2(0, 0, w, hh), Color(ROSA, 0.15))
+			flota = u * 10.0
+		_:
+			ex = {"capa": Color("#5a0a4a"), "enfadado": true}
+			ropa_s = Color("#2a0c2a")
+			ador = ROSA
+			flota = 16.0 + sin(total * 2.0) * 4.0
+			# el manto de hilos alrededor
+			for k in 14:
+				var ang := total * 0.9 + k * TAU / 14.0
+				var p1 := c + Vector2(0, -110 - flota) + Vector2(cos(ang), sin(ang) * 0.6) * 70
+				var p2 := c + Vector2(0, -110 - flota) + Vector2(cos(ang + 0.6), sin(ang + 0.6) * 0.6) * 110
+				draw_line(p1, p2, Color(ROSA if k % 2 else VIOLETA, 0.6), 1.5)
+			for r2 in 3:
+				var fz := fmod(total * 0.8 + r2 / 3.0, 1.0)
+				draw_arc(c + Vector2(0, -110 - flota), 40 + fz * 160, 0, TAU, 40, Color(ROSA, 0.35 * (1.0 - fz)), 3)
+	var tex: Texture2D = Arte.personaje(Juego.ap_sorel(), ropa_s, ador, "quieto", int(total * 4) % 4, ex)
+	var esc: float = 3.4 if fase < 2 else 3.4 + clamp(t / 2.0, 0.0, 1.0) * 0.6
+	var tw: float = tex.get_width() * esc
+	var th: float = tex.get_height() * esc
+	draw_texture_rect(tex, Rect2(c.x - tw / 2, c.y - th - flota, -tw, th), false)
+	# la grieta de la máscara
+	if fase == 0:
+		var cara := Vector2(c.x, c.y - th * 0.78)
+		draw_line(cara + Vector2(-6, -10), cara + Vector2(4, 12), Color(VIOLETA, 0.6 + 0.4 * sin(total * 9.0)), 2)
 	_persona("heroe", Vector2(w * 0.16, suelo + 4), 2.6, "quieto", 1)

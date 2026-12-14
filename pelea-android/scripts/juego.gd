@@ -84,6 +84,7 @@ const LOGROS := [
 	["nunca_rendirse", "Perder con la frente en alto", "Pierde el torneo y sigue adelante.", false],
 	["caudillo", "La grieta, sellada", "Vence al Caudillo de la Grieta en la frontera.", false],
 	["mano1", "El brazo roto", "Vence a la primera mano del villano en sus dos formas.", false],
+	["mano2", "El velo rasgado", "Vence a la segunda mano del villano en sus dos formas.", false],
 	["volar", "Sobre las nubes", "Llega en escoba al castillo del cielo.", false],
 	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
 	["maldita", "El precio de una vara", "Toma una vara maldita.", true],
@@ -303,6 +304,10 @@ func elegir_peso(lista: Array, idx_peso: int) -> Array:
 		if r <= 0:
 			return x
 	return lista[-1]
+
+## La apariencia de Sorel, la segunda mano (siempre la misma)
+func ap_sorel() -> Dictionary:
+	return {"genero": "F", "pelo": 2, "peinado": 1, "ojos": 5, "piel": 0, "adulto": true}
 
 func apariencia_al_azar() -> Dictionary:
 	return {"genero": ["M", "F"][rng.randi() % 2], "pelo": rng.randi() % Mundo.PELOS.size(),

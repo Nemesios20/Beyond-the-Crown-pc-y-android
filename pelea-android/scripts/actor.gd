@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b", "mano2", "mano2b"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -18,6 +18,9 @@ const TIPOS := {
 	"caudillo": {"vida": 270, "vel": 34, "dano": 16, "alcance": 26, "cd": 1.6},
 	"mano1": {"vida": 300, "vel": 40, "dano": 16, "alcance": 26, "cd": 1.4},
 	"mano1b": {"vida": 340, "vel": 46, "dano": 20, "alcance": 30, "cd": 1.15},
+	# la segunda mano: rápida, aparece a tu espalda y lanza hilos que atrapan
+	"mano2": {"vida": 280, "vel": 64, "dano": 13, "alcance": 18, "cd": 0.9},
+	"mano2b": {"vida": 320, "vel": 72, "dano": 16, "alcance": 20, "cd": 0.75},
 	"lobo": {"vida": 30, "vel": 74, "dano": 8, "alcance": 15, "cd": 1.1},
 	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
 	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
@@ -169,6 +172,20 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ropa = Color("#2a2030")
 			adorno = Color("#c02848")
 			extra = {"capa": Color("#4a1030"), "varita": Color("#ff3058"), "estilo_vara": "maldita1"}
+		"mano2", "mano2b":
+			# Sorel, la Mano Izquierda: pelo plateado, velo sobre la cara y un manto de hilos
+			# que su "padre" le tejió con magia prohibida
+			ap = Juego.ap_sorel()
+			if tipo == "mano2":
+				nombre = "Sorel, la Mano Izquierda"
+				ropa = Color("#1c1430")
+				adorno = Color("#b070ff")
+				extra = {"mascara": Color("#d8d0e8"), "capa": Color("#3a1a5a")}
+			else:
+				nombre = "Sorel, la Tejedora del Velo"
+				ropa = Color("#2a0c2a")
+				adorno = Color("#ff60c0")
+				extra = {"capa": Color("#5a0a4a"), "enfadado": true}
 		"traidor":
 			# el villano verdadero, con capucha: nadie sabe quién es todavía
 			Juego.asegurar_traidor()
@@ -278,7 +295,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "mano2", "mano2b", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -660,6 +677,16 @@ func _ia(delta: float) -> void:
 			if t_estado >= 0.3 and not ya_golpeo:
 				ya_golpeo = true
 				var c := Color("#c02848") if tipo == "villano" else (Color("#a040ff") if tipo == "traidor" else Color(adorno))
+				if tipo in ["mano2", "mano2b"]:
+					# hilos de sombra que atrapan; en su segunda forma lanza tres a la vez
+					pelea.lanzamiento(self, c)
+					pelea.disparar(self, c, dano, "atrapa", 9)
+					if tipo == "mano2b":
+						pelea.disparar(self, c, dano * 0.8, "atrapa", 9, -12)
+						pelea.disparar(self, c, dano * 0.8, "atrapa", 9, 12)
+					Sonido.tocar("cadenas", 1.3)
+					_estado("quieto")
+					return
 				pelea.lanzamiento(self, c)
 				pelea.disparar(self, c, dano * 1.1, "aturde" if tipo in ["rival", "campeon"] else ("congela" if tipo == "examinador" else ("atrapa" if tipo == "mercader" else "quema")), 8)
 				if tipo in ["villano", "traidor"] and vida < vida_max * 0.5:
@@ -683,7 +710,7 @@ func _ia(delta: float) -> void:
 	dir = 1 if dx > 0 else -1
 	# habilidades especiales de jefes
 	if jefe and t_habilidad <= 0:
-		t_habilidad = randf_range(4.0, 7.0) if tipo != "mano1b" else randf_range(2.6, 4.0)
+		t_habilidad = randf_range(4.0, 7.0) if not tipo in ["mano1b", "mano2", "mano2b"] else randf_range(2.4, 3.8)
 		match tipo:
 			"golem", "capitan", "guardian", "caudillo", "mano1", "mano1b":
 				_estado("carga")
@@ -696,12 +723,12 @@ func _ia(delta: float) -> void:
 				if abs(dy) < 14:
 					_estado("magia")
 					return
-			"villano", "traidor":
+			"villano", "traidor", "mano2", "mano2b":
 				if randf() < 0.5:
 					p.x = obj.p.x - obj.dir * 30
 					p.y = obj.p.y
 					invuln = 0.3
-					pelea.destello(self, Color("#c02848") if tipo == "villano" else Color("#a040ff"))
+					pelea.destello(self, Color("#c02848") if tipo == "villano" else (Color(adorno) if tipo in ["mano2", "mano2b"] else Color("#a040ff")))
 				else:
 					_estado("magia")
 					return

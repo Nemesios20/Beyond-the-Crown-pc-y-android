@@ -20,12 +20,14 @@ const TITULOS := {
 	"villano": "La herida que no se cerró",
 	"mano1": "Nadie pasa de aquí",
 	"mano1b": "Lo que el cristal despertó",
+	"mano2": "La que teje en la oscuridad",
+	"mano2b": "Sin velo, sin piedad",
 }
 ## Color de cada jefe que no es una persona
 const COLORES := {"golem": "#6ac060", "guardian": "#4a6ad0", "caudillo": "#ff8a30", "mercader": "#e0b040",
-	"mano1": "#b060ff", "mano1b": "#c070ff", "traidor": "#8040c0", "villano": "#ff3058"}
+	"mano1": "#b060ff", "mano1b": "#c070ff", "mano2": "#b070ff", "mano2b": "#ff60c0", "traidor": "#8040c0", "villano": "#ff3058"}
 
-const DURA := 2.8
+const DURA := 2.4
 var tex: Texture2D
 var col := Color("#ff6080")
 var cartel := "¡JEFE!"
@@ -80,60 +82,38 @@ func _terminar() -> void:
 	termino.emit()
 	queue_free()
 
+## v0.7.8 · Ya no tapa el escenario: solo bajan las franjas de cine, y el nombre
+## aparece en la franja de abajo mientras el jefe cae del cielo dentro de la pelea.
 func _draw() -> void:
 	var W := size.x
 	var H := size.y
-	var off := Vector2(randf_range(-5, 5), randf_range(-3, 3)) if sacudida > 0 else Vector2.ZERO
-	draw_set_transform(off)
-	var entra: float = ease(clamp(t / 0.55, 0.0, 1.0), 0.35)
+	var entra: float = ease(clamp(t / 0.35, 0.0, 1.0), 0.4)
 	var sale: float = clamp((t - (DURA - 0.35)) / 0.35, 0.0, 1.0)
-	# fondo oscuro con una banda diagonal del color del jefe
-	draw_rect(Rect2(-10, -10, W + 20, H + 20), Color(0.03, 0.02, 0.06, 0.82 * (1.0 - sale)))
-	var b := PackedVector2Array([Vector2(W * (1.2 - entra * 0.75), 0), Vector2(W + 20, 0), Vector2(W + 20, H), Vector2(W * (0.95 - entra * 0.75), H)])
-	draw_colored_polygon(b, Color(col.darkened(0.55), 0.9 * (1.0 - sale)))
-	# rayos que giran detrás del jefe
-	var c := Vector2(W * 0.68, H * 0.52)
-	for k in 18:
-		var ang := TAU * k / 18.0 + t * 0.6
-		var p1 := c + Vector2.from_angle(ang) * 30
-		var p2 := c + Vector2.from_angle(ang - 0.08) * W
-		var p3 := c + Vector2.from_angle(ang + 0.08) * W
-		draw_colored_polygon(PackedVector2Array([p1, p2, p3]), Color(col, 0.10 * entra * (1.0 - sale)))
-	# líneas de velocidad horizontales
-	for k in 22:
-		var y: float = fmod(k * 37.0, H)
-		var x: float = fmod(k * 113.0 - t * 1400.0, W + 200) - 100
-		draw_line(Vector2(x, y), Vector2(x + 90, y), Color(1, 1, 1, 0.18 * (1.0 - sale)), 2)
-	# el jefe, grande, entra desde la derecha
-	if tex != null:
-		var esc: float = min(190.0 / max(tex.get_height(), 1), 200.0 / max(tex.get_width(), 1))
-		var s := tex.get_size() * esc
-		var pie := Vector2(lerp(W + s.x, W - s.x / 2 - 30, entra), H * 0.86)
-		var rect := Rect2(pie.x - s.x / 2, pie.y - s.y, -s.x, s.y)
-		# brillo del color del jefe alrededor (silueta desplazada)
-		for d in [Vector2(-3, 0), Vector2(3, 0), Vector2(0, -3), Vector2(0, 3)]:
-			draw_texture_rect(tex, Rect2(rect.position + d, rect.size), false, Color(col.lightened(0.3), 0.55 * (1.0 - sale)))
-		draw_texture_rect(tex, rect, false, Color(1, 1, 1, 1.0 - sale))
-	# el nombre, en una placa que entra desde la izquierda
-	var f := get_theme_default_font()
-	var px: float = lerp(-W * 0.6, W * 0.05, ease(clamp((t - 0.35) / 0.4, 0.0, 1.0), 0.4))
 	var a: float = 1.0 - sale
-	draw_colored_polygon(PackedVector2Array([Vector2(px - 20, H * 0.34), Vector2(px + W * 0.56, H * 0.34), Vector2(px + W * 0.52, H * 0.62), Vector2(px - 20, H * 0.62)]), Color(0, 0, 0, 0.75 * a))
-	draw_rect(Rect2(px - 20, H * 0.34, W * 0.56 + 20, 3), Color(col, a))
-	draw_rect(Rect2(px - 20, H * 0.62 - 3, W * 0.52 + 20, 3), Color(col, a))
-	draw_string(f, Vector2(px + 8, H * 0.34 + 26), cartel, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(col.lightened(0.35), a))
-	var tam: int = 24 if nombre.length() <= 20 else (20 if nombre.length() <= 26 else 16)
-	draw_string_outline(f, Vector2(px + 8, H * 0.34 + 58), nombre, HORIZONTAL_ALIGNMENT_LEFT, W * 0.54, tam, 5, Color(0, 0, 0, a))
-	draw_string(f, Vector2(px + 8, H * 0.34 + 58), nombre, HORIZONTAL_ALIGNMENT_LEFT, W * 0.54, tam, Color(1, 0.96, 0.88, a))
-	if titulo != "":
-		var letras: int = int(clamp((t - 0.7) * 40.0, 0.0, titulo.length()))
-		draw_string(f, Vector2(px + 8, H * 0.34 + 82), titulo.substr(0, letras), HORIZONTAL_ALIGNMENT_LEFT, W * 0.5, 14, Color(0.85, 0.82, 0.95, a))
-	# destello al chocar
-	if t > 0.5 and t < 0.75:
-		draw_rect(Rect2(-10, -10, W + 20, H + 20), Color(1, 1, 1, (0.75 - t) * 3.0))
-	draw_set_transform(Vector2.ZERO)
-	# franjas de cine
-	var franja: float = 34.0 * min(entra * 2.0, 1.0) * (1.0 - sale)
+	var franja: float = 46.0 * entra * a
+	# un velo muy suave del color del jefe en los bordes
+	for k in 6:
+		var g: float = 0.05 * (6 - k) / 6.0 * a
+		draw_rect(Rect2(0, franja + k * 6, W, 6), Color(col, g))
+		draw_rect(Rect2(0, H - franja - (k + 1) * 6, W, 6), Color(col, g))
+	# destello corto al aterrizar
+	if t > 0.55 and t < 0.75:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (0.75 - t) * 2.5))
 	draw_rect(Rect2(0, 0, W, franja), Color.BLACK)
 	draw_rect(Rect2(0, H - franja, W, franja), Color.BLACK)
-	draw_string(f, Vector2(12, 22), "Toca para saltar", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.5 * a))
+	draw_rect(Rect2(0, franja - 2, W, 2), Color(col, 0.8 * a))
+	draw_rect(Rect2(0, H - franja, W, 2), Color(col, 0.8 * a))
+	var f := get_theme_default_font()
+	draw_string(f, Vector2(12, min(franja, 30.0) - 10), "Toca para saltar", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.45 * a))
+	# cartel arriba, a la derecha
+	var ca: float = clamp((t - 0.55) / 0.25, 0.0, 1.0) * a
+	draw_string(f, Vector2(0, min(franja, 30.0) - 9), cartel, HORIZONTAL_ALIGNMENT_RIGHT, W - 14, 16, Color(col.lightened(0.35), ca))
+	# el nombre entra desde la izquierda en la franja de abajo, y el título se escribe al lado
+	var px: float = lerp(-W * 0.5, 16.0, ease(clamp((t - 0.6) / 0.35, 0.0, 1.0), 0.4))
+	var tam: int = 22 if nombre.length() <= 22 else (18 if nombre.length() <= 28 else 15)
+	var base_y: float = H - franja + 30
+	draw_string_outline(f, Vector2(px, base_y), nombre, HORIZONTAL_ALIGNMENT_LEFT, W * 0.6, tam, 5, Color(0, 0, 0, a))
+	draw_string(f, Vector2(px, base_y), nombre, HORIZONTAL_ALIGNMENT_LEFT, W * 0.6, tam, Color(1, 0.96, 0.88, a))
+	if titulo != "":
+		var letras: int = int(clamp((t - 0.9) * 40.0, 0.0, titulo.length()))
+		draw_string(f, Vector2(W * 0.62, base_y - 2), titulo.substr(0, letras), HORIZONTAL_ALIGNMENT_LEFT, W * 0.36, 13, Color(col.lightened(0.5), a))
