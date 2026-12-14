@@ -254,6 +254,11 @@ const CANCIONES = {
     acordes: [0, 0, 5, 4, 0, 0, 1, 4],
     mel: "0:2 0:2 7:2 0:2 6:2 0:2 5:2 4:2|3:4 4:4 0:8|5:2 5:2 7:2 5:2 4:2 3:2 2:2 1:2|-1:12 r:4|7:2 7:2 9:2 10:2 11:4 10:4|9:4 7:4 6:8|8:2 7:2 6:2 5:2 4:2 3:2 2:2 1:2|-1:8 0:8",
   },
+  cima: { // la batalla final en la cima del castillo: épica, oscura y rápida
+    clave: "D", modo: "armonico", bpm: 162, bat: "jefe", bajo: "pulso", acomp: "pad", lider: "sawtooth",
+    acordes: [0, 5, 3, 4, 0, 5, 1, 4],
+    mel: "7:4 6:2 7:2 9:4 7:4|8:6 7:2 5:8|5:2 7:2 8:2 10:2 9:4 8:4|7:2 6:2 4:4 6:8|7:4 6:2 7:2 11:4 10:4|12:6 10:2 8:8|8:2 10:2 11:2 10:2 8:2 6:2 4:2 3:2|4:4 6:4 7:8",
+  },
   mano2: { // pelea contra Sorel, la Mano Izquierda: hilos que se enredan, rápida y nerviosa
     clave: "E", modo: "armonico", bpm: 144, bat: "jefe", bajo: "pulso", acomp: "arpegio", lider: "square",
     acordes: [0, 0, 3, 4, 5, 3, 1, 4],

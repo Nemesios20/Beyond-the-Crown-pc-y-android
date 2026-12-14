@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b", "mano2", "mano2b"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b", "mano2", "mano2b", "final", "final2"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -19,8 +19,8 @@ const TIPOS := {
 	"mano1": {"vida": 300, "vel": 40, "dano": 16, "alcance": 26, "cd": 1.4},
 	"mano1b": {"vida": 340, "vel": 46, "dano": 20, "alcance": 30, "cd": 1.15},
 	# la segunda mano: rápida, aparece a tu espalda y lanza hilos que atrapan
-	"mano2": {"vida": 280, "vel": 64, "dano": 13, "alcance": 18, "cd": 0.9},
-	"mano2b": {"vida": 320, "vel": 72, "dano": 16, "alcance": 20, "cd": 0.75},
+	"mano2": {"vida": 280, "vel": 64, "dano": 13, "alcance": 34, "cd": 0.9},
+	"mano2b": {"vida": 320, "vel": 72, "dano": 16, "alcance": 40, "cd": 0.75},
 	"lobo": {"vida": 30, "vel": 74, "dano": 8, "alcance": 15, "cd": 1.1},
 	"maton": {"vida": 48, "vel": 38, "dano": 10, "alcance": 16, "cd": 1.3},
 	"alumno": {"vida": 42, "vel": 40, "dano": 9, "alcance": 16, "cd": 1.2},
@@ -40,6 +40,9 @@ const TIPOS := {
 	"rival": {"vida": 200, "vel": 50, "dano": 11, "alcance": 16, "cd": 1.05},
 	"villano": {"vida": 420, "vel": 46, "dano": 14, "alcance": 18, "cd": 0.95},
 	"traidor": {"vida": 400, "vel": 48, "dano": 13, "alcance": 18, "cd": 0.95},
+	# el villano verdadero, sin capucha: primera forma y la forma de la línea prohibida
+	"final": {"vida": 300, "vel": 56, "dano": 12, "alcance": 20, "cd": 0.9},
+	"final2": {"vida": 330, "vel": 62, "dano": 13, "alcance": 22, "cd": 0.8},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
 	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
 }
@@ -194,6 +197,16 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			ropa = Color("#2a1838")
 			adorno = Color("#8040c0")
 			extra = {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24"), "varita": Color("#a040ff"), "estilo_vara": "prohibida"}
+		"final", "final2":
+			# el villano verdadero ya sin capucha: su nombre y su puesto en el Consejo
+			Juego.asegurar_traidor()
+			ap = Juego.heroe["traidor"]
+			nombre = "%s, %s" % [Juego.heroe["traidor"]["nombre"], Juego.heroe["traidor"]["puesto"]] if t == "final" else "%s, la Línea Prohibida" % Juego.heroe["traidor"]["nombre"]
+			ropa = Color("#2a1838") if t == "final" else Color("#1a0a1a")
+			adorno = Color("#8040c0") if t == "final" else Color("#ff3080")
+			extra = {"capa": Color("#1a0c24") if t == "final" else Color("#3a0820"), "varita": Color("#a040ff") if t == "final" else Color("#ff3080"), "estilo_vara": "prohibida" if t == "final" else "maldita1"}
+			if t == "final2":
+				extra["enfadado"] = true
 		"saqueador", "capitan":
 			ap = Juego.apariencia_al_azar()
 			ropa = Color("#6a4a30") if t == "saqueador" else Color("#7a2a22")
@@ -295,7 +308,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "mano2", "mano2b", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "final", "final2", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -673,10 +686,29 @@ func _ia(delta: float) -> void:
 		"carga", "golpe_suelo":
 			_ia_suelo()
 			return
+		"embiste":
+			# Garran se lanza hacia delante con el puño de cristal por delante
+			p.x += dir * vel * 4.2 * delta
+			var hh = pelea.heroe
+			if not ya_golpeo and hh != null and is_instance_valid(hh) and abs(hh.p.x - p.x) < alcance + 6 and abs(hh.p.y - p.y) < 9:
+				ya_golpeo = true
+				pelea.golpear(self, alcance + 6, dano * 1.2, 110, true)
+				Sonido.tocar("golpe_fuerte", 0.9)
+			if t_estado >= 0.5 or p.x < pelea.cam + 10 or p.x > pelea.cam + pelea.ancho_vista() - 10:
+				_estado("quieto")
+			return
 		"magia":
 			if t_estado >= 0.3 and not ya_golpeo:
 				ya_golpeo = true
 				var c := Color("#c02848") if tipo == "villano" else (Color("#a040ff") if tipo == "traidor" else Color(adorno))
+				if tipo in ["final", "final2"]:
+					pelea.lanzamiento(self, c)
+					pelea.disparar(self, c, dano, "quema", 9)
+					pelea.disparar(self, c, dano * 0.8, "quema", 9, -12)
+					pelea.disparar(self, c, dano * 0.8, "quema", 9, 12)
+					Sonido.tocar("magia", 0.7)
+					_estado("quieto")
+					return
 				if tipo in ["mano2", "mano2b"]:
 					# hilos de sombra que atrapan; en su segunda forma lanza tres a la vez
 					pelea.lanzamiento(self, c)
@@ -712,8 +744,43 @@ func _ia(delta: float) -> void:
 	if jefe and t_habilidad <= 0:
 		t_habilidad = randf_range(4.0, 7.0) if not tipo in ["mano1b", "mano2", "mano2b"] else randf_range(2.4, 3.8)
 		match tipo:
-			"golem", "capitan", "guardian", "caudillo", "mano1", "mano1b":
+			"golem", "capitan", "guardian", "caudillo":
 				_estado("carga")
+				return
+			"mano1", "mano1b":
+				# Garran: pisotón que hace temblar el suelo, o embestida con el guantelete
+				if randf() < 0.5 or abs(dy) > 10:
+					_estado("carga")
+				else:
+					_estado("embiste")
+					Sonido.tocar("aire", 0.6)
+				return
+			"mano2", "mano2b":
+				# Sorel no da golpes ni pisotones: todo lo hace con hilos
+				var r := randf()
+				if r < 0.3:
+					# se deshace en hilos y reaparece a tu espalda
+					var antes := p
+					p.x = obj.p.x - obj.dir * 34
+					p.y = obj.p.y
+					invuln = 0.3
+					pelea.hilo_visible(antes, p, Color(adorno))
+					pelea.destello(self, Color(adorno))
+				elif r < 0.6:
+					# telaraña bajo tus pies: si sigues ahí cuando se cierra, te atrapa
+					pelea.zona(self, obj.p, 30.0, 0.9, dano * 0.8, "atrapa", Color(adorno), "red")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("cadenas", 1.5)
+				elif tipo == "mano2b" and r < 0.85:
+					# lluvia de hilos: tres columnas caen del techo
+					for k in 3:
+						pelea.zona(self, Vector2(obj.p.x + (k - 1) * 46, obj.p.y), 22.0, 0.8 + k * 0.25, dano, "derriba", Color(adorno), "pilar")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.repetir("cadenas", 3, 0.25, 1.6)
+				elif abs(dy) < 14:
+					_estado("magia")
 				return
 			"prefecto", "examinador", "mercader":
 				if abs(dy) < 14:
@@ -723,7 +790,27 @@ func _ia(delta: float) -> void:
 				if abs(dy) < 14:
 					_estado("magia")
 					return
-			"villano", "traidor", "mano2", "mano2b":
+			"final", "final2":
+				# se teletransporta, siembra sellos alrededor de ti o dispara su magia
+				var rf := randf()
+				if rf < 0.3:
+					p.x = obj.p.x - obj.dir * 32
+					p.y = obj.p.y
+					invuln = 0.3
+					pelea.destello(self, Color(adorno))
+				elif rf < 0.65:
+					var n := 3 if tipo == "final" else 5
+					for k in n:
+						var ang := TAU * k / n + randf() * 0.5
+						var pz: Vector2 = obj.p + Vector2(cos(ang) * 40, sin(ang) * 14) if k > 0 else obj.p
+						pelea.zona(self, pz, 22.0, 0.95 + k * 0.1, dano * 0.6, "derriba", Color(adorno), "sello")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("sello", 1.2)
+				elif abs(dy) < 14:
+					_estado("magia")
+				return
+			"villano", "traidor":
 				if randf() < 0.5:
 					p.x = obj.p.x - obj.dir * 30
 					p.y = obj.p.y
@@ -732,6 +819,16 @@ func _ia(delta: float) -> void:
 				else:
 					_estado("magia")
 					return
+	# el villano final: a mitad de vida se pone su Segunda Piel, y casi al final invoca
+	if tipo == "final2" and invoco == 0 and vida < vida_max * 0.55:
+		invoco = 1
+		vel *= 1.25
+		dano *= 1.1
+		cd_max *= 0.85
+		pelea.villano_poder(self, "piel")
+	if tipo == "final2" and invoco == 1 and vida < vida_max * 0.25:
+		invoco = 2
+		pelea.villano_poder(self, "invocar")
 	if tipo == "villano" and invoco < 2 and vida < vida_max * (0.6 if invoco == 0 else 0.3):
 		invoco += 1
 		pelea.invocar_secuaces(self)
@@ -797,7 +894,7 @@ func _ia_ataque() -> void:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
-		var derriba := tipo in ["golem", "guardian", "villano", "traidor"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6) or (tipo in ["mano1", "mano1b"] and randf() < 0.5)
+		var derriba := tipo in ["golem", "guardian", "villano", "traidor", "final2"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6) or (tipo in ["mano1", "mano1b"] and randf() < 0.5)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
 			Juego.logro("esquiva")
@@ -896,6 +993,9 @@ func actualizar_sprite() -> void:
 	sprite.position = Vector2(-w * ESCALA / 2.0, (-h + 1) * ESCALA - round(z))
 	if tipo in ["diablillo", "libro"]:
 		sprite.position.y -= 8 + sin(anim_t * 6) * 2
+	if tipo == "mano2b":
+		# la Tejedora flota
+		sprite.position.y -= 7 + sin(anim_t * 3) * 2
 	sprite.modulate = color_actual()
 
 ## El color del personaje se calcula de nuevo en cada fotograma a partir de su estado,
@@ -952,13 +1052,22 @@ func _textura() -> Texture2D:
 			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
+		"mano2", "mano2b":
+			var pose_s := "quieto"
+			if estado == "camina":
+				pose_s = "camina"
+			elif estado == "ataque" and t_estado > 0.15:
+				pose_s = "ataque"
+			elif estado in ["magia", "carga"]:
+				pose_s = "magia"
+			return Arte.sorel(pose_s, int(anim_t * (6 if estado == "camina" else 3)), tipo == "mano2b")
 		"goblin", "orco", "lobo", "caudillo", "mano1", "mano1b":
 			var pose_m := "quieto"
 			if estado == "camina":
 				pose_m = "camina"
 			elif estado == "carga":
 				pose_m = "carga"
-			elif estado in ["ataque", "golpe_suelo"] and t_estado > (0.45 if tipo in ["orco", "caudillo", "mano1", "mano1b"] else 0.2):
+			elif estado == "embiste" or (estado in ["ataque", "golpe_suelo"] and t_estado > (0.45 if tipo in ["orco", "caudillo", "mano1", "mano1b"] else 0.2)):
 				pose_m = "ataque"
 			var fase_m := int(anim_t * (8 if tipo == "lobo" else 6))
 			match tipo:

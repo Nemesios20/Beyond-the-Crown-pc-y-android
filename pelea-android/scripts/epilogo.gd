@@ -69,6 +69,8 @@ func _ready() -> void:
 ## Qué final es, según lo que pasó en la historia
 func tipo_final() -> String:
 	var p: Dictionary = Juego.partida
+	if p.get("derrota_final", false):
+		return "hechizo"
 	if p.get("derrota", false):
 		return "sinbando" if p.get("camino", "") == "sombra" else "derrota"
 	match p.get("camino", ""):
@@ -84,7 +86,7 @@ func _planos() -> Array:
 	match tipo_final():
 		"visionario":
 			r = [["salon", 6.5, "En el Salón del Consejo, los ocho Visionarios Divinos se ponen de pie cuando entras."],
-				["emblema", 6.5, "{M} te entrega el emblema dorado. Desde hoy, {H} {AP} es Visionari{O} Divin{O}."],
+				["emblema", 6.5, "{M} te entrega el emblema dorado. Desde hoy, {H} {AP} es Visionari{O} Divin{O}." if not Juego.partida.has("final_2") else "{M} te entrega el emblema del puesto que quedó vacío: {TPUESTO}. Desde hoy, {H} {AP} es Visionari{O} Divin{O}."],
 				["amigos", 6.0, "{F} llora de alegría. Y por una vez, hasta {R} aplaude."],
 				["anos", 7.0, "Años después, en el patio de {ESC}, les cuentas tu historia a los nuevos. Ninguno se cree que empezaste como tú empezaste."]]
 		"casi":
@@ -95,6 +97,9 @@ func _planos() -> Array:
 			r = [["medalla", 6.0, "El reino te entrega la Medalla de las Tres Escuelas por vencer a {V}."],
 				["amigos", 6.0, "No serás Visionari{O} Divin{O}, pero {F} está a salvo, y eso vale más que cualquier emblema."],
 				["anos", 7.0, "Años después, en {ESC} todavía cuentan cómo salvaste a {F} en las ruinas de {REINO}."]]
+		"hechizo":
+			r = [["lluvia", 7.0, "Llueve sobre las tres academias, cerradas y a oscuras. Las quince Magic Canes brillan rojas en lo alto del castillo de {T}."],
+				["entrenar", 7.0, "Pero en un patio escondido, alguien sigue entrenando antes del amanecer. Mientras quede una persona que no se rinda, el hechizo no ha ganado del todo."]]
 		"derrota":
 			r = [["lluvia", 7.0, "Llueve sobre las ruinas de {REINO}. {V} se fue, y se llevó a {F}."],
 				["entrenar", 7.0, "Pero cada mañana, antes del amanecer, entrenas sol{O} en el patio de {ESC}. Le hiciste una promesa a {F}... o te la hiciste a ti."]]
@@ -457,6 +462,6 @@ func _fin(w: float, hh: float) -> void:
 	var a: float = clamp(t / 0.8, 0.0, 1.0)
 	draw_string_outline(f, Vector2(0, c.y), Historia.f(fin[0]), HORIZONTAL_ALIGNMENT_CENTER, w, 34, 10, Color("#140f24", a))
 	draw_string(f, Vector2(0, c.y), Historia.f(fin[0]), HORIZONTAL_ALIGNMENT_CENTER, w, 34, Color(col.lightened(0.2), a))
-	var cierre := "CONTINUARÁ..." if tipo_final() == "derrota" else "FIN"
+	var cierre := "CONTINUARÁ..." if tipo_final() in ["derrota", "hechizo"] else "FIN"
 	draw_string(f, Vector2(0, c.y + 40), cierre, HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(1, 1, 1, a * 0.8))
 	_persona("heroe", Vector2(w / 2, hh * 0.7), 2.2, "victoria" if not oscuro else "quieto")

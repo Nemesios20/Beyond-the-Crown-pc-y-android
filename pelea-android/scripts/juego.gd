@@ -85,6 +85,8 @@ const LOGROS := [
 	["caudillo", "La grieta, sellada", "Vence al Caudillo de la Grieta en la frontera.", false],
 	["mano1", "El brazo roto", "Vence a la primera mano del villano en sus dos formas.", false],
 	["mano2", "El velo rasgado", "Vence a la segunda mano del villano en sus dos formas.", false],
+	["final", "Más allá de la Corona", "Vence al villano verdadero en la cima del castillo.", false],
+	["libre", "La vara elige", "Tu Magic Cane rompe el hechizo del villano y vuelve a tu mano.", false],
 	["volar", "Sobre las nubes", "Llega en escoba al castillo del cielo.", false],
 	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
 	["maldita", "El precio de una vara", "Toma una vara maldita.", true],
@@ -366,6 +368,10 @@ func nuevo_heroe(apariencia: Dictionary) -> void:
 	var rm := rng.randf()
 	h["marcas"] = 0 if rm < 0.40 else (1 if rm < 0.75 else (2 if rm < 0.95 else 3))
 	h["maldicion"] = Mundo.MALDICIONES[rng.randi() % Mundo.MALDICIONES.size()] if rng.randf() < 0.15 else ""
+	# v0.7.9: muy pocas veces eres hijo o hija del villano verdadero.
+	# 1 = te crió él (nunca supiste lo que tramaba); 2 = te abandonó y te crió otra familia
+	var dado := rng.randf()
+	h["hijo_villano"] = 1 if dado < 0.04 else (2 if dado < 0.06 else 0)
 	heroe = h
 	partida = {"caidas": 0, "kos": 0, "promesa": false, "reto": false, "ayudo": false, "inicio": Time.get_ticks_msec()}
 	etapa = 0
@@ -481,6 +487,19 @@ func terminar_historia() -> void:
 	guardar()
 
 ## Texto del final según cómo jugaste
+## v0.7.9 · Los ocho finales de Visionario Divino: el puesto que dejó vacío el traidor
+## pasa a ser tuyo, y cada uno cuenta una vida distinta.
+const FINALES_PUESTO := [
+	"Las quince Magic Canes vuelven a su cámara, y %s te da la llave. Eres el nuevo Gran Custodio. Cada noche bajas a verlas, y cada noche te prometes lo mismo: nunca querer una para ti.",
+	"Te sientas en la silla del Alto Juez. %s te recuerda que el último que la ocupó juzgó a todos menos a sí mismo. Tú empiezas por lo contrario: cada mañana, te juzgas primero.",
+	"Como Comisario de Contención, cierras el santuario de las varas malditas con un sello nuevo. %s dice que es el más fuerte que ha visto. Tú solo esperas que nadie tenga que romperlo.",
+	"Eres el nuevo Soberano de Estrategia. %s te enseña los mapas de los cinco reinos, y tú dibujas en ellos algo que nadie había dibujado: caminos entre los muros, no más muros.",
+	"Como Rector de Sanación, abres las puertas de las academias a los heridos de la guerra en el castillo. %s te ve curar a Garran y a Sorel, y no dice nada. Pero sonríe.",
+	"Eres el Inquisidor del Linaje. Tu primera decisión, delante de %s y de todo el Consejo: la magia de nadie dependerá nunca más de su familia ni de su apellido.",
+	"Te nombran Maestro de las Pruebas de Ascenso. %s se ríe: ahora eres tú quien pone los exámenes. El primero que preparas tiene una sola pregunta: «¿Para qué quieres el poder?»",
+	"Como Vigía de Fronteras, vives en lo alto de los muros del tratado. %s viene a visitarte cada invierno. Desde allí ves los cinco reinos a la vez, y por primera vez en cien años, ninguno está en guerra.",
+]
+
 func final() -> Array:
 	var h := heroe
 	var c: int = partida.get("caidas", 0)
@@ -488,6 +507,12 @@ func final() -> Array:
 	# el título del final cambia si eres chico o chica
 	var o: String = "o" if h["genero"] == "M" else "a"
 	var of: String = "o" if h["amigo"].get("genero", "M") == "M" else "a"
+	if partida.get("derrota_final", false):
+		# v0.7.9: perdiste en la cima y el hechizo se completó
+		var tn: String = h.get("traidor", {}).get("nombre", "el traidor")
+		if partida.get("camino", "") == "sombra":
+			return ["A la sombra del trono", "Estuviste a su lado cuando las quince varas se inclinaron ante %s. Ahora eres la mano que firma sus órdenes... y cada noche te preguntas qué habría pasado si hubieras elegido distinto." % tn]
+		return ["El hechizo completo", "Nadie pudo detener a %s. Las quince Magic Canes le obedecen, las academias están cerradas y los muros del tratado se caen a pedazos. Pero en algún sótano, alguien guarda tu nombre como una promesa: la historia todavía no ha terminado." % tn]
 	if partida.get("derrota", false):
 		if partida.get("camino", "") == "sombra":
 			return ["Sin bando", "Traicionaste a todos y aun así perdiste. %s huyó, las academias te dieron la espalda, y ahora caminas sol%s por los caminos del reino." % [h["villano"]["nombre"], "o" if h["genero"] == "M" else "a"]]
@@ -498,6 +523,11 @@ func final() -> Array:
 		"tirano":
 			return ["El nuevo villano" if o == "o" else "La nueva villana", "Venciste a %s y te quedaste con su poder. Las cadenas de sombra ahora obedecen a tu voz. %s tiene un nuevo nombre que temer: el tuyo." % [h["villano"]["nombre"], h["villano"]["reino"]]]
 	if partida.get("prueba1", false) and partida.get("prueba2", false):
+		# v0.7.9: ocupas el puesto que dejó vacío el traidor; cada puesto tiene su propio final
+		if h.has("traidor") and partida.has("final_2"):
+			var pu: String = h["traidor"]["puesto"]
+			var i: int = max(0, Mundo.PUESTOS.find(pu))
+			return [pu, FINALES_PUESTO[i] % [h["mentor"]["nombre"]]]
 		return ["Visionari%s Divin%s" % [o, o], "Superaste la Prueba de Ascenso y salvaste a %s. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [h["amigo"]["nombre"], h["mentor"]["nombre"], esc]]
 	if partida.get("prueba1", false) or partida.get("prueba2", false):
 		return ["Casi Visionari%s" % o, "Superaste una de las dos pruebas. Este año no ocuparás un puesto, pero %s dice que el año que viene la Prueba de Ascenso te estará esperando." % h["mentor"]["nombre"]]

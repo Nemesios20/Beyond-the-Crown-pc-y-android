@@ -807,9 +807,85 @@ static func mano2_fin(gano: bool) -> Array:
 	r.append(L("narrador", "Sorel extiende las muñecas sin pelear. Arriba, el castillo entero empieza a temblar."))
 	return r
 
-## Por ahora (hasta la 0.7.9), la historia vuelve a la academia para la segunda prueba
-static func continuara_079() -> Array:
-	return [L("narrador", "(Continuará en la versión 0.7.9: la batalla final en la cima del castillo. Por ahora, la historia salta a la segunda prueba.)")]
+## v0.7.9 · La cima del castillo: el encapuchado se quita la capucha
+static func cima_intro() -> Array:
+	var h: Dictionary = Juego.heroe
+	var tr: Dictionary = h.get("traidor", {})
+	var padre: String = "padre" if tr.get("genero", "M") == "M" else "madre"
+	var papa: String = "Papá" if tr.get("genero", "M") == "M" else "Mamá"
+	var r := [L("narrador", "La escalera termina en el cielo. En la cima no hay techo: solo un círculo de piedra, el viento, y las quince Magic Canes flotando en un anillo, atadas con cadenas de luz roja."),
+		L("narrador", "En el centro, el encapuchado mueve las manos despacio. Está tejiendo un hechizo enorme, y cada vez que termina una palabra, las varas tiemblan."),
+		L("traidor", "Llegas tarde, {H}. Garran y Sorel hicieron bien su trabajo."),
+		L("heroe", "Sorel me dijo que les mentiste toda la vida. ¿Quién eres?"),
+		L("narrador", "El encapuchado se ríe. Se baja la capucha y se quita la máscara negra."),
+		L("final", "Me conoces. Todo el reino me conoce. Soy {T}, {TPUESTO}. Uno de los ocho que juraron proteger la paz.")]
+	if Juego.traidor_es_custodio():
+		r.append(L("final", "Me dieron las quince varas para cuidarlas. Durante treinta años las cuidé... y ninguna me eligió jamás."))
+	else:
+		r.append(L("final", "Durante treinta años vi pasar las quince varas a otros. Ninguna me eligió jamás. Ni una sola."))
+	match int(h.get("hijo_villano", 0)):
+		1:
+			r.append(L("heroe", "...No. No puede ser. ¿%s?" % papa))
+			r.append(L("final", "Siempre te dije que trabajaba hasta tarde en el Consejo. Era verdad, a medias."))
+			r.append(L("final", "Te crié para este día, {H}. Ponte a mi lado y las quince serán nuestras."))
+		2:
+			r.append(L("final", "Y tú... tienes mis ojos. Te dejé en una puerta cuando eras un bebé. Tenía cosas más importantes que hacer."))
+			r.append(L("heroe", "¿Eres mi %s? ...Entonces ya sé de dónde sale toda esta rabia." % padre))
+	r.append(L("final", "Esta noche termino el hechizo. Cuando acabe, las quince me obedecerán solo a mí. Y nadie más volverá a decirme que no soy digno."))
+	r.append(L("heroe", "Entonces no lo vas a terminar.", [["Pelear", "final_reto"], ["Intentar hacerle entrar en razón", "final_razon"]]))
+	return r
+
+## Las dos peleas contra el villano en la cima: uno contra uno
+const FINAL_A := {"olas": [{"x": 0, "e": ["final"], "jefe": "final"}], "fondo": 10, "titulo": "El último eco: la cima", "vida": 1.0, "cartel": "¡EL VILLANO!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
+const FINAL_B := {"olas": [{"x": 0, "e": ["final2"], "jefe": "final2"}], "fondo": 10, "titulo": "El último eco: la Línea Prohibida", "vida": 1.0, "cartel": "¡FORMA FINAL!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
+
+## Si pierdes la primera pelea de la cima, alguien te da tiempo
+static func final_ayuda() -> Array:
+	return [L("narrador", "Caes de espaldas. {T} levanta su varita... y un rayo blanco le da en el hombro."),
+		L("narrador", "Es {M}, {PUESTO}. Sube los últimos escalones sin aliento."),
+		L("mentor", "¡Levántate, {H}! Yo lo distraigo. ¡Tú termina esto!"),
+		L("narrador", "Te levantas. {M} cae al suelo de un golpe, pero te ha dado el segundo que necesitabas.")]
+
+## Después de la primera pelea: el villano no se rinde
+static func final_revive() -> Array:
+	var h: Dictionary = Juego.heroe
+	var r := []
+	if Juego.partida.get("cane_libre", false):
+		var o: String = "o" if h.get("genero", "M") == "M" else "a"
+		r.append(L("final", "¡No... imposible! ¿Cómo un%s estúpid%s niñ%s podría tener el privilegio de semejante poder?" % ["" if o == "o" else "a", o, o]))
+		r.append(L("heroe", "No lo tomé. Me eligió."))
+		r.append(L("narrador", "{VARA} brilla en tu mano. Por primera vez sientes a {DEIDAD} despierto del todo, a tu lado."))
+	else:
+		r.append(L("final", "Todavía tengo catorce varas a mi alrededor y una que hice yo. Y tú solo tienes tu rabia."))
+		r.append(L("heroe", "Con eso me basta."))
+	return r
+
+## Ganaste la última pelea: el hechizo se rompe y él cuenta por qué lo hizo
+static func final_ganado() -> Array:
+	var r := [L("narrador", "Tu último golpe da en la Magic Cane maldita. Se parte en dos con un grito que no parece de este mundo."),
+		L("narrador", "Las cadenas rojas se apagan una a una. Las quince Magic Canes dejan de temblar... y vuelven a brillar con su propio color."),
+		L("narrador", "{T} cae de rodillas. La línea prohibida de su cara se borra como tinta bajo la lluvia."),
+		L("final", "Treinta años... Las estudié treinta años. Sabía cada palabra de cada sello. Y aun así ninguna me quiso."),
+		L("heroe", "Porque no se trata de saber. Se trata de para qué las quieres."),
+		L("final", "...Yo solo quería que alguien me dijera que era digno.")]
+	match int(Juego.heroe.get("hijo_villano", 0)):
+		1: r.append(L("final", "Y lo eras tú, {H}. Lo fuiste siempre. Perdóname."))
+		2: r.append(L("final", "Te dejé en una puerta... y mira en quién te convertiste. Sin mí."))
+	r.append(L("narrador", "Llegan los Visionarios que entraron contigo. Le ponen cadenas de luz a {T}, y esta vez no se resiste."))
+	r.append(L("defensor", "Se acabó. Las quince vuelven a casa, y tú vas a responder ante el Consejo."))
+	r.append(L("narrador", "Al amanecer, el castillo baja despacio del cielo, como una hoja. Y en la academia, alguien ya está preparando la arena para tu segunda prueba."))
+	return r
+
+## Perdiste la última pelea: el hechizo se completa
+static func final_perdido() -> Array:
+	var r := [L("narrador", "Caes, y esta vez no te levantas. {T} pronuncia la última palabra del hechizo."),
+		L("narrador", "Las quince Magic Canes se vuelven rojas y giran a su alrededor. Una a una, se inclinan hacia {T}... y le obedecen.")]
+	if Juego.partida.get("camino", "") == "sombra":
+		r.append(L("final", "Bien hecho, mi mano derecha. Ahora mira, desde aquí arriba, cómo cae todo lo que te dio la espalda."))
+	else:
+		r.append(L("final", "¿Lo ves, {H}? Al final, fui digno."))
+	r.append(L("narrador", "Esa noche, las tres academias se apagan. Los muros del tratado se agrietan. Y los cinco reinos aprenden un nombre nuevo que temer."))
+	return r
 
 ## Antes de la segunda prueba: los campeones de la escuela de tu rival
 static func antes_prueba2() -> Array:
@@ -904,6 +980,11 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			return f("Rompes una cadena y la %s salta a tu mano, fría como el hielo. Sientes su poder... y también su precio. (Tus golpes y tu magia pegan mucho más fuerte, pero tienes menos vida.)" % v[0]) + rel("mentor", -2)
 		"mano_reto":
 			return f("Garran sonríe por primera vez. «Eso es lo que padre dijo que dirías.»") + rel("rival", 1)
+		"final_reto":
+			return f("{T} sonríe. «Así me gusta. Que nadie diga que no te di una oportunidad.»") + rel("rival", 1)
+		"final_razon":
+			Juego.partida["final_razon"] = true
+			return f("Por un momento, la mano de {T} se detiene. «...Demasiado tarde para eso.»") + rel("mentor", 1)
 		"sorel_reto":
 			return f("Sorel ladea la cabeza. «Eso mismo pensó Garran.»") + rel("rival", 1)
 		"sorel_duda":

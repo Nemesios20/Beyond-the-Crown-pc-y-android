@@ -1359,6 +1359,139 @@ func mano1(pose: String, fase: int, abismo: bool) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## Sorel, la Mano Izquierda (v0.7.9): alta y delgada, pelo plateado muy largo,
+## máscara de porcelana con una costura de hilo, vestido largo deshilachado y
+## hilos que le cuelgan de los dedos. En su segunda forma (tejedora) la máscara
+## está rota por la mitad, flota y le salen de la espalda alas hechas de hilos.
+func sorel(pose: String, fase: int, tejedora: bool) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "sorel|%s|%d|%s" % [pose, fase, tejedora]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(48, 62)
+	var hilo := Color("#c890ff") if not tejedora else Color("#ff70c8")
+	var hilo_cl := Color("#f0dcff") if not tejedora else Color("#ffd0ee")
+	var tela := Color("#241838") if not tejedora else Color("#2c0c2c")
+	var tela_cl := Color("#3c2a5c") if not tejedora else Color("#521a4a")
+	var tela_os := Color("#140c22") if not tejedora else Color("#180618")
+	var pelo := Color("#d8d8e8")
+	var pelo_os := Color("#9a9ab8")
+	var masc := Color("#f2eef6")
+	var masc_os := Color("#c8c0d8")
+	var piel := Color("#e8d0c8")
+	var oy := 1 if (pose == "quieto" and fase == 1) else 0
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	# alas de hilos (solo la tejedora): abanicos detrás de la espalda
+	if tejedora:
+		for k in 6:
+			var largo := 10 + k * 3
+			var ang := -2.6 + k * 0.22
+			var x0 := 18
+			var y0 := 24 + oy
+			for d in largo:
+				var px := int(x0 + cos(ang) * d)
+				var py := int(y0 + sin(ang) * d)
+				if px >= 0 and py >= 0:
+					_p(img, px, py, hilo if d % 4 != 0 else hilo_cl)
+	# pelo largo por detrás, hasta la cintura
+	_r(img, 15, 10 + oy, 12, 28, pelo_os)
+	_r(img, 14, 14 + oy, 3, 22, pelo)
+	for k in 4:
+		_r(img, 15 + k * 3, 37 + oy + (k % 2), 2, 3, pelo_os)
+	# vestido largo, acampanado, con el bajo deshilachado
+	var bajo := 56 if not tejedora else 52
+	for y in range(30, bajo):
+		var ancho := 8 + int((y - 30) * 0.45)
+		_r(img, 23 - ancho / 2 - paso, y + oy * 0, ancho, 1, tela)
+	_r(img, 19, 30, 2, bajo - 30, tela_cl)
+	_r(img, 26, 32, 1, bajo - 32, tela_os)
+	for k in 7:
+		var x := 13 + k * 3
+		_r(img, x, bajo, 2, 2 + (k + fase) % 3, tela if k % 2 else tela_cl)
+		if k % 2 == 0:
+			_p(img, x, bajo + 4, hilo)
+	if not tejedora:
+		# los pies apenas asoman
+		_r(img, 19 + paso, bajo + 2, 3, 2, BORDE)
+		_r(img, 25 - paso, bajo + 2, 3, 2, BORDE)
+	else:
+		# flota: hilos sueltos debajo
+		for k in 5:
+			_r(img, 16 + k * 3, bajo + 3, 1, 3 + (k + fase) % 3, hilo)
+	# torso estrecho con cuello alto
+	_r(img, 18, 18 + oy, 10, 13, tela)
+	_r(img, 18, 18 + oy, 10, 2, tela_cl)
+	_r(img, 22, 20 + oy, 2, 10, hilo.darkened(0.35))  # costura del pecho
+	_r(img, 19, 15 + oy, 8, 4, tela_cl)  # cuello alto
+	# manto corto de hilos sobre los hombros
+	_r(img, 15, 19 + oy, 16, 3, tela_os)
+	for k in 8:
+		_r(img, 15 + k * 2, 22 + oy, 1, 3 + (k % 3), hilo if k % 2 else tela_cl)
+	# cabeza: máscara de porcelana con una costura de hilo
+	# máscara ovalada: más ancha en la frente y estrecha en la barbilla
+	var anchos := [6, 8, 10, 10, 10, 10, 10, 10, 9, 8, 6, 4]
+	for k in anchos.size():
+		var wk: int = anchos[k]
+		_r(img, 23 - wk / 2, 4 + oy + k, wk, 1, masc if k < 9 else masc_os)
+	_r(img, 21, 4 + oy, 4, 1, Color.WHITE)
+	_p(img, 19, 6 + oy, Color.WHITE)
+	if not tejedora:
+		# costura de hilo que baja por el centro, con puntadas
+		for k in 5:
+			_p(img, 23, 5 + oy + k * 2, hilo)
+			_p(img, 22 + (k % 2) * 2, 6 + oy + k * 2, hilo.darkened(0.2))
+		# ojos: dos rendijas inclinadas, oscuras, con un brillo violeta dentro
+		_p(img, 20, 9 + oy, masc_os.darkened(0.5)); _p(img, 21, 10 + oy, masc_os.darkened(0.5))
+		_p(img, 26, 9 + oy, masc_os.darkened(0.5)); _p(img, 25, 10 + oy, masc_os.darkened(0.5))
+		_p(img, 21, 9 + oy, hilo); _p(img, 25, 9 + oy, hilo)
+	else:
+		# la mitad de delante de la máscara se rompió: se ve un ojo brillante
+		_r(img, 23, 5 + oy, 5, 9, piel)
+		_r(img, 23, 14 + oy, 3, 2, piel)
+		_r(img, 23, 4 + oy, 1, 12, BORDE)
+		_p(img, 24, 6 + oy, BORDE); _p(img, 23, 8 + oy, BORDE)
+		_r(img, 25, 9 + oy, 2, 2, hilo_cl)
+		_p(img, 26, 10 + oy, hilo)
+		_r(img, 20, 9 + oy, 2, 1, masc_os)
+		_r(img, 24, 13 + oy, 3, 1, Color("#a05060"))
+	# flequillo y velo sobre la frente
+	_r(img, 17, 2 + oy, 12, 3, pelo)
+	_r(img, 16, 3 + oy, 2, 10, pelo)
+	_r(img, 28, 3 + oy, 1, 6, pelo_os)
+	_r(img, 17, 1 + oy, 12, 1, hilo_cl)  # diadema de hilo
+	# brazos: delgados, con hilos en los dedos
+	match pose:
+		"ataque":
+			# el brazo de delante estirado: un látigo de hilo
+			_r(img, 27, 20 + oy, 8, 2, tela)
+			_r(img, 35, 20 + oy, 2, 2, piel)
+			for d in 10:
+				_p(img, 37 + d, 21 + oy + int(sin(d * 0.9) * 1.5), hilo if d % 3 else hilo_cl)
+			_r(img, 16, 21 + oy, 2, 9, tela)
+		"magia", "carga":
+			# los dos brazos en alto tejiendo; hilos que suben
+			_r(img, 27, 10 + oy, 2, 10, tela)
+			_r(img, 16, 10 + oy, 2, 10, tela)
+			_r(img, 27, 8 + oy, 2, 2, piel)
+			_r(img, 16, 8 + oy, 2, 2, piel)
+			for d in 7:
+				_p(img, 28 + (d % 2), 7 + oy - d, hilo)
+				_p(img, 17 - (d % 2), 7 + oy - d, hilo)
+			_r(img, 18, 0, 10, 1, hilo_cl)
+		_:
+			# brazos junto al cuerpo, hilos colgando de los dedos
+			_r(img, 27, 20 + oy, 2, 10, tela)
+			_r(img, 16, 20 + oy, 2, 10, tela)
+			_r(img, 27, 30 + oy, 2, 2, piel)
+			_r(img, 16, 30 + oy, 2, 2, piel)
+			for d in 6 + fase:
+				_p(img, 28, 32 + oy + d, hilo)
+				_p(img, 17, 32 + oy + d, hilo)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Lobo de sombra: oscuro, con ojos que brillan y humo en el lomo
 func lobo(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)

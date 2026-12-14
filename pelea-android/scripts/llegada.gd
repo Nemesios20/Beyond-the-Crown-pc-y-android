@@ -22,10 +22,12 @@ const TITULOS := {
 	"mano1b": "Lo que el cristal despertó",
 	"mano2": "La que teje en la oscuridad",
 	"mano2b": "Sin velo, sin piedad",
+	"final": "Uno de los ocho",
+	"final2": "La línea que nadie le dio",
 }
 ## Color de cada jefe que no es una persona
 const COLORES := {"golem": "#6ac060", "guardian": "#4a6ad0", "caudillo": "#ff8a30", "mercader": "#e0b040",
-	"mano1": "#b060ff", "mano1b": "#c070ff", "mano2": "#b070ff", "mano2b": "#ff60c0", "traidor": "#8040c0", "villano": "#ff3058"}
+	"mano1": "#b060ff", "mano1b": "#c070ff", "mano2": "#b070ff", "mano2b": "#ff60c0", "final": "#a050ff", "final2": "#ff3080", "traidor": "#8040c0", "villano": "#ff3058"}
 
 const DURA := 2.4
 var tex: Texture2D

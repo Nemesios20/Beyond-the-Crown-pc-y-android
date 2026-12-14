@@ -43,7 +43,7 @@ const ESTILO_JEFE := {"rival": ["jefe_duelo", "jefe_combo"], "prefecto": ["jefe_
 	"examinador": ["jefe_duelo", "jefe_combo"], "campeon": ["jefe_duelo", "jefe_combo", "jefe_tormenta"],
 	"golem": ["jefe_coloso", "jefe_tormenta"], "guardian": ["jefe_coloso", "jefe_tormenta"], "capitan": ["jefe_corte", "jefe_combo"],
 	"mercader": ["jefe_corte", "jefe_tormenta"], "caudillo": ["jefe_coloso", "jefe_combo"], "mano1": ["jefe_combo"],
-	"mano1b": ["mano_espejo"], "mano2": ["jefe_tormenta"], "mano2b": ["mano_red"], "traidor": ["jefe", "jefe_tormenta"]}
+	"mano1b": ["mano_espejo"], "mano2": ["jefe_tormenta"], "mano2b": ["mano_red"], "final": ["villano_eclipse"], "final2": ["villano_eco"], "traidor": ["jefe", "jefe_tormenta"]}
 const LARGO := 1.4  # cada plano dura un 40 % más (v0.6.0: más despacio)
 const Rayo := preload("res://scripts/rayo.gd")
 var modo := "jefe"

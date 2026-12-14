@@ -204,12 +204,12 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 			# la primera mano del villano
 			return ["Garran · La Mano Derecha", Color("#c080ff"), Arte.mano1("quieto", 0, Juego.partida.get("garran_abismo", false)), true]
 		"sorel":
-			# la segunda mano del villano; sin máscara cuando ya la venciste
-			var sin_velo: bool = Juego.partida.get("sorel_sin_velo", false)
-			var ex3 := {"capa": Color("#3a1a5a")} if not sin_velo else {"capa": Color("#5a0a4a")}
-			if not sin_velo:
-				ex3["mascara"] = Color("#d8d0e8")
-			return ["Sorel · La Mano Izquierda", Color("#d0a0ff"), Arte.retrato(Juego.ap_sorel(), Color("#1c1430"), Color("#b070ff"), ex3.merged(cara, true)), true]
+			# la segunda mano del villano, con su propio dibujo; con la máscara rota cuando ya la venciste
+			return ["Sorel · La Mano Izquierda", Color("#d0a0ff"), Arte.sorel("quieto", 0, Juego.partida.get("sorel_sin_velo", false)), true]
+		"final":
+			# el villano verdadero, ya sin capucha
+			var tf: Dictionary = h.get("traidor", {})
+			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.retrato(tf, Color("#2a1838"), Color("#8040c0"), {"capa": Color("#1a0c24"), "enfadado": true}.merged(cara, true)), true]
 		"traidor":
 			# el villano verdadero: capucha y ojos rojos; nadie le ve la cara hasta el final
 			var tr: Dictionary = h.get("traidor", {})

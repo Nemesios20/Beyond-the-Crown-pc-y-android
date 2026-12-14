@@ -13,7 +13,7 @@ const ORO_LUZ := Color("#ffd65a")
 
 var modo := "voz"
 
-const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2"}
+const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2", "revive": "cima", "libera": "cima"}
 
 func _ready() -> void:
 	Juego.asegurar_traidor()
@@ -65,6 +65,18 @@ func _planos() -> Array:
 				["devora", 8.0, "«No... todavía no. Padre dijo que solo en caso de...» El cristal le trepa por el brazo y le cubre los hombros."],
 				["abismo", 7.0, "Garran se levanta, más grande que antes. Ya no es la Mano Derecha: es el Brazo del Abismo."],
 			]
+		"revive":
+			r = [
+				["cae", 6.0, "{T} cae de rodillas en el centro del círculo... y empieza a reírse."],
+				["linea", 8.0, "«¿Creíste que era todo?» Una línea nueva se le abre en la cara: morada, torcida, hecha a la fuerza. Una que nadie le dio."],
+				["cane", 8.0, "De la manga saca una Magic Cane negra, llena de espinas. No la hizo ningún dios: la hizo él. «Hasta aquí llegaste.»"],
+			]
+		"libera":
+			r = [
+				["tiron", 6.0, "Entre las quince varas encadenadas, una tira de sus cadenas: {VARA}."],
+				["rompe", 7.0, "Las cadenas rojas estallan. {VARA} cruza el cielo como una estrella y vuelve a tu mano."],
+				["grito", 6.0, "{T} mira el anillo de varas. Le falta una."],
+			]
 		"transforma2":
 			r = [
 				["grieta", 6.0, "La máscara de Sorel se raja. Por la grieta asoma un hilo de luz violeta."],
@@ -100,6 +112,20 @@ func _empezar_plano() -> void:
 			sacudida = 0.6
 			Sonido.tocar("retumbo", 0.8)
 		"grieta": Sonido.tocar("golpe_fuerte", 1.1)
+		"cae": Sonido.tocar("golpe_fuerte", 0.7)
+		"linea":
+			sacudida = 0.4
+			Sonido.tocar("sello", 0.6)
+		"cane":
+			sacudida = 0.5
+			Sonido.tocar("poder", 0.5)
+			Sonido.repetir("retumbo", 2, 1.2, 0.8)
+		"tiron": Sonido.repetir("cadenas", 3, 0.8, 1.0)
+		"rompe":
+			sacudida = 0.5
+			Sonido.tocar("logro", 1.0)
+			Sonido.tocar("poder", 1.2)
+		"grito": Sonido.tocar("retumbo", 0.7)
 		"hilos": Sonido.repetir("cadenas", 3, 1.6, 1.2)
 
 func _draw() -> void:
@@ -130,6 +156,12 @@ func _draw() -> void:
 		"devora": _garran(w, hh, 1)
 		"abismo": _garran(w, hh, 2)
 		"grieta": _sorel(w, hh, 0)
+		"cae": _cima(w, hh, 0)
+		"linea": _cara_linea(w, hh)
+		"cane": _cima(w, hh, 1)
+		"tiron": _anillo_varas(w, hh, 0)
+		"rompe": _anillo_varas(w, hh, 1)
+		"grito": _cima(w, hh, 2)
 		"hilos": _sorel(w, hh, 1)
 		"tejedora": _sorel(w, hh, 2)
 	draw_set_transform(Vector2.ZERO)
@@ -538,8 +570,8 @@ func _sorel(w: float, hh: float, fase: int) -> void:
 			for r2 in 3:
 				var fz := fmod(total * 0.8 + r2 / 3.0, 1.0)
 				draw_arc(c + Vector2(0, -110 - flota), 40 + fz * 160, 0, TAU, 40, Color(ROSA, 0.35 * (1.0 - fz)), 3)
-	var tex: Texture2D = Arte.personaje(Juego.ap_sorel(), ropa_s, ador, "quieto", int(total * 4) % 4, ex)
-	var esc: float = 3.4 if fase < 2 else 3.4 + clamp(t / 2.0, 0.0, 1.0) * 0.6
+	var tex: Texture2D = Arte.sorel("magia" if fase == 1 else "quieto", int(total * 3), fase == 2)
+	var esc: float = 3.0 if fase < 2 else 3.0 + clamp(t / 2.0, 0.0, 1.0) * 0.5
 	var tw: float = tex.get_width() * esc
 	var th: float = tex.get_height() * esc
 	draw_texture_rect(tex, Rect2(c.x - tw / 2, c.y - th - flota, -tw, th), false)
@@ -548,3 +580,125 @@ func _sorel(w: float, hh: float, fase: int) -> void:
 		var cara := Vector2(c.x, c.y - th * 0.78)
 		draw_line(cara + Vector2(-6, -10), cara + Vector2(4, 12), Color(VIOLETA, 0.6 + 0.4 * sin(total * 9.0)), 2)
 	_persona("heroe", Vector2(w * 0.16, suelo + 4), 2.6, "quieto", 1)
+
+
+# ---------------------------------------------------------
+# v0.7.9 · La cima del castillo
+# ---------------------------------------------------------
+const ROJO_H := Color("#ff3058")
+## La cima: el villano en el centro del anillo de varas. fase 0 = de rodillas; 1 = saca su
+## Magic Cane maldita; 2 = el anillo con un hueco (tu vara ya no está)
+func _cima(w: float, hh: float, fase: int) -> void:
+	_cielo(w, hh, Color("#08040e"), Color("#2a0a1a"))
+	_estrellas(w, hh * 0.6, 40, 7)
+	var suelo := hh * 0.72
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#2a2030"))
+	draw_rect(Rect2(0, suelo, w, 3), Color("#4a3a58"))
+	var c := Vector2(w * 0.5, suelo)
+	# el anillo de las quince varas, atadas con cadenas rojas
+	var falta: int = int(Juego.heroe.get("vara", -1)) if fase == 2 else -1
+	_varas_anillo(c + Vector2(0, -110), 150.0, 46.0, falta, fase == 1)
+	var pose := "dolor" if fase == 0 else "magia"
+	var ex := {"capa": Color("#1a0c24"), "enfadado": true}
+	if fase >= 1:
+		ex["varita"] = ROJO_H
+		ex["estilo_vara"] = "maldita1"
+	_persona("traidor", c + Vector2(0, 4), 3.0 if fase == 0 else 3.2, pose, -1, ex)
+	if fase == 1:
+		# la Magic Cane maldita: un relámpago rojo hacia arriba y espinas de luz
+		var punta := c + Vector2(-28, -120)
+		for k in 6:
+			var ang := -PI / 2 + (k - 2.5) * 0.3
+			draw_line(punta, punta + Vector2.from_angle(ang) * (30 + 20 * sin(total * 8 + k)), Color(ROJO_H, 0.7), 2)
+		draw_circle(punta, 10 + 4 * sin(total * 10), Color(ROJO_H, 0.5))
+		if fmod(total, 0.6) < 0.08:
+			draw_rect(Rect2(0, 0, w, hh), Color(ROJO_H, 0.18))
+	if fase == 0:
+		# la risa: pequeñas sacudidas
+		for k in 3:
+			var fz := fmod(total * 1.4 + k / 3.0, 1.0)
+			draw_arc(c + Vector2(0, -60), 20 + fz * 60, 0, TAU, 30, Color(MORADO, 0.3 * (1.0 - fz)), 2)
+	if fase == 2:
+		var bri := 0.5 + 0.5 * sin(total * 5.0)
+		draw_rect(Rect2(0, 0, w, hh), Color(ROJO_H, 0.06 * bri))
+	_persona("heroe", Vector2(w * 0.14, suelo + 4), 2.6, "quieto", 1)
+
+## Las quince Magic Canes en un anillo (con su color); "falta" deja un hueco; "rojas" las tiñe
+func _varas_anillo(c: Vector2, rx: float, ry: float, falta: int, rojas: bool) -> void:
+	for i in 15:
+		var ang: float = TAU * i / 15.0 + total * 0.25
+		var p := c + Vector2(cos(ang) * rx, sin(ang) * ry)
+		if i == falta:
+			draw_circle(p, 4, Color(1, 1, 1, 0.15))
+			continue
+		var col := Color(Mundo.VARAS[i][6]) if i < Mundo.VARAS.size() else Color.WHITE
+		if rojas:
+			col = col.lerp(ROJO_H, 0.7)
+		draw_line(p + Vector2(0, 14), p + Vector2(0, -12), Color("#5a3a2a"), 3)
+		draw_circle(p + Vector2(0, -13), 5, col)
+		draw_circle(p + Vector2(0, -13), 10, Color(col, 0.25))
+		# la cadena roja hacia el centro
+		draw_line(p, c + Vector2(0, 40), Color(ROJO_H, 0.35), 1)
+
+## Primer plano: la cara del villano y la línea prohibida que se le abre
+func _cara_linea(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#0a0410"), Color("#2a0818"))
+	var tr: Dictionary = Juego.heroe.get("traidor", {})
+	var tex := Arte.retrato(tr, Color("#2a1838"), Color("#8040c0"), {"capa": Color("#1a0c24"), "enfadado": true})
+	var esc: float = 4.2 + clamp(t / 8.0, 0.0, 1.0) * 0.8
+	var tw: float = tex.get_width() * esc
+	var th: float = tex.get_height() * esc
+	var pos := Vector2(w / 2 - tw / 2, hh * 0.46 - th / 2)
+	draw_texture_rect(tex, Rect2(pos, Vector2(tw, th)), false)
+	# la línea: baja por la mejilla en zigzag, a medida que avanza la escena
+	var u: float = clamp((t - 1.0) / 4.0, 0.0, 1.0)
+	var p0 := pos + Vector2(tw * 0.62, th * 0.36)
+	var pts := PackedVector2Array([p0])
+	var p := p0
+	for k in int(8 * u) + 1:
+		p += Vector2((6 if k % 2 == 0 else -4) * esc * 0.5, 5 * esc * 0.5)
+		pts.append(p)
+	if pts.size() > 1:
+		draw_polyline(pts, Color(MORADO, 0.5), 6)
+		draw_polyline(pts, Color("#e0b0ff"), 2)
+	if u > 0.0 and u < 1.0 and fmod(total, 0.3) < 0.1:
+		draw_rect(Rect2(0, 0, w, hh), Color(MORADO, 0.15))
+
+## Tu Magic Cane tira de sus cadenas (fase 0) y se libera y vuela hacia ti (fase 1)
+func _anillo_varas(w: float, hh: float, fase: int) -> void:
+	_cielo(w, hh, Color("#08040e"), Color("#2a0a1a"))
+	_estrellas(w, hh * 0.6, 40, 11)
+	var suelo := hh * 0.72
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#2a2030"))
+	var vi: int = max(0, int(Juego.heroe.get("vara", 0)))
+	var col := Color(Mundo.VARAS[vi][6])
+	var c := Vector2(w * 0.6, hh * 0.34)
+	_varas_anillo(c, 140.0, 40.0, vi, true)
+	var ang: float = TAU * vi / 15.0 + total * 0.25
+	var pv := c + Vector2(cos(ang) * 140.0, sin(ang) * 40.0)
+	var mano := Vector2(w * 0.17, suelo - 70)
+	if fase == 0:
+		# tiembla y tira de la cadena
+		pv += Vector2(sin(total * 40.0) * 3, 0)
+		draw_line(pv, c + Vector2(0, 40), ROJO_H, 2 + 2 * abs(sin(total * 6.0)))
+	else:
+		var u: float = ease(clamp(t / 2.5, 0.0, 1.0), 0.5)
+		if t < 0.4:
+			# las cadenas estallan
+			for k in 10:
+				var a2 := TAU * k / 10.0
+				draw_line(pv, pv + Vector2.from_angle(a2) * 60 * (t / 0.4), Color(ROJO_H, 1.0 - t / 0.4), 2)
+			draw_rect(Rect2(0, 0, w, hh), Color(1, 1, 1, 0.6 * (1.0 - t / 0.4)))
+		var antes := pv
+		pv = pv.lerp(mano, u)
+		# estela de su color
+		for k in 12:
+			draw_circle(antes.lerp(pv, k / 12.0), 2 + k * 0.4, Color(col, 0.15 + k * 0.04))
+		if u >= 1.0:
+			for r2 in 3:
+				var fz := fmod(total * 1.2 + r2 / 3.0, 1.0)
+				draw_arc(mano, 10 + fz * 80, 0, TAU, 30, Color(col, 0.6 * (1.0 - fz)), 2)
+	draw_line(pv + Vector2(0, 14), pv + Vector2(0, -12), Color("#5a3a2a"), 3)
+	draw_circle(pv + Vector2(0, -13), 6, col)
+	draw_circle(pv + Vector2(0, -13), 14, Color(col, 0.3))
+	_persona("heroe", Vector2(w * 0.14, suelo + 4), 2.6, "magia" if fase == 1 and t > 2.5 else "quieto", 1)

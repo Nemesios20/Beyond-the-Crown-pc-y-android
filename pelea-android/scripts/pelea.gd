@@ -15,7 +15,7 @@ var llegada_cartel := "¡JEFE!"
 var llegada_nombre := ""
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo", "mano2": "Sorel, la Mano Izquierda", "mano2b": "Sorel, la Tejedora del Velo"}
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo", "mano2": "Sorel, la Mano Izquierda", "mano2b": "Sorel, la Tejedora del Velo", "final": "El villano", "final2": "El villano"}
 
 var etapa := 0
 var mundo: Node2D
@@ -226,7 +226,7 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
-	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival", "mano1", "mano1b", "mano2", "mano2b"]:
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival", "mano1", "mano1b", "mano2", "mano2b", "final", "final2"]:
 		print("FALLO UNO CONTRA UNO: apareció ", tipo)
 		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
 	if mini.get("solo", false) and equipo == 1 and tipo in ["campeon", "examinador"]:
@@ -324,6 +324,7 @@ func _process(delta: float) -> void:
 	_actualizar_proyectiles(delta)
 	_actualizar_recogibles(delta)
 	_actualizar_efectos(delta)
+	_actualizar_zonas(delta)
 	_camara(delta)
 	_oleadas(delta)
 	_revisar_despertar()
@@ -594,6 +595,9 @@ func _entrada_jefe(t: String) -> void:
 		nombre = Juego.heroe["rival"]["nombre"] + " · tu rival"
 	elif t == "villano":
 		nombre = Juego.heroe["villano"]["nombre"] + " de " + Juego.heroe["villano"]["reino"]
+	elif t in ["final", "final2"]:
+		Juego.asegurar_traidor()
+		nombre = Juego.heroe["traidor"]["nombre"] + (", " + Juego.heroe["traidor"]["puesto"] if t == "final" else ", la Línea Prohibida")
 	var cartel := "¡JEFE!"
 	if t == "capitan":
 		cartel = "¡MINIJEFE!"
@@ -1001,6 +1005,32 @@ func golpe_escuela(h) -> void:
 	destellar(Color.WHITE, 0.4)
 	hitstop = 0.15
 
+## v0.7.9 · El villano final también usa Segunda Piel e INVOCAR
+func villano_poder(v, que: String) -> void:
+	var col: Color = Color(v.adorno)
+	if que == "piel":
+		anunciar("¡SEGUNDA PIEL!", "%s se envuelve en magia prohibida" % Juego.heroe["traidor"]["nombre"], col, 1.6)
+		destellar(col, 0.6)
+		Sonido.tocar("poder", 0.6)
+		_estallido(v.p, col)
+		shake = 0.4
+	else:
+		anunciar("¡INVOCAR!", "La Magic Cane que nadie bendijo despierta", col, 1.8)
+		destellar(col, 0.9)
+		Sonido.tocar("poder", 0.45)
+		Sonido.repetir("campana", 3, 0.4, 0.6)
+		shake = 0.7
+		pausa_t = 0.6
+		# una fila de sellos cruza todo el suelo, de un lado a otro
+		# deja un hueco seguro (al azar) para que se pueda esquivar
+		var hueco: int = randi() % 7 + 1
+		for k in 9:
+			if k == hueco or k == hueco + 1:
+				continue
+			var x: float = cam + 30 + k * (ancho_vista() - 60) / 8.0
+			for fila in 2:
+				zona(v, Vector2(x, 128 + fila * 30), 24.0, 1.2 + k * 0.12, v.dano * 0.7, "derriba", col, "sello")
+
 func anunciar_poder(titulo: String, nombre: String, desc: String, color: Color) -> void:
 	anunciar(titulo, nombre + "\n" + desc, color, 1.8)
 	destellar(color, 0.8)
@@ -1197,6 +1227,7 @@ func enemigo_vencido(a) -> void:
 				"caudillo": Juego.logro("caudillo")
 				"mano1b": Juego.logro("mano1")
 				"mano2b": Juego.logro("mano2")
+				"final2": Juego.logro("final")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:
@@ -1288,6 +1319,102 @@ class Onda extends Node2D:
 		if relleno:
 			draw_circle(Vector2.ZERO, r, Color(color, 0.35 * (1.0 - k)))
 		draw_arc(Vector2.ZERO, r, 0, TAU, 28, Color(color, 1.0 - k), 2.0 * (1.0 - k) + 0.6)
+
+## v0.7.9 · Zona de peligro en el suelo: se avisa, y al cabo de "retraso" segundos
+## golpea a quien esté dentro. Formas: "red" (telaraña de Sorel), "pilar" (hilos o
+## luz que caen del techo) y "sello" (círculo de runas del villano).
+class Zona extends Node2D:
+	var color := Color.WHITE
+	var radio := 26.0
+	var retraso := 0.9
+	var forma := "red"
+	var t := 0.0
+	var dur := 1.3
+	func _process(d: float) -> void:
+		t += d
+		if t >= dur:
+			queue_free()
+		queue_redraw()
+	func _draw() -> void:
+		var aviso: float = clamp(t / retraso, 0.0, 1.0)
+		var fin: float = clamp((t - retraso) / (dur - retraso), 0.0, 1.0)
+		var a: float = 1.0 - fin
+		draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.45))
+		match forma:
+			"red":
+				for k in 8:
+					var ang := TAU * k / 8.0
+					draw_line(Vector2.ZERO, Vector2.from_angle(ang) * radio * aviso, Color(color, 0.8 * a), 1.0)
+				for r in 3:
+					var pts := PackedVector2Array()
+					for k in 9:
+						pts.append(Vector2.from_angle(TAU * k / 8.0) * radio * aviso * (r + 1) / 3.0)
+					draw_polyline(pts, Color(color, 0.7 * a), 1.0)
+			"sello":
+				draw_arc(Vector2.ZERO, radio, 0, TAU, 32, Color(color, 0.9 * a), 2.0)
+				draw_arc(Vector2.ZERO, radio * 0.7, 0, TAU, 32, Color(color, 0.6 * a), 1.0)
+				for k in 6:
+					var ang := TAU * k / 6.0 + t * 2.0
+					draw_rect(Rect2(Vector2.from_angle(ang) * radio * 0.85 - Vector2(2, 2), Vector2(4, 4)), Color(color.lightened(0.4), a))
+				draw_circle(Vector2.ZERO, radio * aviso, Color(color, 0.15 * a))
+			_:
+				draw_arc(Vector2.ZERO, radio * 0.6, 0, TAU, 24, Color(color, 0.8 * a), 1.5)
+		draw_set_transform(Vector2.ZERO)
+		if t >= retraso and fin < 1.0:
+			if forma == "pilar":
+				# columna de hilos o de luz que cae del techo
+				for k in 5:
+					var x: float = (k - 2) * radio * 0.25
+					draw_line(Vector2(x, -170), Vector2(x, 0), Color(color.lightened(0.3), a), 2.0 if k == 2 else 1.0)
+				draw_rect(Rect2(-radio * 0.5, -170, radio, 170), Color(color, 0.18 * a))
+			elif forma == "sello":
+				draw_rect(Rect2(-radio * 0.6, -150 * (1.0 - fin), radio * 1.2, 150 * (1.0 - fin)), Color(color.lightened(0.3), 0.45 * a))
+			else:
+				draw_circle(Vector2(0, -3), radio * 0.3 * a, Color(color.lightened(0.5), 0.5 * a))
+
+## Un hilo que se ve un instante entre dos puntos (cuando Sorel se mueve por sus hilos)
+func hilo_visible(desde: Vector2, hasta: Vector2, color: Color) -> void:
+	var l := Line2D.new()
+	l.points = PackedVector2Array([desde + Vector2(0, -30), hasta + Vector2(0, -30)])
+	l.width = 1.5
+	l.default_color = color.lightened(0.3)
+	l.z_index = 401
+	mundo.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+var zonas: Array = []
+func zona(autor, pos: Vector2, radio: float, retraso: float, dano: float, efecto: String, color: Color, forma: String) -> void:
+	var z := Zona.new()
+	z.position = pos
+	z.color = color
+	z.radio = radio
+	z.retraso = retraso
+	z.forma = forma
+	z.dur = retraso + 0.4
+	z.z_index = 3
+	mundo.add_child(z)
+	zonas.append({"n": z, "autor": autor, "t": 0.0, "retraso": retraso, "radio": radio, "dano": dano, "efecto": efecto, "pos": pos, "hecho": false, "color": color})
+
+func _actualizar_zonas(delta: float) -> void:
+	for zz in zonas.duplicate():
+		zz["t"] += delta
+		if not zz["hecho"] and zz["t"] >= zz["retraso"]:
+			zz["hecho"] = true
+			var autor = zz["autor"]
+			if is_instance_valid(autor):
+				Sonido.tocar("golpe", 0.7)
+				for o in rivales_de(autor):
+					var d: Vector2 = o.p - zz["pos"]
+					if abs(d.x) < zz["radio"] and abs(d.y) < zz["radio"] * 0.5 and o.z < 6:
+						o.recibir(zz["dano"], sign(d.x) if d.x != 0 else 1.0, 20, zz["efecto"] == "derriba", autor)
+						if zz["efecto"] == "atrapa" and o.vida > 0:
+							o.congelado = max(o.congelado, 0.7)
+			for k in 6:
+				_particula(zz["pos"], Vector2(randf_range(-60, 60), randf_range(-80, -20)), zz["color"], 0.35)
+		if zz["t"] > zz["retraso"] + 0.5:
+			zonas.erase(zz)
 
 ## Chispa que vuela con velocidad propia (para que las explosiones de magia se abran)
 func _particula(pos: Vector2, vel: Vector2, color: Color, vida: float = 0.4, escala: float = 1.0, gravedad: float = 0.0) -> void:
@@ -1508,6 +1635,16 @@ func _bot() -> void:
 		return
 	var dx: float = obj.p.x - heroe.p.x
 	var dy: float = obj.p.y - heroe.p.y
+	# como una persona que ve el aviso: si está encima de una zona que va a golpear, sale de ella
+	for zz in zonas:
+		if not zz["hecho"] and zz["retraso"] - zz["t"] < 0.6:
+			var dz: Vector2 = heroe.p - zz["pos"]
+			if abs(dz.x) < zz["radio"] + 4 and abs(dz.y) < zz["radio"] * 0.5 + 4:
+				Input.action_press("aba" if dz.y >= 0 else "arr")
+				Input.action_press("der" if dz.x >= 0 else "izq")
+				if f % 8 == 0:
+					Input.action_press("esquive")
+				return
 	if abs(dy) > 4:
 		Input.action_press("aba" if dy > 0 else "arr")
 	if abs(dx) > 16:
