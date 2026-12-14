@@ -234,15 +234,15 @@ const CANCIONES = {
     acordes: [0, 4, 5, 3, 0, 4, 3, 4],
     mel: "4:4 2:2 4:2 7:8|6:4 5:2 4:2 4:8|5:4 4:2 2:2 0:8|3:6 2:2 1:8|4:4 2:2 4:2 7:6 8:2|9:4 8:2 7:2 6:8|5:4 6:2 5:2 3:4 2:4|1:12 r:4",
   },
-  juramento: { // el juramento de los ocho: heroica
-    clave: "D", modo: "mayor", bpm: 104, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
-    acordes: [0, 3, 4, 0, 5, 3, 4, 4],
-    mel: "0:4 4:4 7:6 6:2|5:4 7:4 9:8|8:4 7:4 6:4 4:4|7:12 r:4|9:4 7:2 9:2 10:8|8:4 7:2 5:2 7:8|6:2 7:2 8:2 9:2 8:4 6:4|7:12 r:4",
+  juramento: { // el juramento de los ocho: solemne, sabiendo que van a la guerra (v0.7.6)
+    clave: "C", modo: "menor", bpm: 84, bat: "marcha", bajo: "largo", acomp: "pad", lider: "square",
+    acordes: [0, 5, 2, 6, 0, 5, 3, 4],
+    mel: "4:8 3:4 4:4|5:8 4:8|2:4 4:4 7:8|6:12 r:4|7:6 6:2 5:8|5:4 4:4 3:8|3:4 4:4 5:4 6:4|7:12 r:4",
   },
-  vuelo: { // volar en escoba hacia el castillo: rápida y abierta
-    clave: "E", modo: "lidio", bpm: 132, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "square",
-    acordes: [0, 1, 0, 1, 5, 3, 1, 4],
-    mel: "0:2 2:2 4:2 7:2 9:4 7:4|8:4 7:2 5:2 4:8|0:2 2:2 4:2 7:2 9:4 11:4|10:8 r:8|12:4 11:2 9:2 7:4 9:4|10:4 9:2 7:2 5:8|6:2 7:2 8:2 9:2 8:4 6:4|4:12 r:4",
+  vuelo: { // volar hacia el castillo del villano: tensa y épica (v0.7.6)
+    clave: "D", modo: "armonico", bpm: 120, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "sawtooth",
+    acordes: [0, 5, 3, 4, 0, 5, 6, 4],
+    mel: "0:4 4:4 7:4 6:4|5:8 4:4 3:4|3:4 4:2 5:2 7:8|6:12 r:4|7:4 9:2 10:2 11:8|10:4 9:4 7:8|8:2 7:2 6:2 5:2 4:4 3:4|4:12 r:4",
   },
   castillo: { // el castillo del cielo: misteriosa
     clave: "B", modo: "menor", bpm: 100, bat: "suave", bajo: "caminata", acomp: "pad", lider: "triangle",

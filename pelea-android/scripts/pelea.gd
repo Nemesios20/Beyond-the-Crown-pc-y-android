@@ -600,7 +600,7 @@ func _entrada_jefe(t: String) -> void:
 		cartel = mini.get("cartel", "¡DUELO!")
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
 	Sonido.musica(_musica_jefe())
-	Sonido.tocar("alarma")
+	Sonido.repetir("alarma", 3, 0.9)
 	shake = 0.4
 
 ## En las ruinas sigue sonando la canción del jugador también con el jefe

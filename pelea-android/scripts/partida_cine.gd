@@ -73,16 +73,16 @@ func _empezar_plano() -> void:
 	super._empezar_plano()
 	match planos[n][0]:
 		"voz_ojos":
-			Sonido.tocar("latido", 1.0)
+			Sonido.repetir("latido", 4, 1.1)
 		"voz_habla":
 			sacudida = 0.2
 			Sonido.tocar("poder", 0.5)
 		"voz_fin": Sonido.tocar("viento", 1.2)
-		"juran": Sonido.tocar("coro", 1.0)
+		"juran": Sonido.repetir("coro", 2, 3.2)
 		"luz":
 			sacudida = 0.2
 			Sonido.tocar("logro", 0.8)
-		"despegan", "nubes": Sonido.tocar("viento", 1.0)
+		"despegan", "nubes": Sonido.repetir("viento", 3, 2.6)
 		"castillo":
 			sacudida = 0.3
 			Sonido.tocar("retumbo", 1.0)
@@ -145,15 +145,24 @@ func _nube(c: Vector2, ancho: float, col: Color) -> void:
 		draw_circle(c + Vector2(dx, -abs(k - 2) * -3.0 - (8 if k == 2 else 0)), ancho * (0.22 if k != 2 else 0.3), col)
 
 ## Una silueta sencilla (para gente sin aspecto guardado: padres, campeones)
+var _figuras := {}
+
+## Alguien sin nombre (otro Visionario, tus padres, los reyes de luz): usa el mismo
+## muñeco que todos los personajes del juego, con su ropa de un color.
 func _figura(pie: Vector2, esc: float, ropa_c: Color, pelo: Color, mira: int = 1, alto: float = 1.0) -> void:
-	var cuerpo := 24.0 * esc * alto
-	draw_rect(Rect2(pie.x - 6 * esc, pie.y - cuerpo, 12 * esc, cuerpo - 6 * esc), ropa_c)
-	draw_rect(Rect2(pie.x - 5 * esc, pie.y - 7 * esc, 4 * esc, 7 * esc), ropa_c.darkened(0.4))
-	draw_rect(Rect2(pie.x + 1 * esc, pie.y - 7 * esc, 4 * esc, 7 * esc), ropa_c.darkened(0.4))
-	var cab := Vector2(pie.x, pie.y - cuerpo - 6 * esc)
-	draw_circle(cab, 6.5 * esc, Color("#e0b090"))
-	draw_rect(Rect2(cab.x - 7 * esc, cab.y - 7 * esc, 14 * esc, 5 * esc), pelo)
-	draw_rect(Rect2(cab.x + (2 if mira > 0 else -4) * esc, cab.y - 1 * esc, 2 * esc, 2 * esc), Color("#1a1024"))
+	var clave := ropa_c.to_html(false) + pelo.to_html(false)
+	if not _figuras.has(clave):
+		var ap: Dictionary = Juego.apariencia_al_azar()
+		ap["adulto"] = true
+		_figuras[clave] = ap
+	var c := Color(ropa_c, 1.0)
+	var tex := Arte.personaje(_figuras[clave], c, c.lightened(0.45), "quieto", int(total * 3), {})
+	var w: float = tex.get_width() * esc * 0.92
+	var hh: float = tex.get_height() * esc * 0.92 * (1.0 + (alto - 1.0) * 0.3)
+	var rect := Rect2(pie.x - w / 2, pie.y - hh, w, hh)
+	if mira < 0:
+		rect.size.x = -w
+	draw_texture_rect(tex, rect, false, Color(1, 1, 1, ropa_c.a))
 
 ## Una escoba con alguien encima, volando hacia la derecha
 func _escoba(c: Vector2, esc: float, quien: String, col: Color) -> void:
@@ -304,9 +313,9 @@ func _juramento(w: float, hh: float, fase: int) -> void:
 		if q == "":
 			if k < 4:
 				# un Visionario sin nombre: túnica blanca con borde de oro
-				_figura(Vector2(x, y), esc, Color("#d8d0e0"), Color("#9a9aa8"), 1 if x < cx else -1, 1.15)
+				_figura(Vector2(x, y), esc, Color("#d8d0e0").darkened(0.08 * k), Color("#9a9aa8"), 1 if x < cx else -1, 1.15)
 			else:
-				_figura(Vector2(x, y), esc, Color("#8a3a3a"), Color("#2a1a1a"), 1 if x < cx else -1)
+				_figura(Vector2(x, y), esc, Color("#8a3a3a").lightened(0.06 * k), Color("#2a1a1a"), 1 if x < cx else -1)
 		else:
 			_persona(q, Vector2(x, y), esc, "magia" if fase >= 1 else "quieto", 1 if x < cx else -1)
 		if fase >= 1:
@@ -319,7 +328,7 @@ func _juramento(w: float, hh: float, fase: int) -> void:
 		for k in 5:
 			var ang := TAU * k / 5.0 - PI / 2 + total * 0.2
 			var p := Vector2(cx, suelo - 110) + Vector2(cos(ang), sin(ang) * 0.45) * 120
-			_figura(p, 1.6, Color(ORO_LUZ, 0.25), Color(1, 1, 1, 0.2), 1, 1.1)
+			_figura(p, 1.6, Color(ORO_LUZ.darkened(0.05 * k), 0.25), Color(1, 1, 1, 0.2), 1, 1.1)
 
 # ---------------------------------------------------------
 # El vuelo y el castillo

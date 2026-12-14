@@ -227,13 +227,13 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 ## Efectos de sonido según lo que cuenta la línea (campanas, truenos, puertas…)
 func _sonido_de_linea(t: String) -> void:
 	if "campana" in t:
-		Sonido.tocar("campana", 1.0)
+		Sonido.repetir("campana", 2, 2.8)
 	elif "cadena" in t:
 		Sonido.tocar("cadenas", 1.0)
 	elif "tiembla" in t or "temblor" in t or "estruendo" in t or "explota" in t:
 		Sonido.tocar("retumbo", 1.0)
 	elif "viento" in t:
-		Sonido.tocar("viento", 1.0)
+		Sonido.repetir("viento", 2, 2.5)
 	elif "sangre" in t and "gota" in t:
 		Sonido.tocar("gota", 1.0)
 

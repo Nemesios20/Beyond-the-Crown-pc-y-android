@@ -303,6 +303,21 @@ func _captura(que: String) -> void:
 					break
 				pc.n += 1
 				pc._empezar_plano()
+		"vara_noble", "vara_ciudad":
+			Juego.heroe["clase"] = "Noble" if que == "vara_noble" else "Clase normal"
+			Juego.heroe["vara"] = 3
+			var vn = VaraCine.new()
+			add_child(vn)
+			for k in 4:
+				await get_tree().create_timer(3.0).timeout
+				if not is_instance_valid(vn):
+					break
+				vn.n += 1
+				vn._empezar_plano()
+		"intro_corta":
+			var ic = Intro.new()
+			ic.planos = Intro.PLANOS_CORTA
+			add_child(ic)
 		"pelea_mano":
 			Juego.asegurar_traidor()
 			Juego.heroe["piel_ok"] = true
@@ -966,6 +981,10 @@ func _escenas_galeria() -> Array:
 	return [
 		["Cinemáticas", [
 			["Introducción completa", func(): _ver_cine(Intro.new())],
+			["Introducción corta", func():
+				var ic = Intro.new()
+				ic.planos = Intro.PLANOS_CORTA
+				_ver_cine(ic)],
 			["Historia del mundo", func():
 				var it = Intro.new()
 				_ver_cine(it)
@@ -1144,7 +1163,7 @@ func titulo() -> void:
 		fila1.add_theme_constant_override("separation", 8)
 	var bn := _boton(fila1, "Nueva historia", func():
 		empezar_en = 0
-		intro(creador), 40)
+		intro(creador, true), 40)
 	var con_capitulos := Juego.capitulos_abiertos() >= 2
 	bn.custom_minimum_size.x = 180 if con_capitulos else (200 if Juego.hay_partida() else 230)
 	if con_capitulos:
@@ -1157,7 +1176,7 @@ func titulo() -> void:
 	fila2.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila2.add_theme_constant_override("separation", 6)
 	vb.add_child(fila2)
-	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Dificultad: " + Juego.DIFICULTADES[Juego.dificultad()], _cambiar_dificultad], ["Cómo jugar", como_jugar], ["Introducción", func(): intro(titulo)]]
+	var chicos := [["Logros %d/%d" % [Juego.logros_conseguidos(), Juego.LOGROS.size()], logros], ["Dificultad: " + Juego.DIFICULTADES[Juego.dificultad()], _cambiar_dificultad], ["Cómo jugar", como_jugar], ["Historia del mundo", func(): intro(titulo)]]
 	for ch in chicos:
 		var b := _boton(fila2, ch[0], ch[1], 30)
 		b.custom_minimum_size.x = 112
@@ -1219,8 +1238,10 @@ func _capitulo_guardado() -> int:
 	return 1
 
 ## La introducción animada: cómo se creó el mundo y de qué trata el juego
-func intro(despues: Callable) -> void:
+func intro(despues: Callable, corta := false) -> void:
 	var it = Intro.new()
+	if corta:
+		it.planos = Intro.PLANOS_CORTA
 	_cambiar(it)
 	it.termino.connect(func():
 		pantalla = null

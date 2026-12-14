@@ -17,13 +17,13 @@ func _ready() -> void:
 func _planos() -> Array:
 	var historia: String = Mundo.HISTORIAS_VARA[Juego.heroe["vara"]]
 	var r := [
-		["noche", 6.0, "Tienes 10 años. Una noche sin viento, te despiertas sin saber por qué. Todo el pueblo duerme."],
+		["noche", 6.0, "Tienes 10 años. Una noche sin viento, te despiertas sin saber por qué. " + {"Noble": "Toda la mansión duerme.", "Clase normal": "Toda la ciudad duerme."}.get(Juego.heroe.get("clase", ""), "Todo el pueblo duerme.")],
 		# la vara estaba guardada en la cámara de las quince: rompe su sello y sale a buscarte
 		["sello", 7.0, "Esa misma noche, lejos de allí, en la cámara sellada bajo la torre más alta, una de las quince Magic Canes empieza a temblar. Su sello se rompe."],
 		["vuela", 7.0, "La vara atraviesa el techo y cruza el cielo. Detrás de ella, una pequeña luz la sigue: el Gran Custodio, el guardián de las quince."],
-		["estrella", 6.0, "La luz baja del cielo, despacio, y se posa en el patio de tu casa."],
+		["estrella", 6.0, "La luz baja del cielo, despacio, y se posa en " + {"Noble": "el jardín de tu mansión.", "Clase normal": "el patio de tu edificio."}.get(Juego.heroe.get("clase", ""), "el patio de tu casa.")],
 		# a ti no se presenta del todo: solo una sombra, unos ojos y una voz
-		["susurro", 7.0, "Algo enorme te mira desde dentro de la luz. Una voz tranquila llena el patio: \"Todavía no necesitas saber mi nombre. Solo que llevo mucho tiempo esperándote.\""],
+		["susurro", 7.0, "Algo enorme te mira desde dentro de la luz. Una voz tranquila llena la noche: \"Todavía no necesitas saber mi nombre. Solo que llevo mucho tiempo esperándote.\""],
 		# al jugador sí: su pasado, como un recuerdo antiguo
 		["pasado", 10.0, "Lo que la voz no te contó... " + historia],
 		["nacimiento", 6.5, "Así nació la %s. Y dentro de ella despertó %s, que desde entonces busca a quien la merezca." % [vara[0], vara[1]]],
@@ -88,6 +88,28 @@ func _estrellas(w: float, hh: float) -> void:
 		draw_rect(Rect2(r.randf() * w, r.randf() * hh * 0.6, 2, 2), Color(1, 1, 1, brillo))
 
 func _casa(x: float, suelo: float, luz: bool) -> void:
+	var clase: String = Juego.heroe.get("clase", "")
+	if clase == "Noble":
+		# una mansión: dos pisos, columnas y tejado de pizarra
+		draw_rect(Rect2(x - 20, suelo - 100, 160, 100), Color("#4a3a4a"))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 30, suelo - 100), Vector2(x + 60, suelo - 140), Vector2(x + 150, suelo - 100)]), Color("#2a2a40"))
+		for k in 4:
+			draw_rect(Rect2(x - 12 + k * 46, suelo - 96, 6, 96), Color("#6a5a6a"))
+		for k in 3:
+			draw_rect(Rect2(x + 2 + k * 46, suelo - 84, 22, 18), Color("#ffd27a") if luz and k == 0 else Color("#141024"))
+			draw_rect(Rect2(x + 2 + k * 46, suelo - 48, 22, 18), Color("#141024"))
+		draw_rect(Rect2(x + 48, suelo - 30, 26, 30), Color("#1a1018"))
+		return
+	if clase == "Clase normal":
+		# una casa de ciudad: estrecha y alta, de tres pisos
+		draw_rect(Rect2(x + 10, suelo - 120, 100, 120), Color("#3a3040"))
+		draw_rect(Rect2(x + 4, suelo - 126, 112, 8), Color("#5a2a2a"))
+		for f in 3:
+			for k in 2:
+				var on: bool = luz and f == 1 and k == 0
+				draw_rect(Rect2(x + 24 + k * 50, suelo - 110 + f * 36, 20, 18), Color("#ffd27a") if on else Color("#141024"))
+		draw_rect(Rect2(x + 50, suelo - 30, 20, 30), Color("#1a1018"))
+		return
 	draw_rect(Rect2(x, suelo - 70, 120, 70), Color("#3a2a3a"))
 	draw_colored_polygon(PackedVector2Array([Vector2(x - 12, suelo - 70), Vector2(x + 60, suelo - 118), Vector2(x + 132, suelo - 70)]), Color("#5a2a2a"))
 	draw_rect(Rect2(x + 50, suelo - 34, 22, 34), Color("#1a1018"))
@@ -106,7 +128,7 @@ func _vara_dibujo(c: Vector2, largo: float, ang: float, brillo: float) -> void:
 # ---------------------------------------------------------
 # Planos
 # ---------------------------------------------------------
-## El pueblo dormido; solo tu ventana tiene luz
+## Tu casa dormida (aldea, ciudad o mansión); solo tu ventana tiene luz
 func _noche(w: float, hh: float) -> void:
 	var suelo := hh * 0.72
 	_cielo(w, suelo, Color("#06081a"), Color("#1c1838"))

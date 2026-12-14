@@ -259,6 +259,9 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 		# (v0.6.0: más duros en todas las dificultades, sin exagerar)
 		vida_max *= [0.85, 1.1, 1.4][dif]
 		dano *= [0.8, 1.2, 1.6][dif]
+		if jefe:
+			# (v0.7.6: los jefes y minijefes pegan un poco más)
+			dano *= 1.15
 	vida = vida_max
 	actualizar_sprite()
 

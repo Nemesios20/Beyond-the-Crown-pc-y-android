@@ -23,6 +23,17 @@ const PLANOS := [
 	["varas", 7.5, "A las quince las llamaron Magic Canes. Solo eligen a quien nace con tres líneas: cuando llega su momento, la vara rompe su sello y vuela a buscarlo."],
 	["tu", 8.0, "Esta es tu historia: crecerás desde niño, elegirás tu camino y pelearás por él. Más allá de la corona."],
 ]
+## Versión corta (al empezar una historia nueva): lo esencial en unos 35 segundos.
+## La completa se ve en el menú, en "Historia del mundo".
+const PLANOS_CORTA := [
+	["lineas", 5.0, "Hace siglos, el dios de este mundo repartió su poder entre los humanos en forma de líneas: una, dos o, muy pocas veces, tres."],
+	["guerra", 4.5, "Con ese poder nacieron cinco reinos, que pelearon entre ellos durante años."],
+	["tratado", 4.5, "Hasta que sus cinco reyes firmaron un tratado de paz y levantaron muros en cada frontera."],
+	["bajan", 5.5, "Ese día bajaron del cielo quince varas de luz: las Magic Canes. Solo eligen a quien nace con tres líneas."],
+	["primeros", 5.0, "Aquellos reyes fueron los primeros Visionarios Divinos. Hoy son ocho... y se murmura que no todos son lo que parecen."],
+	["tu", 5.0, "Esta es tu historia: crecerás, elegirás tu camino y pelearás por él. Más allá de la corona."],
+]
+var planos: Array = PLANOS
 const ORO := Color("#ffd65a")
 const ESC := ["E", "W", "S"]
 const GENTE := [
@@ -88,9 +99,9 @@ func _ready() -> void:
 func _empezar_plano() -> void:
 	t = 0.0
 	saliendo = false
-	texto.text = PLANOS[n][2]
+	texto.text = planos[n][2]
 	texto.visible_characters = 0
-	match PLANOS[n][0]:
+	match planos[n][0]:
 		"origen": Sonido.tocar("poder", 0.6)
 		"lineas": Sonido.tocar("magia", 0.8)
 		"escuelas": Sonido.tocar("logro", 0.9)
@@ -105,7 +116,7 @@ func _empezar_plano() -> void:
 			sacudida = 0.4
 
 func _process(delta: float) -> void:
-	if n >= PLANOS.size():
+	if n >= planos.size():
 		return
 	t += delta
 	total += delta
@@ -115,7 +126,7 @@ func _process(delta: float) -> void:
 
 ## Duración real del plano: al menos lo que tarda en leerse el texto, con calma
 func dur_plano() -> float:
-	return max(float(PLANOS[n][1]), texto.text.length() / VEL_TEXTO + 1.5)
+	return max(float(planos[n][1]), texto.text.length() / VEL_TEXTO + 1.5)
 
 ## El plano se queda quieto al final hasta que tocas (en la prueba automática sigue solo)
 func _avanzar_tiempo(delta: float) -> void:
@@ -137,7 +148,7 @@ func _avanzar_tiempo(delta: float) -> void:
 
 func _siguiente() -> void:
 	n += 1
-	if n >= PLANOS.size():
+	if n >= planos.size():
 		_terminar()
 		return
 	_empezar_plano()
@@ -145,7 +156,7 @@ func _siguiente() -> void:
 func _terminar() -> void:
 	if is_queued_for_deletion():
 		return
-	n = PLANOS.size()
+	n = planos.size()
 	set_process(false)
 	termino.emit()
 	queue_free()
@@ -168,14 +179,14 @@ func _gui_input(ev: InputEvent) -> void:
 # Dibujo de cada plano
 # ---------------------------------------------------------
 func _draw() -> void:
-	if n >= PLANOS.size():
+	if n >= planos.size():
 		return
 	var w := size.x
 	var h := size.y
 	var off := Vector2(randf_range(-3, 3), randf_range(-3, 3)) * (sacudida / 0.4) if sacudida > 0 else Vector2.ZERO
 	draw_set_transform(off)
 	draw_rect(Rect2(-10, -10, w + 20, h + 20), Color("#07040e"))
-	match PLANOS[n][0]:
+	match planos[n][0]:
 		"origen": _origen(w, h)
 		"lineas": _lineas(w, h)
 		"tres": _tres(w, h)
