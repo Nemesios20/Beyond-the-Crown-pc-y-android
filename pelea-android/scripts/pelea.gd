@@ -112,7 +112,10 @@ func _ready() -> void:
 					heroe.recibir(9999, 1, 50, true, null))
 	_crear_ui()
 	if not mini.is_empty():
-		anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
+		# si la pelea empieza con un jefe cayendo del cielo, su llegada ya dice quién es
+		var olas_m: Array = mini.get("olas", [])
+		if olas_m.is_empty() or not olas_m[0].has("jefe") or float(olas_m[0].get("x", 0)) > 0:
+			anunciar("¡PELEA!", Historia.f(mini.get("titulo", "")), Color("#ff9d6a"), 1.8)
 		Sonido.musica(mini.get("musica", Juego.MUSICA_ETAPA[etapa]))
 		Juego.partida["duelos"] = Juego.partida.get("duelos", 0) + 1
 		if Juego.prueba and Juego.partida["duelos"] % 2 == 0 and not mini.has("cartel"):
