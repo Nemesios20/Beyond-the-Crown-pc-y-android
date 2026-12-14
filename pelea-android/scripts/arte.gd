@@ -1492,6 +1492,146 @@ func sorel(pose: String, fase: int, tejedora: bool) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## v0.7.10 · El villano verdadero, con su propio dibujo: la magia prohibida le cambió el cuerpo.
+## Piel gris agrietada con luz por dentro, pelo blanco, una corona rota de esquirlas negras que
+## flota sobre su cabeza, el abrigo de Visionario (antes dorado, ahora quemado) y su Magic Cane maldita.
+## "prohibida" es su segunda forma: la línea prohibida en la cara, todo se vuelve rojo y flota.
+func villano_final(pose: String, fase: int, prohibida: bool) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "vfinal|%s|%d|%s" % [pose, fase, prohibida]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(52, 66)
+	var luz := Color("#b060ff") if not prohibida else Color("#ff3070")
+	var luz_cl := Color("#e8c8ff") if not prohibida else Color("#ffc0d8")
+	var abrigo := Color("#2a1838") if not prohibida else Color("#22080e")
+	var abrigo_cl := Color("#44285a") if not prohibida else Color("#4a1020")
+	var abrigo_os := Color("#160c20") if not prohibida else Color("#120408")
+	var oro := Color("#b89040") if not prohibida else Color("#8a5a30")
+	var piel := Color("#9a9aa8")
+	var piel_os := Color("#6e6e80")
+	var pelo := Color("#e8e8f0")
+	var pelo_os := Color("#a8a8bc")
+	var negro := Color("#0e0a14")
+	var oy := 1 if (pose == "quieto" and fase == 1) else 0
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var cx := 25
+	# segunda forma: un aura de chispas rojas alrededor y los pies no tocan el suelo
+	if prohibida:
+		for k in 10:
+			var ang := TAU * k / 10.0 + fase * 0.3
+			var px := int(cx + cos(ang) * 22)
+			var py := int(34 + sin(ang) * 26)
+			if px >= 0 and px < 52 and py >= 0 and py < 66:
+				_p(img, px, py, luz if k % 2 else luz_cl)
+	# capa larga por detrás, con el borde hecho jirones
+	_r(img, cx - 10, 16 + oy, 20, 40, abrigo_os)
+	for k in 7:
+		_r(img, cx - 10 + k * 3, 56 + oy, 2, 2 + (k + fase) % 3, abrigo_os)
+	# abrigo de Visionario hasta los tobillos, abierto por delante
+	var bajo := 57 if not prohibida else 53
+	for y in range(30, bajo):
+		var ancho := 12 + int((y - 30) * 0.3)
+		_r(img, cx - ancho / 2, y, ancho, 1, abrigo)
+	_r(img, cx - 1, 30, 2, bajo - 30, negro)  # la abertura del abrigo
+	_r(img, cx - 2, 30, 1, bajo - 30, oro)
+	_r(img, cx + 1, 30, 1, bajo - 30, oro)
+	_r(img, cx - 9, bajo - 1, 18, 1, oro.darkened(0.3))
+	if not prohibida:
+		_r(img, cx - 4 + paso, bajo, 3, 3, negro)
+		_r(img, cx + 1 - paso, bajo, 3, 3, negro)
+	else:
+		for k in 4:
+			_r(img, cx - 6 + k * 4, bajo + 1, 1, 3 + (k + fase) % 3, luz)
+	# torso: pecho con un emblema de Visionario partido por la mitad
+	_r(img, cx - 7, 18 + oy, 14, 13, abrigo)
+	_r(img, cx - 7, 18 + oy, 14, 2, abrigo_cl)
+	_r(img, cx - 2, 22 + oy, 4, 4, oro)
+	_p(img, cx, 22 + oy, negro); _p(img, cx - 1, 23 + oy, negro); _p(img, cx, 24 + oy, negro); _p(img, cx + 1, 25 + oy, negro)
+	_r(img, cx - 7, 29 + oy, 14, 1, oro.darkened(0.2))  # cinturón
+	# hombreras altas en punta y cuello levantado
+	_r(img, cx - 11, 17 + oy, 6, 4, abrigo_cl)
+	_r(img, cx + 5, 17 + oy, 6, 4, abrigo_cl)
+	_p(img, cx - 12, 16 + oy, abrigo_cl); _p(img, cx + 11, 16 + oy, abrigo_cl)
+	_r(img, cx - 11, 20 + oy, 6, 1, oro)
+	_r(img, cx + 5, 20 + oy, 6, 1, oro)
+	_r(img, cx - 6, 13 + oy, 2, 6, abrigo_cl)
+	_r(img, cx + 4, 13 + oy, 2, 6, abrigo_cl)
+	# cabeza: piel gris con grietas de luz
+	_r(img, cx - 4, 6 + oy, 9, 10, piel)
+	_r(img, cx - 4, 14 + oy, 9, 2, piel_os)
+	_r(img, cx - 3, 16 + oy, 7, 1, piel_os)
+	# grietas que brillan (frente y mejilla de atrás)
+	_p(img, cx - 2, 7 + oy, luz); _p(img, cx - 1, 8 + oy, luz); _p(img, cx - 2, 9 + oy, luz)
+	_p(img, cx - 4, 12 + oy, luz); _p(img, cx - 3, 13 + oy, luz)
+	# ojos: hundidos, con una luz en lugar de pupila
+	_r(img, cx - 2, 10 + oy, 2, 1, negro)
+	_r(img, cx + 2, 10 + oy, 2, 1, negro)
+	_p(img, cx - 1, 10 + oy, luz_cl)
+	_p(img, cx + 3, 10 + oy, luz_cl if not prohibida else Color.WHITE)
+	_r(img, cx, 14 + oy, 3, 1, Color("#3a2030"))  # boca: una línea fina
+	if prohibida:
+		# la línea prohibida: un zigzag torcido que baja desde el ojo hasta la barbilla
+		_p(img, cx + 3, 11 + oy, luz); _p(img, cx + 4, 12 + oy, luz); _p(img, cx + 3, 13 + oy, luz)
+		_p(img, cx + 4, 14 + oy, luz); _p(img, cx + 3, 15 + oy, luz_cl)
+	# pelo blanco, largo y despeinado, hasta los hombros
+	_r(img, cx - 5, 4 + oy, 11, 3, pelo)
+	_r(img, cx - 6, 5 + oy, 2, 12, pelo)
+	_r(img, cx - 7, 9 + oy, 2, 9, pelo_os)
+	_r(img, cx + 5, 5 + oy, 1, 5, pelo_os)
+	_p(img, cx - 3, 7 + oy, pelo); _p(img, cx + 2, 7 + oy, pelo_os)
+	for k in 4:
+		_p(img, cx - 6 + k, 3 + oy - (k % 2), pelo)
+	# la corona rota: esquirlas negras que flotan sobre la cabeza, con luz en la punta
+	var esquirlas := 5 if not prohibida else 7
+	for k in esquirlas:
+		var ex: int = cx - 9 + k * (18 / max(1, esquirlas - 1))
+		var alto := 3 + (k % 2) * 2 + (1 if prohibida else 0)
+		var flota := fase if k % 2 == 0 else 1 - fase
+		_r(img, ex, 1 + flota, 2, alto, negro)
+		_p(img, ex, flota, luz)
+	# brazos y la Magic Cane maldita: negra, con espinas y un cristal en la punta
+	var vara_pt: Vector2i
+	match pose:
+		"ataque":
+			_r(img, cx + 6, 20 + oy, 10, 3, abrigo)
+			_r(img, cx + 16, 20 + oy, 2, 3, piel)
+			vara_pt = Vector2i(cx + 18, 21 + oy)
+			for d in 14:
+				_p(img, vara_pt.x + d, vara_pt.y - d / 3, negro)
+				if d % 4 == 2:
+					_p(img, vara_pt.x + d, vara_pt.y - d / 3 - 1, luz.darkened(0.3))
+			_r(img, vara_pt.x + 13, vara_pt.y - 7, 3, 3, luz)
+			_p(img, vara_pt.x + 14, vara_pt.y - 6, luz_cl)
+			_r(img, cx - 10, 21 + oy, 3, 9, abrigo)
+		"magia", "carga":
+			_r(img, cx + 7, 8 + oy, 3, 12, abrigo)
+			_r(img, cx + 7, 6 + oy, 3, 2, piel)
+			for d in 16:
+				_p(img, cx + 8, 6 + oy - d / 2 + 8 - d, negro)
+			_r(img, cx + 7, 0, 3, 3, luz)
+			_p(img, cx + 8, 1, luz_cl)
+			_r(img, cx - 10, 8 + oy, 3, 12, abrigo)
+			_r(img, cx - 10, 6 + oy, 3, 2, piel)
+			# la luz de la vara chisporrotea
+			for k in 4:
+				_p(img, cx + 6 + k * 2 - 2, 2 + (k + fase) % 3, luz_cl)
+		_:
+			_r(img, cx + 7, 20 + oy, 3, 10, abrigo)
+			_r(img, cx + 7, 30 + oy, 3, 2, piel)
+			_r(img, cx - 10, 20 + oy, 3, 10, abrigo)
+			_r(img, cx - 10, 30 + oy, 3, 2, piel)
+			# la vara, apoyada en el suelo como un bastón
+			_r(img, cx + 10, 14 + oy, 1, 42, negro)
+			for k in 6:
+				_p(img, cx + 11 - (k % 2) * 2, 18 + oy + k * 6, luz.darkened(0.35))
+			_r(img, cx + 9, 10 + oy, 3, 4, luz)
+			_p(img, cx + 10, 11 + oy, luz_cl)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Lobo de sombra: oscuro, con ojos que brillan y humo en el lomo
 func lobo(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)

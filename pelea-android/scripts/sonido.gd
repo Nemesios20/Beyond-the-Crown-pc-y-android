@@ -79,6 +79,13 @@ func _crear_sonidos() -> void:
 	sonidos["gota"] = _crear(0.18, func(t, k): return sin(t * TAU * (600.0 + 1400.0 * k)) * pow(1.0 - k, 2.0) * 0.6)
 	# sello que se rompe: crujido de cristal y un golpe grave
 	sonidos["sello"] = _crear(0.9, func(t, k): return _ruido_suave(0.8) * pow(1.0 - k, 3.0) * 0.6 * (1.0 if int(t * 40.0) % 3 != 0 else 0.3) + sin(t * TAU * (90.0 - 40.0 * k)) * pow(1.0 - k, 1.5) * 0.7, 0.8)
+	# v0.7.10 · ataques de los jefes
+	# página: un "fsss" de papel
+	sonidos["pagina"] = _crear(0.16, func(t, k): return _ruido_suave(0.3 + k * 0.6) * sin(k * PI) * 0.45)
+	# moneda: un "tin" metálico que sube
+	sonidos["moneda"] = _crear(0.2, func(t, k): return (sin(t * TAU * 1568.0) * 0.4 + sin(t * TAU * 2637.0) * 0.2) * pow(1.0 - k, 2.0))
+	# hielo: crujido agudo que se rompe
+	sonidos["hielo"] = _crear(0.4, func(t, k): return _ruido_suave(0.95) * pow(1.0 - k, 2.5) * 0.4 * (1.0 if int(t * 60.0) % 2 == 0 else 0.4) + sin(t * TAU * (2200.0 - 900.0 * k)) * pow(1.0 - k, 3.0) * 0.25)
 	# viento: escobas y nubes
 	sonidos["viento"] = _crear(3.0, func(t, k): return _ruido_suave(0.05 + 0.08 * sin(k * PI * 3.0)) * sin(k * PI) * 0.7)
 	# retumbo: algo enorme aparece

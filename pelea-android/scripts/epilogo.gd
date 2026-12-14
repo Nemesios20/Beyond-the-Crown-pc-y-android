@@ -216,7 +216,12 @@ func _persona(quien: String, pie: Vector2, esc: float, pose: String = "quieto", 
 			return
 		var e: Dictionary = Mundo.ESCUELAS.get(ap.get("escuela", "E"), Mundo.ESCUELAS["E"])
 		ro = e["color"]; ad = e["claro"]
-	var tex := Arte.personaje(ap, ro, ad, pose, int(total * 3), extra)
+	var tex: Texture2D
+	if quien == "traidor" and extra.has("forma_final"):
+		# v0.7.10 · el villano sin capucha tiene su propio dibujo
+		tex = Arte.villano_final("magia" if pose in ["magia", "carga"] else "quieto", int(total * 3), int(extra["forma_final"]) == 2)
+	else:
+		tex = Arte.personaje(ap, ro, ad, pose, int(total * 3), extra)
 	var w: float = tex.get_width() * esc
 	var hh: float = tex.get_height() * esc
 	var rect := Rect2(pie.x - w / 2, pie.y - hh, w, hh)

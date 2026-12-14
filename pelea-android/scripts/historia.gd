@@ -818,7 +818,14 @@ static func cima_intro() -> Array:
 		L("traidor", "Llegas tarde, {H}. Garran y Sorel hicieron bien su trabajo."),
 		L("heroe", "Sorel me dijo que les mentiste toda la vida. ¿Quién eres?"),
 		L("narrador", "El encapuchado se ríe. Se baja la capucha y se quita la máscara negra."),
-		L("final", "Me conoces. Todo el reino me conoce. Soy {T}, {TPUESTO}. Uno de los ocho que juraron proteger la paz.")]
+		L("narrador", "Su cara ya no es del todo humana. La piel es gris como la ceniza y está llena de grietas, y por cada grieta sale una luz morada. El pelo se le ha vuelto blanco. Sobre su cabeza flotan esquirlas de cristal negro, como una corona rota."),
+		L("final", "Me conoces. Todo el reino me conoce. Soy {T}, {TPUESTO}. Uno de los ocho que juraron proteger la paz."),
+		L("narrador", "Unos pasos suben corriendo la última escalera. Es {M}, {PUESTO}, sin aliento. Se queda sin palabras al verle."),
+		L("mentor", "¿{T}? ...¿Qué te pasó? ¿Por qué te ves así?"),
+		L("final", "La magia prohibida no es gratis. Cada hechizo que aprendí me quemó un poco más por dentro. Esto es lo que queda."),
+		L("final", "Pero no me importa cómo me veo. Ahora tengo más poder que cualquiera de los ocho. Más que tú, {M}."),
+		L("narrador", "{T} cierra el puño. Unas cadenas rojas salen del suelo y atan a {M} contra una columna."),
+		L("final", "Tú mira. Esto es entre {H} y yo.")]
 	if Juego.traidor_es_custodio():
 		r.append(L("final", "Me dieron las quince varas para cuidarlas. Durante treinta años las cuidé... y ninguna me eligió jamás."))
 	else:
@@ -839,12 +846,27 @@ static func cima_intro() -> Array:
 const FINAL_A := {"olas": [{"x": 0, "e": ["final"], "jefe": "final"}], "fondo": 10, "titulo": "El último eco: la cima", "vida": 1.0, "cartel": "¡EL VILLANO!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
 const FINAL_B := {"olas": [{"x": 0, "e": ["final2"], "jefe": "final2"}], "fondo": 10, "titulo": "El último eco: la Línea Prohibida", "vida": 1.0, "cartel": "¡FORMA FINAL!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
 
-## Si pierdes la primera pelea de la cima, alguien te da tiempo
-static func final_ayuda() -> Array:
-	return [L("narrador", "Caes de espaldas. {T} levanta su varita... y un rayo blanco le da en el hombro."),
-		L("narrador", "Es {M}, {PUESTO}. Sube los últimos escalones sin aliento."),
-		L("mentor", "¡Levántate, {H}! Yo lo distraigo. ¡Tú termina esto!"),
-		L("narrador", "Te levantas. {M} cae al suelo de un golpe, pero te ha dado el segundo que necesitabas.")]
+## v0.7.10 · Si caes en el castillo nadie viene a salvarte: te levantas y vuelves a empezar ese combate,
+## o te rindes (y entonces el hechizo se completa)
+static func caida_castillo(quien: String, intento: int) -> Array:
+	var r := []
+	match quien:
+		"garran":
+			r.append(L("narrador", "El guantelete de cristal te lanza contra la pared. Garran se aparta y espera a que te levantes."))
+			r.append(L("mano1", "Padre dijo que no eras para tanto. Levántate. Empezamos otra vez."))
+		"sorel":
+			r.append(L("narrador", "Los hilos te tiran al suelo. Sorel los suelta y vuelve a su sitio, en silencio, como si nada hubiera pasado."))
+			r.append(L("sorel", "Vi cada uno de tus movimientos. ¿Quieres que te los enseñe otra vez?"))
+		_:
+			r.append(L("narrador", "Caes sobre la piedra de la cima. {T} no te remata: prefiere verte intentarlo otra vez."))
+			r.append(L("final", "Levántate, {H}. Quiero que veas que no fue suerte."))
+	var ops := [["Levantarse y volver a pelear", "reintentar"], ["Rendirse", "rendirse"]]
+	# el jugador automático no se queda reintentando para siempre
+	# (antes del tercer intento siempre se levanta, para probar de verdad si se puede ganar)
+	if Juego.prueba:
+		ops = [["Rendirse", "rendirse"]] if intento >= 4 else [["Levantarse y volver a pelear", "reintentar"]]
+	r.append(L("heroe", "Todavía puedo... ¿o no?", ops))
+	return r
 
 ## Después de la primera pelea: el villano no se rinde
 static func final_revive() -> Array:
@@ -878,7 +900,13 @@ static func final_ganado() -> Array:
 
 ## Perdiste la última pelea: el hechizo se completa
 static func final_perdido() -> Array:
-	var r := [L("narrador", "Caes, y esta vez no te levantas. {T} pronuncia la última palabra del hechizo."),
+	if not Juego.partida.get("cima_vista", false):
+		# te rendiste antes de llegar a la cima: nunca le viste la cara
+		return [L("narrador", "Bajas la varita. Ya no te quedan fuerzas para seguir subiendo."),
+			L("narrador", "Arriba, en lo más alto del castillo, el encapuchado pronuncia la última palabra del hechizo. El cielo entero se vuelve rojo."),
+			L("traidor", "Os lo dije. Nadie podía detenerme."),
+			L("narrador", "Esa noche, las tres academias se apagan. Los muros del tratado se agrietan. Y los cinco reinos aprenden a temer a alguien a quien nunca le vieron la cara.")]
+	var r := [L("narrador", "Te rindes, y esta vez no te levantas. {T} pronuncia la última palabra del hechizo."),
 		L("narrador", "Las quince Magic Canes se vuelven rojas y giran a su alrededor. Una a una, se inclinan hacia {T}... y le obedecen.")]
 	if Juego.partida.get("camino", "") == "sombra":
 		r.append(L("final", "Bien hecho, mi mano derecha. Ahora mira, desde aquí arriba, cómo cae todo lo que te dio la espalda."))
@@ -985,6 +1013,11 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 		"final_razon":
 			Juego.partida["final_razon"] = true
 			return f("Por un momento, la mano de {T} se detiene. «...Demasiado tarde para eso.»") + rel("mentor", 1)
+		"reintentar":
+			return f("Te limpias la sangre del labio, respiras hondo y te pones en guardia otra vez.")
+		"rendirse":
+			Juego.partida["rendirse"] = true
+			return f("Bajas la varita. Ya no te quedan fuerzas.")
 		"sorel_reto":
 			return f("Sorel ladea la cabeza. «Eso mismo pensó Garran.»") + rel("rival", 1)
 		"sorel_duda":

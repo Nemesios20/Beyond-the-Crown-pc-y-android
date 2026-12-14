@@ -209,7 +209,7 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 		"final":
 			# el villano verdadero, ya sin capucha
 			var tf: Dictionary = h.get("traidor", {})
-			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.retrato(tf, Color("#2a1838"), Color("#8040c0"), {"capa": Color("#1a0c24"), "enfadado": true}.merged(cara, true)), true]
+			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.villano_final("quieto", 0, Juego.partida.get("final_1", false)), true]
 		"traidor":
 			# el villano verdadero: capucha y ojos rojos; nadie le ve la cara hasta el final
 			var tr: Dictionary = h.get("traidor", {})

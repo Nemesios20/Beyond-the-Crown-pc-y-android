@@ -599,7 +599,7 @@ func _cima(w: float, hh: float, fase: int) -> void:
 	var falta: int = int(Juego.heroe.get("vara", -1)) if fase == 2 else -1
 	_varas_anillo(c + Vector2(0, -110), 150.0, 46.0, falta, fase == 1)
 	var pose := "dolor" if fase == 0 else "magia"
-	var ex := {"capa": Color("#1a0c24"), "enfadado": true}
+	var ex := {"capa": Color("#1a0c24"), "enfadado": true, "forma_final": 1 if fase == 0 else 2}
 	if fase >= 1:
 		ex["varita"] = ROJO_H
 		ex["estilo_vara"] = "maldita1"
@@ -644,15 +644,18 @@ func _varas_anillo(c: Vector2, rx: float, ry: float, falta: int, rojas: bool) ->
 func _cara_linea(w: float, hh: float) -> void:
 	_cielo(w, hh, Color("#0a0410"), Color("#2a0818"))
 	var tr: Dictionary = Juego.heroe.get("traidor", {})
-	var tex := Arte.retrato(tr, Color("#2a1838"), Color("#8040c0"), {"capa": Color("#1a0c24"), "enfadado": true})
-	var esc: float = 4.2 + clamp(t / 8.0, 0.0, 1.0) * 0.8
-	var tw: float = tex.get_width() * esc
-	var th: float = tex.get_height() * esc
+	var _tr := tr
+	# v0.7.10 · primer plano de su propio dibujo: la cara gris agrietada y la corona rota
+	var tex := Arte.villano_final("quieto", 0, false)
+	var region := Rect2(13, 0, 26, 22)
+	var esc: float = 8.0 + clamp(t / 8.0, 0.0, 1.0) * 1.2
+	var tw: float = region.size.x * esc
+	var th: float = region.size.y * esc
 	var pos := Vector2(w / 2 - tw / 2, hh * 0.46 - th / 2)
-	draw_texture_rect(tex, Rect2(pos, Vector2(tw, th)), false)
+	draw_texture_rect_region(tex, Rect2(pos, Vector2(tw, th)), region)
 	# la línea: baja por la mejilla en zigzag, a medida que avanza la escena
 	var u: float = clamp((t - 1.0) / 4.0, 0.0, 1.0)
-	var p0 := pos + Vector2(tw * 0.62, th * 0.36)
+	var p0 := pos + Vector2(tw * 0.6, th * 0.48)
 	var pts := PackedVector2Array([p0])
 	var p := p0
 	for k in int(8 * u) + 1:

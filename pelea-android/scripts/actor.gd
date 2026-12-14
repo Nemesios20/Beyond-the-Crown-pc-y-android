@@ -742,11 +742,120 @@ func _ia(delta: float) -> void:
 	dir = 1 if dx > 0 else -1
 	# habilidades especiales de jefes
 	if jefe and t_habilidad <= 0:
-		t_habilidad = randf_range(4.0, 7.0) if not tipo in ["mano1b", "mano2", "mano2b"] else randf_range(2.4, 3.8)
+		t_habilidad = randf_range(3.2, 5.5) if not tipo in ["mano1b", "mano2", "mano2b"] else randf_range(2.4, 3.8)
+		var rj := randf()
 		match tipo:
-			"golem", "capitan", "guardian", "caudillo":
-				_estado("carga")
+			"golem":
+				# v0.7.10 · el gólem: pisotón, lluvia de rocas o picos de piedra que salen del suelo hacia ti
+				if rj < 0.35:
+					_estado("carga")
+				elif rj < 0.7:
+					for k in 3:
+						pelea.zona(self, obj.p + Vector2((k - 1) * 40 + randf_range(-8, 8), randf_range(-6, 6)), 20.0, 0.9 + k * 0.2, dano * 0.8, "derriba", Color("#8a7a60"), "roca")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("golpe_fuerte", 0.5)
+				else:
+					for k in 4:
+						var px: float = lerp(p.x, obj.p.x, (k + 1) / 4.0)
+						pelea.zona(self, Vector2(px, lerp(p.y, obj.p.y, (k + 1) / 4.0)), 16.0, 0.5 + k * 0.18, dano * 0.7, "derriba", Color("#a08a60"), "pico")
+					_estado("carga")
 				return
+			"capitan":
+				# el capitán de los saqueadores: tajo a la carrera o abanico de cuchillos
+				if rj < 0.5 and abs(dy) < 10:
+					_estado("embiste")
+					Sonido.tocar("aire", 0.8)
+				elif abs(dy) < 14:
+					pelea.lanzamiento(self, Color("#c8c8d0"))
+					for k in 3:
+						pelea.disparar(self, Color("#d8d8e0"), dano * 0.7, "", 5, (k - 1) * 11)
+					Sonido.tocar("aire", 1.3)
+					_estado("magia")
+					ya_golpeo = true
+				return
+			"guardian":
+				# el guardián de la biblioteca: pisotón, lluvia de páginas o un charco de tinta que pega
+				if rj < 0.35:
+					_estado("carga")
+				elif rj < 0.7:
+					for k in 4:
+						pelea.zona(self, Vector2(obj.p.x + (k - 1.5) * 36, obj.p.y), 18.0, 0.8 + k * 0.2, dano * 0.7, "", Color("#f0e8d0"), "pilar")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.repetir("pagina", 3, 0.2)
+				else:
+					pelea.zona(self, obj.p, 34.0, 0.85, dano * 0.6, "atrapa", Color("#203060"), "charco")
+					_estado("magia")
+					ya_golpeo = true
+				return
+			"caudillo":
+				# el caudillo orco: pisotón, carga con los cuernos o lanza su hacha
+				if rj < 0.35:
+					_estado("carga")
+				elif rj < 0.7 and abs(dy) < 10:
+					_estado("embiste")
+					Sonido.tocar("aire", 0.6)
+				elif abs(dy) < 14:
+					pelea.lanzamiento(self, Color("#a07a40"))
+					pelea.disparar(self, Color("#b08850"), dano * 1.1, "aturde", 9)
+					Sonido.tocar("aire", 0.9)
+					_estado("magia")
+					ya_golpeo = true
+				return
+			"prefecto":
+				# el prefecto: "líneas de castigo" (una fila de sellos que cruza el suelo) o su magia
+				if rj < 0.5:
+					var hueco := randi() % 5
+					for k in 5:
+						if k != hueco:
+							pelea.zona(self, Vector2(obj.p.x + (k - 2) * 30, obj.p.y), 16.0, 0.9, dano * 0.7, "aturde", Color(adorno), "sello")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("sello", 1.4)
+					return
+				if abs(dy) < 14:
+					_estado("magia")
+					return
+			"examinador":
+				# el examinador de hielo: columnas de hielo que caen o picos de hielo bajo tus pies
+				if rj < 0.35:
+					for k in 3:
+						pelea.zona(self, Vector2(obj.p.x + (k - 1) * 42, obj.p.y), 20.0, 0.8 + k * 0.25, dano * 0.8, "congela", Color("#a0e0ff"), "pilar")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("hielo", 1.0)
+					return
+				if rj < 0.65:
+					pelea.zona(self, obj.p, 24.0, 0.75, dano * 0.9, "congela", Color("#c0f0ff"), "pico")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("hielo", 1.2)
+					return
+				if abs(dy) < 14:
+					_estado("magia")
+					return
+			"mercader":
+				# el mercader: lanza monedas, desaparece en una nube de humo o te enreda con su magia
+				if rj < 0.35 and abs(dy) < 14:
+					pelea.lanzamiento(self, Color("#e0c040"))
+					for k in 3:
+						pelea.disparar(self, Color("#f0d050"), dano * 0.6, "", 4, (k - 1) * 9)
+					Sonido.tocar("moneda", 1.0)
+					_estado("magia")
+					ya_golpeo = true
+					return
+				if rj < 0.65:
+					var antes := p
+					pelea.humo(antes)
+					p.x = obj.p.x - obj.dir * 36
+					p.y = obj.p.y
+					invuln = 0.3
+					pelea.humo(p)
+					return
+				if abs(dy) < 14:
+					_estado("magia")
+					return
 			"mano1", "mano1b":
 				# Garran: pisotón que hace temblar el suelo, o embestida con el guantelete
 				if randf() < 0.5 or abs(dy) > 10:
@@ -787,6 +896,16 @@ func _ia(delta: float) -> void:
 					_estado("magia")
 					return
 			"rival", "campeon":
+				# tu rival y los campeones: una carrera rápida con el puño, o su magia
+				if rj < 0.4 and abs(dy) < 10:
+					_estado("embiste")
+					Sonido.tocar("aire", 1.1)
+					return
+				if tipo == "rival" and rj < 0.6:
+					# salta hacia atrás para tomar distancia y dispara
+					p.x -= dir * 40
+					invuln = 0.25
+					pelea.destello(self, Color(adorno))
 				if abs(dy) < 14:
 					_estado("magia")
 					return
@@ -811,6 +930,15 @@ func _ia(delta: float) -> void:
 					_estado("magia")
 				return
 			"villano", "traidor":
+				if tipo == "villano" and rj < 0.3:
+					# cadenas rojas que salen del suelo alrededor de ti
+					for k in 3:
+						var ang := TAU * k / 3.0 + randf()
+						pelea.zona(self, obj.p + Vector2(cos(ang) * 30, sin(ang) * 10) if k > 0 else obj.p, 20.0, 0.9 + k * 0.15, dano * 0.7, "atrapa", Color("#c02848"), "sello")
+					_estado("magia")
+					ya_golpeo = true
+					Sonido.tocar("cadenas", 1.0)
+					return
 				if randf() < 0.5:
 					p.x = obj.p.x - obj.dir * 30
 					p.y = obj.p.y
@@ -996,6 +1124,9 @@ func actualizar_sprite() -> void:
 	if tipo == "mano2b":
 		# la Tejedora flota
 		sprite.position.y -= 7 + sin(anim_t * 3) * 2
+	if tipo == "final2":
+		# la Línea Prohibida también flota
+		sprite.position.y -= 5 + sin(anim_t * 2.5) * 2
 	sprite.modulate = color_actual()
 
 ## El color del personaje se calcula de nuevo en cada fotograma a partir de su estado,
@@ -1039,6 +1170,7 @@ func _pose() -> String:
 		"victoria": return "victoria"
 		"ataque": return "golpe1" if t_estado > 0.25 else "quieto"
 		"carga": return "magia"
+		"embiste": return "golpe1"
 	return "quieto"
 
 func _textura() -> Texture2D:
@@ -1052,6 +1184,16 @@ func _textura() -> Texture2D:
 			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
+		"final", "final2":
+			# v0.7.10 · el villano verdadero tiene su propio dibujo
+			var pose_v := "quieto"
+			if estado == "camina":
+				pose_v = "camina"
+			elif estado == "ataque" and t_estado > 0.15:
+				pose_v = "ataque"
+			elif estado in ["magia", "carga"]:
+				pose_v = "magia"
+			return Arte.villano_final(pose_v, int(anim_t * (6 if estado == "camina" else 3)), tipo == "final2")
 		"mano2", "mano2b":
 			var pose_s := "quieto"
 			if estado == "camina":

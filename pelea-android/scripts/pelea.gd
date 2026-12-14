@@ -1357,7 +1357,13 @@ class Zona extends Node2D:
 					var ang := TAU * k / 6.0 + t * 2.0
 					draw_rect(Rect2(Vector2.from_angle(ang) * radio * 0.85 - Vector2(2, 2), Vector2(4, 4)), Color(color.lightened(0.4), a))
 				draw_circle(Vector2.ZERO, radio * aviso, Color(color, 0.15 * a))
+			"charco":
+				# un charco que se extiende (la tinta del guardián)
+				draw_circle(Vector2.ZERO, radio * aviso, Color(color, 0.55 * a))
+				draw_arc(Vector2.ZERO, radio * aviso, 0, TAU, 24, Color(color.lightened(0.4), 0.8 * a), 1.0)
 			_:
+				# la sombra de lo que va a caer o a salir del suelo
+				draw_circle(Vector2.ZERO, radio * 0.6 * aviso, Color(0, 0, 0, 0.3 * a))
 				draw_arc(Vector2.ZERO, radio * 0.6, 0, TAU, 24, Color(color, 0.8 * a), 1.5)
 		draw_set_transform(Vector2.ZERO)
 		if t >= retraso and fin < 1.0:
@@ -1369,8 +1375,33 @@ class Zona extends Node2D:
 				draw_rect(Rect2(-radio * 0.5, -170, radio, 170), Color(color, 0.18 * a))
 			elif forma == "sello":
 				draw_rect(Rect2(-radio * 0.6, -150 * (1.0 - fin), radio * 1.2, 150 * (1.0 - fin)), Color(color.lightened(0.3), 0.45 * a))
+			elif forma == "roca":
+				# una roca cae del cielo y se rompe al tocar el suelo
+				var caida: float = clamp(fin * 4.0, 0.0, 1.0)
+				var y: float = -160.0 * (1.0 - caida)
+				if caida < 1.0:
+					draw_rect(Rect2(-radio * 0.5, y - radio * 0.8, radio, radio * 0.8), color)
+					draw_rect(Rect2(-radio * 0.5, y - radio * 0.8, radio, 3), color.lightened(0.3))
+				else:
+					for k in 5:
+						var ang := PI + PI * k / 4.0
+						draw_rect(Rect2(Vector2.from_angle(ang) * radio * fin * 1.2 - Vector2(2, 2), Vector2(4, 4)), Color(color, a))
+			elif forma == "pico":
+				# picos que salen del suelo (de piedra o de hielo)
+				var sube: float = clamp(fin * 5.0, 0.0, 1.0)
+				for k in 3:
+					var x: float = (k - 1) * radio * 0.45
+					var alto: float = (18.0 if k == 1 else 12.0) * sube
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 4, 0), Vector2(x + 4, 0), Vector2(x, -alto)]), Color(color, a))
+					draw_line(Vector2(x, 0), Vector2(x, -alto), Color(color.lightened(0.5), a), 1.0)
 			else:
 				draw_circle(Vector2(0, -3), radio * 0.3 * a, Color(color.lightened(0.5), 0.5 * a))
+
+## v0.7.10 · Una nube de humo gris (el mercader desaparece y aparece en otro sitio)
+func humo(pos: Vector2) -> void:
+	for k in 10:
+		_particula(pos + Vector2(randf_range(-10, 10), randf_range(-30, -4)), Vector2(randf_range(-40, 40), randf_range(-50, -10)), Color("#9a9aa0"), 0.5, 1.6)
+	Sonido.tocar("aire", 0.5)
 
 ## Un hilo que se ve un instante entre dos puntos (cuando Sorel se mueve por sus hilos)
 func hilo_visible(desde: Vector2, hasta: Vector2, color: Color) -> void:
@@ -1411,6 +1442,10 @@ func _actualizar_zonas(delta: float) -> void:
 						o.recibir(zz["dano"], sign(d.x) if d.x != 0 else 1.0, 20, zz["efecto"] == "derriba", autor)
 						if zz["efecto"] == "atrapa" and o.vida > 0:
 							o.congelado = max(o.congelado, 0.7)
+						elif zz["efecto"] == "congela" and o.vida > 0:
+							o.congelado = max(o.congelado, 0.8)
+						elif zz["efecto"] == "aturde" and o.vida > 0:
+							o.aturdido = max(o.aturdido, 0.5)
 			for k in 6:
 				_particula(zz["pos"], Vector2(randf_range(-60, 60), randf_range(-80, -20)), zz["color"], 0.35)
 		if zz["t"] > zz["retraso"] + 0.5:
