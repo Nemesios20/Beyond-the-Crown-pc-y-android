@@ -16,6 +16,10 @@ const GUIONES := {
 	"jefe_coloso": [["coloso", 0.7], ["salto", 0.6], ["impacto", 0.7], ["polvo", 0.8]],
 	# corte (capitán, mercader): un destello y la pantalla se parte en dos
 	"jefe_corte": [["zoom", 0.45], ["destello", 0.45], ["corte", 0.9], ["golpe", 0.6]],
+	# tormenta (v0.7.7): alzas la varita y una lluvia de rayos de tu color cae sobre el jefe
+	"jefe_tormenta": [["alzar", 0.5], ["tormenta", 1.1], ["golpe", 0.55]],
+	# combo (v0.7.7): apareces por todos lados a la vez y lo golpeas ocho veces seguidas
+	"jefe_combo": [["general", 0.45], ["combo", 1.2], ["silueta", 0.7]],
 	# Segunda Piel: las líneas de la piel se encienden, la magia te envuelve y estalla
 	"segunda": [["pulso", 0.6], ["torbellino", 0.8], ["aura", 0.6], ["estallido", 0.7], ["golpe", 0.6]],
 	# Coronación: se abre un portal, baja la deidad de la Magic Cane y su poder cae
@@ -24,8 +28,12 @@ const GUIONES := {
 	"villano": [["choque", 0.55], ["grieta", 0.8], ["rodillas", 0.9], ["amanecer", 0.8]],
 }
 ## Qué remate tiene cada jefe
-const ESTILO_JEFE := {"rival": "jefe_duelo", "prefecto": "jefe_duelo", "examinador": "jefe_duelo", "campeon": "jefe_duelo",
-	"golem": "jefe_coloso", "guardian": "jefe_coloso", "capitan": "jefe_corte", "mercader": "jefe_corte", "caudillo": "jefe_coloso", "mano1": "jefe_coloso", "mano1b": "jefe_coloso"}
+## (v0.7.7: cada jefe tiene dos o tres remates posibles y sale uno al azar)
+const ESTILO_JEFE := {"rival": ["jefe_duelo", "jefe_combo"], "prefecto": ["jefe_duelo", "jefe_tormenta"],
+	"examinador": ["jefe_duelo", "jefe_combo"], "campeon": ["jefe_duelo", "jefe_combo", "jefe_tormenta"],
+	"golem": ["jefe_coloso", "jefe_tormenta"], "guardian": ["jefe_coloso", "jefe_tormenta"], "capitan": ["jefe_corte", "jefe_combo"],
+	"mercader": ["jefe_corte", "jefe_tormenta"], "caudillo": ["jefe_coloso", "jefe_combo"], "mano1": ["jefe_coloso", "jefe_combo"],
+	"mano1b": ["jefe_coloso", "jefe_tormenta"], "traidor": ["jefe", "jefe_tormenta"]}
 const LARGO := 1.4  # cada plano dura un 40 % más (v0.6.0: más despacio)
 const Rayo := preload("res://scripts/rayo.gd")
 var modo := "jefe"
@@ -52,7 +60,8 @@ var efecto_vara := "dano"       # para que la Coronación cambie según tu Magic
 func preparar(h, rival, c: Color, nombre: String, m: String = "jefe") -> void:
 	modo = m if GUIONES.has(m) else "jefe"
 	if modo == "jefe" and rival != null and is_instance_valid(rival):
-		modo = ESTILO_JEFE.get(rival.tipo, "jefe")
+		var est = ESTILO_JEFE.get(rival.tipo, "jefe")
+		modo = est[randi() % est.size()] if est is Array else est
 	if not h.magia_info.is_empty():
 		efecto_magia = h.magia_info[4]
 	if Juego.heroe.get("vara", -1) >= 0:
@@ -177,6 +186,8 @@ func _draw() -> void:
 		"estallido": _plano_estallido(W, H, k)
 		"portal": _plano_portal(W, H, k)
 		"silueta": _plano_silueta(W, H, k)
+		"tormenta": _plano_tormenta(W, H, k)
+		"combo": _plano_combo(W, H, k)
 	draw_set_transform(Vector2.ZERO)
 	# franjas negras de cine
 	draw_rect(Rect2(0, 0, W, 34), Color.BLACK)
@@ -339,6 +350,8 @@ func _al_entrar(nombre: String) -> void:
 			Sonido.tocar("golpe", 0.7)
 			sacudida = 0.45
 		"portal": Sonido.tocar("magia", 0.5)
+		"tormenta": Sonido.repetir("retumbo", 2, 0.7)
+		"combo": Sonido.tocar("aire", 1.4)
 
 # ---------------- Segunda Piel ----------------
 ## El cuerpo se llena de luz desde los pies, con anillos y chispas que suben
@@ -838,3 +851,86 @@ func _plano_silueta(W: float, H: float, k: float) -> void:
 		var x: float = fmod(i * 61.0 + t * 40.0 * (1 + i % 3), W)
 		var y: float = suelo - fmod(i * 37.0 + t * 30.0, suelo - 40)
 		draw_rect(Rect2(x, y, 2, 2), Color(color.lightened(0.6), 0.8))
+
+# ---------------- Remates nuevos (v0.7.7) ----------------
+## Tormenta: el cielo se cierra y caen rayos de tu color sobre el jefe, cada vez más seguidos
+func _plano_tormenta(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.74
+	draw_rect(Rect2(0, 0, W, H), Color("#0c0a18").lerp(color.darkened(0.8), 0.4))
+	# nubes que se arremolinan
+	for i in 9:
+		var cx: float = fmod(i * 97.0 + t * 30.0 * (1 + i % 2), W + 160) - 80
+		draw_circle(Vector2(cx, 44 + (i % 3) * 14), 48 + (i % 4) * 8, Color("#1e1830").lerp(color.darkened(0.6), 0.25))
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#08060e"))
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var centro := Vector2(W * 0.62, suelo)
+	# cuántos rayos van cayendo: cada vez más seguidos
+	var golpes: int = int(pow(k, 0.7) * 9.0)
+	var tiembla := Vector2(sin(t * 90.0) * 3.0, 0) if golpes > 0 else Vector2.ZERO
+	_figura(tex, centro + tiembla, _esc_alto(tex, 190.0), true, Color.WHITE.lerp(color.lightened(0.5), 0.35 if golpes % 2 == 1 else 0.0))
+	for g in golpes:
+		var x: float = centro.x + sin(g * 2.3) * 60.0
+		var vida: float = k * 9.0 - g
+		if vida < 0 or vida > 1.4:
+			continue
+		var a: float = 1.0 - vida / 1.4
+		var p := Vector2(x, 34)
+		var pts := PackedVector2Array([p])
+		for j in 7:
+			p += Vector2(sin(g * 7.1 + j * 3.3) * 22.0, (suelo - 70.0) / 7.0)
+			pts.append(p)
+		draw_polyline(pts, Color(color.lightened(0.3), a * 0.5), 10)
+		draw_polyline(pts, Color(1, 1, 1, a), 3)
+		draw_circle(Vector2(p.x, suelo - 30), 26 * a, Color(color.lightened(0.5), a * 0.6))
+	# destello de cada rayo
+	if golpes > 0 and fmod(k * 9.0, 1.0) < 0.15:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, 0.25))
+		sacudida = max(sacudida, 0.1)
+	if k > 0.86:
+		# el último, enorme
+		draw_rect(Rect2(centro.x - 40, 34, 80, suelo - 34), Color(1, 1, 1, (k - 0.86) / 0.14))
+		draw_rect(Rect2(0, 0, W, H), Color(color.lightened(0.7), (k - 0.86) / 0.14 * 0.8))
+
+## Combo: apareces a los lados del jefe, una y otra vez, con estelas, y lo golpeas ocho veces
+func _plano_combo(W: float, H: float, k: float) -> void:
+	var suelo := H * 0.74
+	draw_rect(Rect2(0, 0, W, H), color.darkened(0.75))
+	_rayos(Vector2(W / 2, suelo - 90), t * 0.8, color.darkened(0.45), color.darkened(0.65), W)
+	_lineas_velocidad(W, H, color.lightened(0.4))
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#0a0812"))
+	var tex: Texture2D = tex_rival if tex_rival else tex_heroe
+	var centro := Vector2(W / 2, suelo)
+	var golpe: int = min(int(k * 8.0), 7)
+	var fase: float = fmod(k * 8.0, 1.0)
+	# el jefe, que retrocede un poco con cada golpe
+	var empuje: float = (1.0 - fase) * 10.0 * (1 if golpe % 2 == 0 else -1)
+	_figura(tex, centro + Vector2(empuje, 0), _esc_alto(tex, 170.0), true, Color.WHITE.lerp(Color(1, 0.6, 0.6), (1.0 - fase) * 0.6))
+	# estelas de tus apariciones anteriores
+	for g in golpe:
+		var lado: int = 1 if g % 2 == 0 else -1
+		var alto: float = [0.0, -40.0, 10.0, -70.0][g % 4]
+		_figura(tex_golpe, centro + Vector2(-lado * 110, alto), 3.6, lado < 0, Color(color.lightened(0.4), 0.18))
+	# tú, en la posición del golpe actual
+	var lado_a: int = 1 if golpe % 2 == 0 else -1
+	var alto_a: float = [0.0, -40.0, 10.0, -70.0][golpe % 4]
+	_figura(tex_golpe, centro + Vector2(-lado_a * lerpf(140.0, 70.0, min(fase * 3.0, 1.0)), alto_a), 4.0, lado_a < 0, Color.WHITE)
+	# chispa del impacto y número del combo
+	if fase > 0.3 and fase < 0.7:
+		var imp := centro + Vector2(-lado_a * 30, alto_a - 90)
+		_estrella(imp, 30 * (1.0 - abs(fase - 0.5) * 4.0), color.lightened(0.6))
+		if not ya_sono.has("combo%d" % golpe):
+			ya_sono["combo%d" % golpe] = true
+			Sonido.tocar("golpe", 1.0 + golpe * 0.08)
+			sacudida = 0.12
+	var f := get_theme_default_font()
+	var txt := "x%d" % (golpe + 1)
+	draw_string_outline(f, Vector2(W * 0.08, H * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, Color.BLACK)
+	draw_string(f, Vector2(W * 0.08, H * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, color.lightened(0.5))
+	if golpe == 7 and fase > 0.6:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, (fase - 0.6) / 0.4))
+
+## Escala para que un dibujo mida como mucho "alto" píxeles (los monstruos son más grandes que las personas)
+func _esc_alto(tex: Texture2D, alto: float) -> float:
+	if tex == null:
+		return 4.0
+	return min(5.0, alto / max(tex.get_height(), 1), alto * 1.1 / max(tex.get_width(), 1))

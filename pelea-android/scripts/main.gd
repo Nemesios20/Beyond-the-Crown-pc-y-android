@@ -308,7 +308,7 @@ func _captura(que: String) -> void:
 			Juego.heroe["vara"] = 3
 			var vn = VaraCine.new()
 			add_child(vn)
-			for k in 4:
+			for k in 7:
 				await get_tree().create_timer(3.0).timeout
 				if not is_instance_valid(vn):
 					break
@@ -577,17 +577,17 @@ func _captura(que: String) -> void:
 				vc2.texto.visible_characters = -1
 				await get_tree().create_timer(0.4).timeout
 				vc2.queue_free()
-		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion", "remate_villano":
+		"remate_duelo", "remate_coloso", "remate_corte", "remate_segunda", "remate_coronacion", "remate_villano", "remate_tormenta", "remate_combo":
 			Juego.heroe["lineas"] = 3
 			Juego.heroe["vara"] = 0 if que == "remate_coronacion" else Juego.heroe["vara"]
 			Juego.heroe["magia"] = "Fuego"
 			pelear(1)
 			await get_tree().create_timer(1.5).timeout
 			var hr = pantalla.heroe
-			var tipo_r: String = {"remate_duelo": "rival", "remate_coloso": "golem", "remate_corte": "capitan", "remate_villano": "villano"}.get(que, "rival")
+			var tipo_r: String = {"remate_duelo": "rival", "remate_coloso": "golem", "remate_corte": "capitan", "remate_villano": "villano", "remate_tormenta": "golem"}.get(que, "rival")
 			var jr = pantalla._crear(tipo_r, 1, hr.p + Vector2(60, 0))
 			jr.dir = -1
-			var modo_r: String = {"remate_segunda": "segunda", "remate_coronacion": "coronacion", "remate_villano": "villano"}.get(que, "jefe")
+			var modo_r: String = {"remate_segunda": "segunda", "remate_coronacion": "coronacion", "remate_villano": "villano", "remate_tormenta": "jefe_tormenta", "remate_combo": "jefe_combo"}.get(que, "jefe")
 			var nombre_r: String = {"remate_segunda": "SEGUNDA PIEL · Llama Viva", "remate_coronacion": "INVOCAR · " + Mundo.VARAS[0][3]}.get(que, "¡Ha caído!")
 			pantalla.remate(hr, jr, Color(Mundo.magia("Fuego")[3]) if modo_r != "coronacion" else Color(Mundo.VARAS[0][6]), nombre_r, Callable(), modo_r)
 		"escena3", "escena3_perdido":

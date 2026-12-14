@@ -10,6 +10,9 @@ const Historia := preload("res://scripts/historia.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
+const Llegada := preload("res://scripts/llegada.gd")
+var llegada_cartel := "¡JEFE!"
+var llegada_nombre := ""
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
 const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo"}
@@ -599,6 +602,8 @@ func _entrada_jefe(t: String) -> void:
 	if not mini.is_empty():
 		cartel = mini.get("cartel", "¡DUELO!")
 	anunciar(cartel, nombre, Color("#ff6080"), 1.6)
+	llegada_cartel = cartel
+	llegada_nombre = nombre
 	Sonido.musica(_musica_jefe())
 	Sonido.repetir("alarma", 3, 0.9)
 	shake = 0.4
@@ -622,6 +627,17 @@ func continue_jefe(t: String) -> void:
 	_ajustar_mini(jefe_activo)
 	jefe_activo.dir = -1
 	jefes_creados.append({"tipo": t, "actor": jefe_activo})
+	_llegada(jefe_activo)
+
+## La escena de llegada del jefe (v0.7.7): la pelea espera mientras se ve
+func _llegada(a) -> void:
+	if cine != null or not is_instance_valid(a):
+		return
+	cine = Llegada.new()
+	cine.preparar(a, llegada_cartel, llegada_nombre if llegada_nombre != "" else _nombre_jefe(a))
+	capa_ui.add_child(cine)
+	Juego.partida["llegadas"] = Juego.partida.get("llegadas", 0) + 1
+	cine.termino.connect(func(): cine = null)
 
 ## En las peleas cortas los enemigos tienen menos vida
 func _ajustar_mini(a) -> void:

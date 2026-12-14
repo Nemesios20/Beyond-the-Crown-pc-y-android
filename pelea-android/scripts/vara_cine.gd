@@ -25,7 +25,8 @@ func _planos() -> Array:
 		# a ti no se presenta del todo: solo una sombra, unos ojos y una voz
 		["susurro", 7.0, "Algo enorme te mira desde dentro de la luz. Una voz tranquila llena la noche: \"Todavía no necesitas saber mi nombre. Solo que llevo mucho tiempo esperándote.\""],
 		# al jugador sí: su pasado, como un recuerdo antiguo
-		["pasado", 10.0, "Lo que la voz no te contó... " + historia],
+		["leyenda", 5.0, "Lo que la voz no te contó es su leyenda."],
+		["pasado", 10.0, historia],
 		["nacimiento", 6.5, "Así nació la %s. Y dentro de ella despertó %s, que desde entonces busca a quien la merezca." % [vara[0], vara[1]]],
 		["eleccion", 7.0, "La vara no espera a que la elijas: te elige ella a ti. Por ahora, solo sientes su calor."],
 		["manana", 7.0, "Al amanecer, la vara duerme a tu lado. En el camino, una figura con el manto de los Visionarios mira tu casa en silencio... y se marcha."],
@@ -44,6 +45,9 @@ func _empezar_plano() -> void:
 		"susurro":
 			Sonido.tocar("poder", 0.6)
 			sacudida = 0.25
+		"leyenda":
+			Sonido.tocar("poder", 0.5)
+			Sonido.repetir("campana", 1, 0.1, 0.6)
 		"pasado": Sonido.tocar("aire", 0.5)
 		"nacimiento":
 			Sonido.tocar("poder", 0.8)
@@ -65,7 +69,13 @@ func _draw() -> void:
 		"vuela": _vuela(w, hh)
 		"deidad": _deidad(w, hh)
 		"susurro": _susurro(w, hh)
-		"pasado": _pasado(w, hh)
+		"pasado":
+			# la cámara se acerca despacio al recuerdo
+			var z: float = 1.0 + 0.12 * clamp(t / 9.0, 0.0, 1.0)
+			draw_set_transform(off + Vector2(w, hh) * 0.5 * (1.0 - z), 0, Vector2(z, z))
+			_pasado(w, hh)
+			draw_set_transform(off)
+		"leyenda": _leyenda(w, hh)
 		"nacimiento": _nacimiento(w, hh)
 		"eleccion": _eleccion(w, hh)
 		"manana": _manana(w, hh)
@@ -545,6 +555,21 @@ func _pasado(w: float, hh: float) -> void:
 			for k in 3:
 				draw_colored_polygon(PackedVector2Array([Vector2(c.x - 18 + k * 13, c.y), Vector2(c.x - 12 + k * 13, c.y - 14), Vector2(c.x - 6 + k * 13, c.y)]), Color("#ffd65a"))
 			_brillo(c, 8 + q * 14)
+	# brasas del color de la vara que suben por el recuerdo
+	for k in 30:
+		var bx: float = fmod(k * 53.0 + sin(total + k) * 12.0, w)
+		var by: float = hh - fmod(k * 41.0 + total * (30.0 + k % 5 * 8.0), hh)
+		draw_rect(Rect2(bx, by, 2, 2), Color(col_vara.lightened(0.4), 0.6))
+	# el momento clave: la magia estalla desde el foco, con onda y temblor
+	if q > 0.78:
+		var e: float = (q - 0.78) / 0.22
+		draw_arc(foco, 20 + e * w * 0.6, 0, TAU, 48, Color(col_vara.lightened(0.5), 1.0 - e), 6 * (1.0 - e) + 1)
+		draw_arc(foco, 10 + e * w * 0.35, 0, TAU, 48, Color(1, 1, 1, (1.0 - e) * 0.8), 3)
+		draw_rect(Rect2(0, 0, w, hh), Color(col_vara.lightened(0.6), (1.0 - e) * 0.35))
+		if not get_meta("estallo", false):
+			set_meta("estallo", true)
+			sacudida = 0.4
+			Sonido.tocar("golpe", 0.6)
 	# marco de recuerdo: viñeta, rayas de película y grano
 	draw_rect(Rect2(0, 0, w, hh), Color(0.45, 0.3, 0.12, 0.12))
 	for k in 6:
@@ -562,6 +587,31 @@ func _pasado(w: float, hh: float) -> void:
 	draw_string_outline(f, Vector2(0, 30), nom, HORIZONTAL_ALIGNMENT_CENTER, w, 14, 6, Color.BLACK)
 	draw_string(f, Vector2(0, 30), nom, HORIZONTAL_ALIGNMENT_CENTER, w, 14, S4)
 
+## Título de la leyenda: el nombre de quien vive en la vara, en grande
+func _leyenda(w: float, hh: float) -> void:
+	var c := Vector2(w / 2, hh * 0.4)
+	draw_rect(Rect2(0, 0, w, hh), S0.lerp(col_vara.darkened(0.85), 0.5))
+	_rayos(c, w, 24, Color(col_vara, 0.16), total * 0.25)
+	for k in 40:
+		var bx: float = fmod(k * 47.0, w)
+		var by: float = hh - fmod(k * 29.0 + total * (24.0 + k % 4 * 10.0), hh)
+		draw_rect(Rect2(bx, by, 2, 2), Color(col_vara.lightened(0.5), 0.5))
+	var f := get_theme_default_font()
+	var a: float = clamp(t / 0.8, 0.0, 1.0)
+	var linea: float = ease(clamp(t / 1.2, 0.0, 1.0), 0.4) * w * 0.32
+	draw_line(Vector2(w / 2 - linea, hh * 0.47), Vector2(w / 2 + linea, hh * 0.47), Color(S4, a), 2)
+	draw_circle(Vector2(w / 2, hh * 0.47), 4, Color(col_vara.lightened(0.4), a))
+	draw_string(f, Vector2(0, hh * 0.22), "LA LEYENDA DE", HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(S4, a))
+	var esc: float = lerp(1.3, 1.0, ease(a, 0.4))
+	draw_set_transform(Vector2(w / 2, hh * 0.38) * (1.0 - esc), 0, Vector2(esc, esc))
+	draw_string_outline(f, Vector2(0, hh * 0.38), vara[1].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, 8, Color(0, 0, 0, a))
+	draw_string(f, Vector2(0, hh * 0.38), vara[1].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(col_vara.lightened(0.45), a))
+	draw_set_transform(Vector2.ZERO)
+	var b: float = clamp((t - 1.0) / 0.8, 0.0, 1.0)
+	draw_string(f, Vector2(0, hh * 0.57), vara[0], HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(S4, b))
+	if t < 0.25:
+		draw_rect(Rect2(0, 0, w, hh), Color(1, 1, 1, 1.0 - t / 0.25))
+
 ## La vara nace de la luz: el recuerdo se llena de color y aparece la deidad entera
 func _nacimiento(w: float, hh: float) -> void:
 	var c := Vector2(w / 2, hh * 0.42)
@@ -578,5 +628,10 @@ func _nacimiento(w: float, hh: float) -> void:
 		var rad: float = (1.0 - q) * 160 + 14
 		draw_rect(Rect2(c + Vector2.from_angle(ang) * rad, Vector2(3, 3)), col_vara.lightened(0.5))
 	_vara_dibujo(c + Vector2(0, 30), 30 + q * 50, -PI / 2 + 0.15, q)
+	# al formarse la vara, ondas de luz salen hacia fuera
+	if q >= 1.0:
+		for k in 3:
+			var r: float = fmod((t - 3.0) * 120.0 + k * 90.0, 300.0)
+			draw_arc(c, r, 0, TAU, 48, Color(col_vara.lightened(0.4), 1.0 - r / 300.0), 3)
 	if t < 0.3:
 		draw_rect(Rect2(0, 0, w, hh), Color(1, 1, 1, 1.0 - t / 0.3))
