@@ -48,8 +48,11 @@ func _empezar_plano() -> void:
 	match planos[n][0]:
 		"alarma":
 			sacudida = 0.2
-			Sonido.tocar("alarma", 0.7)
-		"sangre": Sonido.tocar("poder", 0.5)
+			Sonido.tocar("campana", 1.0)
+			Sonido.tocar("alarma", 1.0)
+		"sangre":
+			Sonido.tocar("gota", 1.0)
+			get_tree().create_timer(3.5).timeout.connect(func(): if is_instance_valid(self) and n < planos.size() and planos[n][0] == "sangre": Sonido.tocar("sello", 1.0))
 		"sellos": Sonido.tocar("magia", 0.5)
 		"descubre": Sonido.tocar("aire", 0.6)
 		"motivos": Sonido.tocar("poder", 0.6)
@@ -60,6 +63,7 @@ func _empezar_plano() -> void:
 			sacudida = 0.4
 			Sonido.tocar("golpe", 0.8)
 		"huye":
+			Sonido.tocar("cadenas", 1.0)
 			Sonido.tocar("poder", 0.8)
 		"tarde": Sonido.tocar("alarma", 0.4)
 

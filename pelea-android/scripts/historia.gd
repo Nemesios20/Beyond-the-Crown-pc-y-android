@@ -735,7 +735,48 @@ static func semana_fin() -> Array:
 		L("defensor", "Lo encontramos. El rastro de las varas termina en el cielo, sobre las montañas del norte. Hay un castillo flotando entre las nubes."),
 		L("mentor", "Iremos ocho: cuatro Visionarios Divinos y los cuatro alumnos más fuertes de las academias. Tú eres uno de ellos, {H}."),
 		L("heroe", "Entonces vamos a buscarlas."),
-		L("narrador", "(Continuará en la versión 0.7.5: el viaje al castillo del cielo. Por ahora, la historia sigue con la segunda prueba.)")]
+		L("mentor", "Partimos pasado mañana, al amanecer. Usa el día de mañana para despedirte de quien tengas que despedirte.")]
+
+## 0.7.5 · Lo que respondes a la voz del villano
+static func tras_voz() -> Array:
+	var r := [L("heroe", "(Te tiemblan las manos. Pero ya lo decidiste.)")]
+	if Juego.heroe.get("vara", -1) >= 0:
+		r.append(L("narrador", "Tu Magic Cane, {VARA}, se calienta en tu mano, como si te dijera: «No vamos a ir solos.»"))
+	r.append(L("heroe", "Que diga lo que quiera. Mañana me despido. Y después, voy."))
+	return r
+
+## En el castillo: la primera mano te espera
+static func mano1_intro() -> Array:
+	return [L("narrador", "El pasillo del centro sube y sube. Al final hay una sala redonda, abierta al cielo... y alguien sentado en las escaleras."),
+		L("narrador", "Un hombre enorme con armadura negra se levanta despacio. Su brazo derecho es un guantelete de cristal morado que late como un corazón."),
+		L("heroe", "Así que no estaba solo, después de todo."),
+		L("garran", "Soy Garran, la Mano Derecha. Padre dijo que vendrías. Somos los más fuertes de este castillo... y yo soy el primero.", [["Entonces apártate.", "mano_reto"], ["No quiero pelear contigo.", "mano_paz"]])]
+
+## Las dos peleas contra Garran: uno contra uno, en la sala del castillo
+const MANO1_A := {"olas": [{"x": 0, "e": ["mano1"], "jefe": "mano1"}], "fondo": 10, "titulo": "El último eco: Garran, la Mano Derecha", "vida": 1.0, "cartel": "¡LA PRIMERA MANO!", "solo": true, "musica": "mano", "musica_jefe": "mano"}
+const MANO1_B := {"olas": [{"x": 0, "e": ["mano1b"], "jefe": "mano1b"}], "fondo": 10, "titulo": "El último eco: el Brazo del Abismo", "vida": 1.0, "cartel": "¡SEGUNDA FORMA!", "solo": true, "musica": "mano", "musica_jefe": "mano"}
+
+## Después de vencer (o no) a la segunda forma de Garran
+static func mano1_fin(gano: bool) -> Array:
+	var r := []
+	if gano:
+		r.append(L("narrador", "Tu último golpe da en el guantelete. El cristal se raja de arriba abajo... y se rompe en mil pedazos."))
+	else:
+		r.append(L("narrador", "Garran te levanta del suelo con su brazo de cristal. Entonces {R} entra por una ventana y le da con todo en la espalda."))
+		r.append(L("rival", "¡Te dije que no me retrasaras, {H}! ...Ahora, ¡dale!"))
+		r.append(L("narrador", "Tu golpe da justo en la grieta del guantelete. El cristal estalla en mil pedazos."))
+	r.append(L("narrador", "Debajo del cristal, el brazo de Garran es un brazo normal. Se lo mira como si fuera la primera vez."))
+	if Juego.partida.get("mano_paz", false):
+		r.append(L("garran", "Dijiste que no querías pelear. Nadie me había dicho eso nunca."))
+	r.append(L("garran", "Padre me lo puso cuando tenía tu edad. Nunca me dejó elegir... ni a mí, ni a ella."))
+	r.append(L("heroe", "¿Ella?"))
+	r.append(L("garran", "Te espera más arriba. Es mucho más fuerte que yo. Y no va a dudar ni un segundo."))
+	r.append(L("narrador", "Garran se deja caer contra la pared. No intenta detenerte."))
+	return r
+
+## Por ahora (hasta la 0.7.6), la historia vuelve a la academia para la segunda prueba
+static func continuara_076() -> Array:
+	return [L("narrador", "(Continuará en la versión 0.7.6: la segunda mano, más arriba en el castillo. Por ahora, la historia salta a la segunda prueba.)")]
 
 ## Antes de la segunda prueba: los campeones de la escuela de tu rival
 static func antes_prueba2() -> Array:
@@ -828,6 +869,11 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			Juego.logro("maldita")
 			var v: Array = Mundo.VARAS_MALDITAS[i]
 			return f("Rompes una cadena y la %s salta a tu mano, fría como el hielo. Sientes su poder... y también su precio. (Tus golpes y tu magia pegan mucho más fuerte, pero tienes menos vida.)" % v[0]) + rel("mentor", -2)
+		"mano_reto":
+			return f("Garran sonríe por primera vez. «Eso es lo que padre dijo que dirías.»") + rel("rival", 1)
+		"mano_paz":
+			Juego.partida["mano_paz"] = true
+			return f("Garran duda un segundo. Solo un segundo. «Yo tampoco quería. Pero padre no me dio a elegir.»")
 		"maldita_no":
 			Juego.logro("sellada")
 			return f("Sigues de largo. La voz se apaga a tu espalda. Hay poderes que es mejor dejar dormidos.") + rel("mentor", 1)

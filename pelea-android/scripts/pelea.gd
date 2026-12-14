@@ -12,7 +12,7 @@ const Controles := preload("res://scripts/controles.gd")
 const Cinematica := preload("res://scripts/cinematica.gd")
 
 const NOMBRES_ETAPA := ["El Bosque de las Linternas", "El Torneo de las Tres Escuelas", "Las Ruinas de %s", "El pueblo de tu infancia", "El patio de %s", "El mercado de noche", "La biblioteca prohibida", "La Prueba de Ascenso", "La frontera de los Muros"]
-const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado"}
+const NOMBRES_JEFE := {"golem": "Gólem de Musgo", "examinador": "El Examinador de los Visionarios", "mercader": "El Mercader de Varas", "guardian": "El Guardián de Tinta", "caudillo": "El Caudillo de la Grieta", "traidor": "El encapuchado", "mano1": "Garran, la Mano Derecha", "mano1b": "Garran, el Brazo del Abismo"}
 
 var etapa := 0
 var mundo: Node2D
@@ -220,7 +220,7 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
-	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival"]:
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival", "mano1", "mano1b"]:
 		print("FALLO UNO CONTRA UNO: apareció ", tipo)
 		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
 	if mini.get("solo", false) and equipo == 1 and tipo in ["campeon", "examinador"]:
@@ -998,8 +998,11 @@ func _efecto_coronacion(h, efecto: String, color: Color) -> void:
 func onda_suelo(g) -> void:
 	shake = 0.35
 	Sonido.tocar("golpe", 0.5)
-	for k in 10:
-		_chispa(Vector2(g.p.x + (k - 5) * 12, g.p.y - 2), Color("#c0b090"))
+	if str(g.tipo).begins_with("mano") or g.tipo == "caudillo":
+		Sonido.tocar("retumbo", 1.0)
+	var col_onda := Color("#b060ff") if str(g.tipo).begins_with("mano") else Color("#c0b090")
+	for k in (16 if g.tipo == "mano1b" else 10):
+		_chispa(Vector2(g.p.x + (k - 5) * 12, g.p.y - 2), col_onda)
 	for o in rivales_de(g):
 		if o.z < 4 and abs(o.p.x - g.p.x) < 90:
 			o.recibir(g.dano, sign(o.p.x - g.p.x), 70, true, g)
@@ -1136,6 +1139,7 @@ func enemigo_vencido(a) -> void:
 				"mercader": Juego.logro("mercader")
 				"guardian": Juego.logro("tinta")
 				"caudillo": Juego.logro("caudillo")
+				"mano1b": Juego.logro("mano1")
 		if a == jefe_activo:
 			jefe_activo = null
 		for j in jefes_creados:

@@ -83,6 +83,8 @@ const LOGROS := [
 	["volvere", "Volveré", "Acepta la derrota contra el villano.", true],
 	["nunca_rendirse", "Perder con la frente en alto", "Pierde el torneo y sigue adelante.", false],
 	["caudillo", "La grieta, sellada", "Vence al Caudillo de la Grieta en la frontera.", false],
+	["mano1", "El brazo roto", "Vence a la primera mano del villano en sus dos formas.", false],
+	["volar", "Sobre las nubes", "Llega en escoba al castillo del cielo.", false],
 	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
 	["maldita", "El precio de una vara", "Toma una vara maldita.", true],
 	["sellada", "Mejor dormida", "Deja sellada la vara maldita que te llama.", false],
@@ -112,15 +114,18 @@ const CAPITULOS := [
 	[2, "Las Ruinas de {REINO}", "16 años"],
 	[7, "La Prueba de Ascenso", "16 años"],
 	[9, "Siete días", "16 años"],
+	[10, "El último eco", "16 años"],
 ]
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "persecucion"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "castillo"]
 ## La frontera: el capítulo del tercer año
 const ETAPA_FRONTERA := 8
 ## Siete días: la semana de entrenamiento tras el robo de las Magic Canes
 const ETAPA_SEMANA := 9
+## El último eco: el castillo del cielo, donde esperan las manos del villano
+const ETAPA_CASTILLO := 10
 
 ## Número de capítulo (1, 2...) de una etapa
 func capitulo_de(e: int) -> int:

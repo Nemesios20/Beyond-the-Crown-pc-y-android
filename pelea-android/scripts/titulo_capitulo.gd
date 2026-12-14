@@ -17,9 +17,10 @@ const FRASES := [
 	"Lo que se llevaron, hay que ir a buscarlo.",
 	"Ser Visionario no es un premio: es un juramento.",
 	"Siete días para estar listos.",
+	"Lo último que resuena antes del final.",
 ]
 ## El color de las chispas de cada capítulo
-const COLORES := ["#ffb870", "#8fb0ff", "#ffd65a", "#ff70b0", "#b080ff", "#ff8050", "#ffe38a", "#c070e0", "#fff0b0", "#a040ff"]
+const COLORES := ["#ffb870", "#8fb0ff", "#ffd65a", "#ff70b0", "#b080ff", "#ff8050", "#ffe38a", "#c070e0", "#fff0b0", "#a040ff", "#c070ff"]
 const VEL := 20.0   # letras por segundo del nombre
 
 var numero := 1

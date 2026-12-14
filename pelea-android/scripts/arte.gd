@@ -1254,6 +1254,111 @@ func caudillo(pose: String, fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## La primera mano del villano: un guerrero de armadura negra con un guantelete
+## de cristal prohibido en el brazo. En su segunda fase ("abismo") el guantelete
+## se come el brazo y crece, y le salen cristales de los hombros.
+func mano1(pose: String, fase: int, abismo: bool) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "mano1|%s|%d|%s" % [pose, fase, abismo]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(52, 56)
+	var piel := Color("#c08a6a")
+	var piel_osc := Color("#8a5a44")
+	var placa := Color("#2e2a3a")
+	var placa_cl := Color("#4a4460")
+	var costura := Color("#a040ff")
+	var cristal := Color("#b060ff")
+	var cristal_cl := Color("#e8c8ff")
+	var cristal_os := Color("#5a1a9a")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var oy := 1 if (pose == "quieto" and fase == 1) else 0
+	# capa rota por detrás
+	_r(img, 12, 18 + oy, 20, 26, Color("#3a1030"))
+	for k in 5:
+		_r(img, 12 + k * 4, 43 + oy + (k % 2) * 2, 3, 3, Color("#2a0a22"))
+	# piernas con grebas
+	_r(img, 17 - paso, 40, 7, 11, placa)
+	_r(img, 27 + paso, 40, 7, 11, placa)
+	_r(img, 17 - paso, 40, 7, 2, placa_cl)
+	_r(img, 27 + paso, 40, 7, 2, placa_cl)
+	_r(img, 16 - paso, 50, 9, 4, BORDE)
+	_r(img, 26 + paso, 50, 9, 4, BORDE)
+	# torso con coraza y costuras moradas
+	_r(img, 15, 20 + oy, 22, 21, placa)
+	_r(img, 16, 21 + oy, 20, 3, placa_cl)
+	_r(img, 25, 24 + oy, 2, 14, costura.darkened(0.2))
+	_r(img, 18, 30 + oy, 16, 1, costura.darkened(0.2))
+	_r(img, 15, 37 + oy, 22, 3, Color("#1a1420"))
+	_r(img, 24, 37 + oy, 4, 3, cristal)
+	# hombrera izquierda (la de atrás)
+	_r(img, 11, 18 + oy, 8, 6, placa_cl)
+	_r(img, 11, 18 + oy, 8, 1, placa_cl.lightened(0.2))
+	# brazo de atrás
+	_r(img, 11, 24 + oy, 5, 12, piel_osc)
+	_r(img, 11, 34 + oy, 5, 4, placa)
+	# cabeza: rapada, con trenza y cicatriz
+	_r(img, 19, 6 + oy, 14, 14, piel)
+	_r(img, 19, 16 + oy, 14, 4, piel_osc)
+	_r(img, 19, 6 + oy, 14, 3, Color("#3a2420"))
+	_r(img, 16, 9 + oy, 4, 12, Color("#3a2420"))  # trenza
+	_p(img, 17, 21 + oy, cristal)
+	# ojos y cejas
+	var ojo := Color("#ffe8d0") if not abismo else cristal_cl
+	_r(img, 24, 11 + oy, 3, 1, BORDE)
+	_r(img, 29, 11 + oy, 3, 1, BORDE)
+	_r(img, 25, 12 + oy, 2, 2, ojo)
+	_r(img, 30, 12 + oy, 2, 2, ojo)
+	_p(img, 26, 13 + oy, BORDE if not abismo else cristal)
+	_p(img, 31, 13 + oy, BORDE if not abismo else cristal)
+	_r(img, 22, 8 + oy, 1, 8, Color("#e8c0a8"))  # cicatriz
+	_r(img, 27, 17 + oy, 4, 1, Color("#5a2a2a"))
+	if abismo:
+		# grietas moradas en la piel y cristales en los hombros
+		_p(img, 21, 14 + oy, cristal)
+		_p(img, 20, 15 + oy, cristal)
+		_p(img, 32, 9 + oy, cristal)
+		for k in 4:
+			_r(img, 10 + k * 2, 12 - k * 2 + oy, 2, 6 + k * 2, cristal if k % 2 else cristal_os)
+		_p(img, 13, 8 + oy, cristal_cl)
+	# el guantelete de cristal: brazo de delante
+	var g := 1.0 if not abismo else 1.5
+	match pose:
+		"carga":
+			# el puño en alto
+			_r(img, 34, 10 + oy, 6, 12, placa)
+			_r(img, 33, int(2 - 2 * g) + 2, int(9 * g), int(9 * g), cristal)
+			_r(img, 33, 2, int(9 * g), 2, cristal_cl)
+			_r(img, 33 + int(9 * g) - 2, 2, 2, int(9 * g), cristal_os)
+		"ataque":
+			# el puño enorme golpea hacia delante y abajo
+			_r(img, 35, 24 + oy, 8, 6, placa)
+			var gx := 41
+			var gy := 30 if not abismo else 26
+			var gw := int(10 * g)
+			_r(img, gx, gy, gw, gw, cristal)
+			_r(img, gx, gy, gw, 2, cristal_cl)
+			_r(img, gx + gw - 2, gy, 2, gw, cristal_os)
+			for k in 3:
+				_r(img, gx + 2 + k * 3, gy + gw - 3, 2, 3, cristal_os)
+		_:
+			# el puño cerrado junto al cuerpo
+			_r(img, 34, 22 + oy, 6, 10, placa)
+			var gw2 := int(8 * g)
+			_r(img, 35, 31 + oy, gw2, gw2, cristal)
+			_r(img, 35, 31 + oy, gw2, 2, cristal_cl)
+			_r(img, 35 + gw2 - 2, 31 + oy, 2, gw2, cristal_os)
+	# hombrera de cristal (delante)
+	_r(img, 32, 17 + oy, 9, 6, cristal if abismo else placa_cl)
+	_r(img, 32, 17 + oy, 9, 1, cristal_cl if abismo else placa_cl.lightened(0.2))
+	if abismo:
+		_r(img, 36, 11 + oy, 2, 6, cristal)
+		_r(img, 39, 13 + oy, 2, 4, cristal_os)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Lobo de sombra: oscuro, con ojos que brillan y humo en el lomo
 func lobo(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
@@ -1596,6 +1701,10 @@ func fondo(etapa: int) -> Dictionary:
 			# la frontera al atardecer: cielo morado, montañas frías y tierra pedregosa
 			cielo_a = Color("#24143a"); cielo_b = Color("#e07a5a")
 			lejos_c = Color("#4a3a5a"); suelo_a = Color("#6a5e50"); suelo_b = Color("#8a7a62")
+		10:
+			# el castillo del cielo: noche morada por encima de las nubes
+			cielo_a = Color("#0a0620"); cielo_b = Color("#5a2a7a")
+			lejos_c = Color("#2a1a40"); suelo_a = Color("#3a3048"); suelo_b = Color("#4e4460")
 		_:
 			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
 			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
@@ -1636,6 +1745,23 @@ func fondo(etapa: int) -> Dictionary:
 				_r(lejos, sx + 2, 22 + j * 15, 28, 2, lejos_c.lightened(0.1))
 				for b in 6:
 					_r(lejos, sx + 4 + b * 4, 12 + j * 15, 3, 10, lejos_c.lightened(0.04 + 0.03 * ((b + j + k) % 3)))
+	if etapa == 10:
+		# un mar de nubes abajo y rocas flotantes a lo lejos
+		lejos = _img(320, 110)
+		for k in 5:
+			var fx := 20 + k * 64 + r.randi() % 20
+			var fy := 20 + r.randi() % 36
+			var fw := r.randi_range(14, 30)
+			_r(lejos, fx, fy, fw, 5, lejos_c.lightened(0.1))
+			for j in 7:
+				_r(lejos, fx + j * 2, fy + 5 + j, max(1, fw - j * 4), 1, lejos_c)
+			_p(lejos, fx + fw / 2, fy - 1, Color("#c080ff"))
+		for i in 320:
+			var nh := 18.0 + sin(i * 0.09) * 5.0 + sin(i * 0.23) * 3.0
+			for j in int(nh):
+				lejos.set_pixel(i, 109 - j, Color("#6a4a8a").lerp(Color("#b090c8"), j / nh))
+		for k in 40:
+			_p(lejos, r.randi() % 320, r.randi() % 50, Color("#fff8e0"))
 	if etapa == 8:
 		# nieve en las cumbres
 		for i in 320:
@@ -1781,6 +1907,26 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, x + 54, 92, 4, 8, Color("#efe4c8"))
 				_r(medio, x + 55, 88, 2, 4, Color("#ffd060"))
 				_p(medio, x + 55, 87, Color("#fff4c0"))
+		10:
+			# la muralla del castillo: arcos abiertos al cielo, cadenas y runas moradas
+			_r(medio, 0, 20, 320, 110, Color("#2c2438"))
+			_r(medio, 0, 20, 320, 3, Color("#443a56"))
+			for k in 5:
+				var ax := 12 + k * 64
+				# arco abierto: se ve el cielo detrás
+				_r(medio, ax, 44, 40, 86, Color(0, 0, 0, 0))
+				_elipse(medio, ax + 20, 44, 20, 16, Color(0, 0, 0, 0))
+				_r(medio, ax - 6, 30, 6, 100, Color("#3a3048"))
+				_r(medio, ax + 40, 30, 6, 100, Color("#3a3048"))
+				_r(medio, ax - 6, 30, 2, 100, Color("#4e4460"))
+				# runa morada en cada pilar
+				_r(medio, ax - 4, 60, 2, 8, Color("#a040ff"))
+				_r(medio, ax - 5, 63, 4, 2, Color("#d8a0ff"))
+				# cadena que cuelga del arco
+				for j in 9:
+					_r(medio, ax + 18 + (j % 2), 30 + j * 4, 3, 3, Color("#5a5068") if j % 2 else Color("#7a7088"))
+			for k in 40:
+				_r(medio, k * 8, 14, 5, 6, Color("#2c2438"))
 		8:
 			# el Gran Muro de la frontera, con torres de vigía y una grieta morada que brilla
 			_r(medio, 0, 46, 320, 84, Color("#8a8494"))
@@ -1857,6 +2003,15 @@ func fondo(etapa: int) -> Dictionary:
 			_p(suelo, px, py, suelo_b.lightened(0.2))
 		for k in 10:
 			_p(suelo, r.randi() % 32, r.randi() % 70, Color("#dcd8ec"))
+	if etapa == 10:
+		# losas negras con una runa morada que brilla
+		for j in 70:
+			_p(suelo, 0, j, suelo_a.darkened(0.3))
+		for i in 32:
+			_p(suelo, i, 18, suelo_a.darkened(0.3))
+			_p(suelo, i, 44, suelo_a.darkened(0.3))
+		_r(suelo, 14, 28, 4, 2, Color("#8030c0"))
+		_r(suelo, 15, 27, 2, 4, Color("#a050e0"))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

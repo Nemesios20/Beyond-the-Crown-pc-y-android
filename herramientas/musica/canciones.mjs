@@ -224,6 +224,36 @@ const CANCIONES = {
     acordes: [0, 4, 3, 4, 0, 3, 4, 0],
     mel: "0:4 4:4 4:4 5:4|7:8 4:8|5:4 7:4 9:4 7:4|4:12 r:4|7:4 9:4 11:4 9:4|12:8 11:4 9:4|7:4 5:4 4:4 1:4|0:12 r:4",
   },
+  voz: { // la voz del villano en la noche: oscura y lenta
+    clave: "D", modo: "armonico", bpm: 70, bat: "nada", bajo: "largo", acomp: "pad", lider: "sawtooth",
+    acordes: [0, 0, 5, 4, 0, 1, 5, 4],
+    mel: "0:8 r:4 1:4|0:4 -1:4 r:8|3:4 4:4 5:8|4:12 r:4|7:6 6:2 5:8|4:4 5:4 4:8|3:4 2:4 1:4 2:4|-1:12 r:4",
+  },
+  despedida: { // despedirte de tu familia: emotiva
+    clave: "F", modo: "mayor", bpm: 78, bat: "suave", bajo: "largo", acomp: "arpegio", lider: "rounded",
+    acordes: [0, 4, 5, 3, 0, 4, 3, 4],
+    mel: "4:4 2:2 4:2 7:8|6:4 5:2 4:2 4:8|5:4 4:2 2:2 0:8|3:6 2:2 1:8|4:4 2:2 4:2 7:6 8:2|9:4 8:2 7:2 6:8|5:4 6:2 5:2 3:4 2:4|1:12 r:4",
+  },
+  juramento: { // el juramento de los ocho: heroica
+    clave: "D", modo: "mayor", bpm: 104, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 3, 4, 0, 5, 3, 4, 4],
+    mel: "0:4 4:4 7:6 6:2|5:4 7:4 9:8|8:4 7:4 6:4 4:4|7:12 r:4|9:4 7:2 9:2 10:8|8:4 7:2 5:2 7:8|6:2 7:2 8:2 9:2 8:4 6:4|7:12 r:4",
+  },
+  vuelo: { // volar en escoba hacia el castillo: rápida y abierta
+    clave: "E", modo: "lidio", bpm: 132, bat: "rapido", bajo: "pulso", acomp: "arpegio", lider: "square",
+    acordes: [0, 1, 0, 1, 5, 3, 1, 4],
+    mel: "0:2 2:2 4:2 7:2 9:4 7:4|8:4 7:2 5:2 4:8|0:2 2:2 4:2 7:2 9:4 11:4|10:8 r:8|12:4 11:2 9:2 7:4 9:4|10:4 9:2 7:2 5:8|6:2 7:2 8:2 9:2 8:4 6:4|4:12 r:4",
+  },
+  castillo: { // el castillo del cielo: misteriosa
+    clave: "B", modo: "menor", bpm: 100, bat: "suave", bajo: "caminata", acomp: "pad", lider: "triangle",
+    acordes: [0, 5, 3, 4, 0, 5, 6, 4],
+    mel: "4:4 3:4 4:2 5:2 7:4|5:8 4:4 r:4|3:4 2:4 3:2 4:2 5:4|4:12 r:4|7:4 6:4 7:2 9:2 10:4|9:8 7:4 r:4|6:4 5:4 4:4 3:4|4:12 r:4",
+  },
+  mano: { // pelea contra la Mano Derecha: dura y rápida
+    clave: "A", modo: "armonico", bpm: 150, bat: "jefe", bajo: "pulso", acomp: "arpegio", lider: "sawtooth",
+    acordes: [0, 0, 5, 4, 0, 0, 1, 4],
+    mel: "0:2 0:2 7:2 0:2 6:2 0:2 5:2 4:2|3:4 4:4 0:8|5:2 5:2 7:2 5:2 4:2 3:2 2:2 1:2|-1:12 r:4|7:2 7:2 9:2 10:2 11:4 10:4|9:4 7:4 6:8|8:2 7:2 6:2 5:2 4:2 3:2 2:2 1:2|-1:8 0:8",
+  },
 };
 
 // ---------------------------------------------------------

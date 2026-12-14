@@ -316,7 +316,7 @@ func ejecutar(acciones: Array) -> void:
 				cadenas.append([a[1], a[2]])
 				if actores.has(a[2]):
 					_brotar(actores[a[2]].position + Vector2(0, -40), 24, Color("#8040c0"), 90, 4, 0.8)
-				Sonido.tocar("dano", 0.5)
+				Sonido.tocar("cadenas", 1.0)
 			"soltar":
 				# las cadenas que atrapaban a alguien se rompen
 				cadenas = cadenas.filter(func(c): return c[1] != a[1])

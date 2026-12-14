@@ -200,6 +200,9 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 		"villano":
 			var v: Dictionary = h["villano"]
 			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}.merged(cara, true)), true]
+		"garran":
+			# la primera mano del villano
+			return ["Garran · La Mano Derecha", Color("#c080ff"), Arte.mano1("quieto", 0, Juego.partida.get("garran_abismo", false)), true]
 		"traidor":
 			# el villano verdadero: capucha y ojos rojos; nadie le ve la cara hasta el final
 			var tr: Dictionary = h.get("traidor", {})
@@ -221,6 +224,19 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 		titulo += " · " + esc["corto"]
 	return [titulo, esc["claro"], Arte.retrato(p, esc["color"], esc["claro"], ex2), true]
 
+## Efectos de sonido según lo que cuenta la línea (campanas, truenos, puertas…)
+func _sonido_de_linea(t: String) -> void:
+	if "campana" in t:
+		Sonido.tocar("campana", 1.0)
+	elif "cadena" in t:
+		Sonido.tocar("cadenas", 1.0)
+	elif "tiembla" in t or "temblor" in t or "estruendo" in t or "explota" in t:
+		Sonido.tocar("retumbo", 1.0)
+	elif "viento" in t:
+		Sonido.tocar("viento", 1.0)
+	elif "sangre" in t and "gota" in t:
+		Sonido.tocar("gota", 1.0)
+
 func _siguiente() -> void:
 	i += 1
 	if i >= lineas.size():
@@ -241,6 +257,7 @@ func _siguiente() -> void:
 	nombre_lbl.visible = hb[0] != ""
 	nombre_lbl.add_theme_color_override("font_color", hb[1])
 	texto_lbl.text = l["t"]
+	_sonido_de_linea(str(l["t"]).to_lower())
 	texto_lbl.add_theme_color_override("font_color", Color("#f4eedd") if l["q"] != "narrador" else Color("#d8cfee"))
 	retrato_izq.texture = hb[2] if hb[3] else null
 	retrato_der.texture = hb[2] if not hb[3] else null

@@ -72,6 +72,23 @@ func _crear_sonidos() -> void:
 	sonidos["inmune"] = _crear(0.25, func(t, k): return (sin(t * TAU * 1200.0) * 0.5 + sin(t * TAU * 1730.0) * 0.35) * pow(1.0 - k, 3.0))
 	# aparece un jefe: dos notas graves de alarma
 	sonidos["alarma"] = _crear(0.8, func(t, k): return _cuadrada(t, 110.0 if fmod(k * 4.0, 2.0) < 1.0 else 98.0) * (1.0 - k * 0.6) * 0.35 + _ruido_suave(0.1) * 0.15 * (1.0 - k))
+	# --- efectos de las cinemáticas ---
+	# campana de alarma: notas metálicas con armónicos que se apagan despacio
+	sonidos["campana"] = _crear(1.6, func(t, k): return (sin(t * TAU * 523.0) * 0.45 + sin(t * TAU * 1307.0) * 0.25 + sin(t * TAU * 2093.0) * 0.12) * pow(1.0 - k, 2.2) * (1.0 if fmod(t, 0.8) > 0.02 else 0.0))
+	# gota: un "plic" que sube
+	sonidos["gota"] = _crear(0.18, func(t, k): return sin(t * TAU * (600.0 + 1400.0 * k)) * pow(1.0 - k, 2.0) * 0.6)
+	# sello que se rompe: crujido de cristal y un golpe grave
+	sonidos["sello"] = _crear(0.9, func(t, k): return _ruido_suave(0.8) * pow(1.0 - k, 3.0) * 0.6 * (1.0 if int(t * 40.0) % 3 != 0 else 0.3) + sin(t * TAU * (90.0 - 40.0 * k)) * pow(1.0 - k, 1.5) * 0.7, 0.8)
+	# viento: escobas y nubes
+	sonidos["viento"] = _crear(1.4, func(t, k): return _ruido_suave(0.05 + 0.08 * sin(k * PI * 3.0)) * sin(k * PI) * 0.7)
+	# retumbo: algo enorme aparece
+	sonidos["retumbo"] = _crear(1.5, func(t, k): return (sin(t * TAU * 48.0) * 0.6 + _ruido_suave(0.03) * 0.8) * sin(min(k * 6.0, 1.0) * PI * 0.5) * pow(1.0 - k, 1.2), 0.9)
+	# latido: dos golpes graves, como un corazón
+	sonidos["latido"] = _crear(0.9, func(t, k): return sin(t * TAU * 55.0) * (pow(max(0.0, 1.0 - abs(k - 0.08) * 12.0), 2.0) + pow(max(0.0, 1.0 - abs(k - 0.3) * 12.0), 2.0)) * 0.9)
+	# coro: un acorde que crece (el juramento)
+	sonidos["coro"] = _crear(1.8, func(t, k): return (_triangulo(t, 262.0) + _triangulo(t, 330.0) * 0.8 + _triangulo(t, 392.0) * 0.7 + sin(t * TAU * 523.0) * 0.4) * 0.16 * sin(k * PI) * (0.9 + 0.1 * sin(t * 30.0)))
+	# cadenas: chasquidos metálicos seguidos
+	sonidos["cadenas"] = _crear(0.6, func(t, k): return (sin(t * TAU * 1900.0) * 0.4 + _ruido_suave(0.9) * 0.3) * pow(1.0 - fmod(k * 6.0, 1.0), 4.0) * (1.0 - k))
 	sonidos["logro"] = _crear(0.6, func(t, k): return (_cuadrada(t, [523, 659, 784, 1046, 1046][int(k * 5) % 5]) * 0.22 + _triangulo(t, [1046, 1318, 1568, 2093, 2093][int(k * 5) % 5]) * 0.18) * (1.0 if k < 0.8 else (1.0 - k) * 5.0))
 
 var _ultimo_ruido := 0.0
