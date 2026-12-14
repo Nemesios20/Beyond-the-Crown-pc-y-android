@@ -389,9 +389,9 @@ const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}],
 const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
 
 static func prueba_intro() -> Array:
-	var r := [L("narrador", "Días después de la persecución, una carta con el sello de los ocho Visionarios llega a tu cuarto."),
-		L("narrador", "— La Prueba de Ascenso —\nPor vencer a {V} y plantar cara al encapuchado, los Visionarios Divinos te dan una oportunidad que casi nadie recibe. Quien supere las dos pruebas ocupará uno de los puestos vacíos."),
-		L("mentor", "Primera prueba: vencer al Examinador. Segunda: vencer a los dos campeones de {RESC}, los más fuertes de esa escuela. Uno contra uno, primero a uno y después al otro."),
+	var r := [L("narrador", "Días después de las ruinas, una carta con el sello de los ocho Visionarios llega a tu cuarto."),
+		L("narrador", "— La Prueba de Ascenso —\nPor vencer a {V} y salvar a {F}, los Visionarios Divinos te dan una oportunidad que casi nadie recibe. Quien supere las dos pruebas ocupará uno de los puestos vacíos."),
+		L("mentor", "Primera prueba: vencer al Examinador. Esta noche, el Consejo te recibirá. Después vendrá la segunda: los dos campeones de {RESC}, uno contra uno."),
 		L("mentor", "Si pierdes, el reino igual recordará lo que hiciste en las ruinas. Pero no podrás ser Visionario Divino.")]
 	if confianza("mentor") <= -2:
 		r.append(L("mentor", "Te seré sincer{O}: no creo que pases. Pero la ley dice que puedes intentarlo."))
@@ -403,11 +403,10 @@ static func tras_prueba(n: int, gano: bool) -> Array:
 	var r := []
 	if n == 1:
 		if gano:
-			r.append(L("narrador", "El Examinador baja la varita y asiente. \"Primera prueba superada.\""))
+			r.append(L("narrador", "El Examinador baja la varita y asiente. \"Primera prueba superada. Esta noche, el Consejo te espera.\""))
 		else:
-			r.append(L("narrador", "El Examinador niega con la cabeza. \"Hoy no.\" Ya no podrás ser Visionario... pero aún puedes demostrar lo que vales."))
-		r.append(L("narrador", "Los dos campeones de {RESC} esperan en la arena. Todos los conocen: son los mejores de su escuela. Pelearás contra ellos de uno en uno, sin ayuda."))
-		r.append(L("rival", "Esos dos son lo mejor de {RESC}. A ver qué haces, {H}."))
+			r.append(L("narrador", "El Examinador niega con la cabeza. \"Hoy no.\" Ya no podrás ser Visionario... pero el Consejo quiere verte igual esta noche."))
+		r.append(L("mentor", "Ponte tu mejor ropa, {H}. No todos los días se entra en el Salón del Consejo."))
 	else:
 		if gano:
 			r.append(L("narrador", "Los dos campeones de {RESC} quedan en el suelo. La arena se queda en silencio... y luego estalla."))
@@ -438,20 +437,20 @@ static func entreno_piel_fin() -> Array:
 static func entreno_invocar_intro(segunda: bool) -> Array:
 	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
 	if segunda:
-		return [L("narrador", "Frente a las ruinas, tu Magic Cane tiembla en tu mano. Esta vez no espera a que la llames."),
+		return [L("narrador", "La última noche antes de partir, tu Magic Cane tiembla en tu mano. Esta vez no espera a que la llames."),
 			L("narrador", "—Me rendiste una vez —susurra " + v[1] + "—. Te doy una última oportunidad. Será más difícil. Si fallas, pelearás sin mí.")]
 	# primero el mentor te explica qué es INVOCAR y por qué te entrena; después habla la vara
-	return [L("narrador", "La primera noche en la frontera, tu mentor te llama junto al fuego del campamento."),
-		L("mentor", "Siéntate, {H}. Antes de que esa vara te hable, tienes que saber lo que llevas contigo."),
+	return [L("narrador", "El tercer día de la semana, {M} te sube a la azotea de la torre más alta. Abajo, la academia entera entrena."),
+		L("mentor", "Creo que es momento de contártelo, {H}. Lo que vamos a enfrentar tiene catorce Magic Canes. Tú tienes una. Necesitas que te responda."),
 		L("mentor", "¿Recuerdas las quince varas que bajaron del cielo después del tratado? Durante años, todos creyeron que eran solo armas muy fuertes."),
 		L("mentor", "Hasta que alguien, a punto de perder una batalla, gritó el nombre de su vara... y la vara le contestó."),
 		L("mentor", "Dentro de cada Magic Cane duerme quien la forjó. Si lo llamas y te acepta, viene a pelear a tu lado. A eso lo llamamos INVOCAR."),
 		L("mentor", "Funciona así: primero entras en tu Segunda Piel. Cuando tu línea se llene otra vez, llamas a tu vara... y su poder cae sobre tus enemigos."),
-		L("mentor", "Pero la vara no obedece a cualquiera. Antes te pondrá a prueba. Por eso te traje aquí, lejos de la academia: si algo sale mal, no habrá nadie a quien herir."),
+		L("mentor", "Pero la vara no obedece a cualquiera. Antes te pondrá a prueba. Por eso te traje aquí arriba: si algo sale mal, no habrá nadie a quien herir."),
 		L("narrador", "Como si te hubiera oído, tu Magic Cane empieza a brillar sobre tus rodillas."),
 		L("narrador", "Una voz antigua llena la noche: —Soy " + v[1] + ". Me llevas desde niñ{O}, pero nunca me has llamado de verdad."),
 		L("narrador", "—Si quieres mi poder, demuéstrame que puedes soportarlo. No será fácil. Puedes intentarlo cuantas veces quieras... o rendirte."),
-		L("mentor", "Ya te habló. Desde aquí nadie puede ayudarte: solo tú. Yo estaré al lado del fuego.")]
+		L("mentor", "Ya te habló. Desde aquí nadie puede ayudarte: solo tú. Yo estaré en la escalera.")]
 
 static func entreno_invocar_fin(exito: bool, segunda: bool) -> Array:
 	var v: Array = Mundo.VARAS[Juego.heroe["vara"]]
@@ -463,7 +462,7 @@ static func entreno_invocar_fin(exito: bool, segunda: bool) -> Array:
 		return [L("narrador", "La luz de la vara se apaga del todo. " + v[1] + " ya no responde."),
 			L("heroe", "Entonces lo haré con mis propias manos.")]
 	return [L("narrador", "Dejas la vara sobre la mesa. La voz se calla, pero la luz no se apaga del todo."),
-		L("narrador", "—Volveré a preguntarte —susurra—. Antes de la pelea más importante.")]
+		L("narrador", "—Volveré a preguntarte —susurra—. Antes de partir.")]
 
 ## La noche antes del torneo: otra decisión con consecuencias
 static func antes_torneo() -> Array:
@@ -657,15 +656,7 @@ static func escena_final() -> Array:
 		{"q": "narrador", "t": "", "op": [], "cine": "villano"},
 		LA("villano", PASADOS_FIN[motivo_n()],
 			[["zoom", 1.0, 320, 0.8]]),
-		# la sorpresa: el secuestro era un cebo
-		LA("villano", "Ja... ja, ja. ¿De verdad creíste que todo esto era por {F}?",
-			[["zoom_a", "villano", 1.8, 0.6], ["temblor", 0.3]]),
-		L("heroe", "¿Qué quieres decir?"),
-		LA("villano", "Yo solo soy la mano, {H}. La cabeza está mucho más cerca de ti de lo que crees.",
-			[["cielo", "#5010a099", 1.2]]),
-		LA("villano", "Mientras peleabas aquí, mi amo ya abrió la cámara de las varas.",
-			[["zoom_a", "villano", 2.1, 0.5], ["destello", "#a040ff"]]),
-		LA("narrador", "{V} se deshace en ceniza roja, riéndose. El viento se la lleva hacia el horizonte.",
+		LA("narrador", "{V} se deshace en ceniza roja. Entre la ceniza brilla algo pequeño y rojo... y el viento se lo lleva antes de que puedas verlo.",
 			[["zoom", 1.0, 320, 0.8], ["desvanecer", "villano"], ["destello", "#c02848"]]),
 	]
 	if Juego.partida.get("promesa", false):
@@ -677,58 +668,82 @@ static func escena_final() -> Array:
 		"rival": r.append(L("rival", "No te acostumbres. La próxima vez que nos veamos, seremos rivales otra vez."))
 	r.append(LA("mentor", "Llegué al final, pero vi lo suficiente. %s" % ("Me equivoqué contigo." if (Juego.heroe["clase"] == "Pueblerino" or Juego.heroe["lineas"] == 1) else "Lo hiciste bien."),
 		[["poner", "mentor", "mentor", -40], ["mover", "mentor", 100, 1.2]]))
-	r.append(L("mentor", "Pero si es verdad lo que dijo... la cámara de las varas. Hay que volver a la academia. Ya."))
+	r.append(LA("amigo", "Solo me hizo un corte en la mano y guardó la sangre en un frasco. No sé para qué... qué raro.", [["mirar", "amigo", -1]]))
+	r.append(L("mentor", "Ya pasó. Volvamos a la academia: el Consejo querrá verte."))
 	return r
 
 # ---------------------------------------------------------
-# 0.7.1 · El robo de las Magic Canes y la persecución
+# 0.7.4 · El robo de las Magic Canes y la semana de entrenamiento
 # ---------------------------------------------------------
 ## Cuántas Magic Canes se llevó: si tú tienes una, quedaban catorce
 static func varas_robadas() -> String:
 	return "las catorce que quedaban" if Juego.heroe.get("vara", -1) >= 0 else "las quince"
 
-## En la academia, al amanecer: los Visionarios te cuentan lo que pasó en la cámara
+## En el Salón del Consejo, tras la alarma: los Visionarios cuentan lo que pasó en la cámara
 static func academia_robo() -> Array:
 	Juego.asegurar_traidor()
 	var r := [
-		L("narrador", "Al amanecer llegan a la academia. Hay Visionarios por todas partes y los alumnos hablan en voz baja."),
-		L("mentor", "Anoche alguien entró en la cámara de las Magic Canes y se llevó " + varas_robadas() + ". {DEF} intentó detenerlo."),
+		L("narrador", "La ceremonia se acaba. Hay Visionarios por todas partes y los alumnos hablan en voz baja."),
+		L("mentor", "Alguien entró en la cámara de las Magic Canes y se llevó " + varas_robadas() + ". {DEF} intentó detenerlo."),
 		L("heroe", "¿La cámara de las Magic Canes? Ni siquiera sabía que existía."),
 		L("mentor", "Casi nadie lo sabe. Solo los ocho Visionarios Divinos conocen el camino y los sellos. Por eso es tan grave."),
 		L("defensor", "Era un encapuchado. Rompió los sellos uno a uno, como si los hubiera estudiado durante años. Le pregunté por qué... y solo dijo: «Tengo mis motivos»."),
-		L("defensor", "Sé que lo conocía, {H}. Su voz... Pero su magia prohibida me borró su cara de la memoria."),
+		L("defensor", "Pero el último sello no se abre con magia. Lo puso la familia de {F} hace trescientos años: solo se abre con su sangre."),
+		L("amigo", "Mi sangre... El frasco. ¡En las ruinas me cortó la mano y se llevó mi sangre!"),
+		L("heroe", "Entonces el secuestro nunca fue por {F}. Era para abrir la cámara."),
+		L("defensor", "Y mientras todos mirábamos la ceremonia, él bajaba a la cámara. Sé que lo conocía, {H}. Su voz... pero su magia prohibida me borró su cara de la memoria."),
 	]
 	if Juego.traidor_es_custodio():
-		r.append(L("mentor", "Y el Gran Custodio de las 15 Varas ha desaparecido. Nadie sabe dónde está."))
+		r.append(L("mentor", "Y el Gran Custodio de las 15 Varas ha desaparecido. Su asiento estaba vacío esta noche."))
 	else:
-		r.append(L("mentor", "{DEF} es el Gran Custodi{ODEF}: proteger esas varas es su deber. Y aun así no pudo con él."))
+		r.append(L("mentor", "{DEF} es el Gran Custodi{ODEF}: proteger esas varas es su deber. Y aun así no pudo con él. Y el asiento vacío del Consejo... ahora sabemos por qué estaba vacío."))
 	r.append(L("mentor", "Esa magia no se aprende en ninguna academia. Alguien la inventó... y con las Magic Canes en sus manos podría romper el tratado entero."))
 	if Juego.heroe.get("vara", -1) >= 0:
 		r.append(L("narrador", "Tu Magic Cane, {VARA}, tiembla en tu mano. Es como si llamara a sus hermanas."))
-	r.append(L("mentor", "Las varas dejan un rastro de luz. Va hacia el Bosque de las Linternas, y después hacia la frontera de los Muros."))
-	r.append(L("mentor", "Tú conoces esos caminos mejor que nadie. Ven conmigo, {H}. No podemos dejar que cruce los Muros."))
+	r.append(L("mentor", "Las varas dejan un rastro de luz. Va hacia el norte... y después sube, hacia las nubes. Necesitamos tiempo para saber dónde termina."))
+	r.append(L("mentor", "Una semana. Mientras los Visionarios siguen el rastro, tú vas a entrenar como nunca, {H}. Cuando lo encontremos, vendrás con nosotros."))
 	return r
 
-const PERSECUCION1 := {"olas": [{"x": 0, "e": ["lobo", "lobo"]}, {"x": 260, "e": ["goblin", "lobo", "goblin"]}, {"x": 520, "e": ["traidor"], "jefe": "traidor"}],
-	"fondo": 0, "titulo": "Persecución: el bosque de noche", "vida": 0.8, "cartel": "¡PERSECUCIÓN!", "musica": "persecucion", "musica_jefe": "persecucion", "huye": 0.55}
-const PERSECUCION2 := {"olas": [{"x": 0, "e": ["lobo", "orco"]}, {"x": 260, "e": ["goblin", "orco", "lobo"]}, {"x": 540, "e": ["traidor", "lobo"], "jefe": "traidor"}],
-	"fondo": 8, "titulo": "Persecución: los Muros", "vida": 1.0, "cartel": "¡PERSECUCIÓN!", "musica": "persecucion", "musica_jefe": "persecucion", "huye": 0.35}
+## Siete días: la semana de entrenamiento antes de ir a buscar las varas
+static func semana_inicio() -> Array:
+	var r := [L("narrador", "— Día 1 —\nAntes del amanecer, el patio ya está lleno. Nadie habla de otra cosa que no sea el robo."),
+		L("rival", "Me enteré de que vienes con nosotros. No me retrases, {H}."),
+		L("mentor", "Hoy, lo básico: golpes, esquives y aguante. Mañana, más."),
+		L("narrador", "— Día 2 —\n{F} entrena a tu lado aunque todavía tiene la mano vendada.")]
+	if confianza("amigo") >= 2:
+		r.append(L("amigo", "Esta vez quiero ayudar. No voy a quedarme esperando a que me rescaten otra vez."))
+	elif confianza("amigo") <= -2:
+		r.append(L("amigo", "No me mires así. Sé que no confías en mí... pero era mi sangre, {H}."))
+	else:
+		r.append(L("amigo", "Era la sangre de mi familia. Tengo que ayudar a arreglar esto."))
+	return r
 
-static func tras_persecucion(n: int, gano: bool) -> Array:
-	if n == 1:
-		return [
-			L("narrador", "El encapuchado se envuelve en humo morado y desaparece entre los árboles." if gano else "Te levantas del barro. El encapuchado ya está lejos... pero su rastro de luz sigue ahí."),
-			L("mentor", "Le has hecho daño. Nadie le había tocado en toda la noche." if gano else "No te rindas. Todavía podemos alcanzarlo."),
-			L("mentor", "Va hacia la frontera. Si cruza los Muros, lo perderemos."),
-			L("heroe", "Entonces no lo dejemos cruzar."),
-		]
-	return [
-		L("narrador", "En lo alto del Muro, el encapuchado se gira y te mira con sus ojos rojos."),
-		L("traidor", ("Eres tenaz, niñ{O}. Me has herido dos veces." if gano else "Eres tenaz, niñ{O}. Pero no lo bastante.") + " Aun así, llegas tarde."),
-		L("narrador", "Abre una grieta morada en el aire y la cruza. Las Magic Canes brillan un instante al otro lado... y la grieta se cierra."),
-		L("mentor", "Se ha ido... por ahora. Pero ya sabemos algo: es uno de los ocho. Lo encontraremos."),
-		L("narrador", "(Continuará en la versión 0.7.2: la batalla final contra el encapuchado. Por ahora, la historia salta a la Prueba de Ascenso.)"),
-	]
+## Después del INVOCAR (o sin él): el combate de práctica
+static func semana_practica() -> Array:
+	return [L("narrador", "— Día 5 —\n{M} te lleva al centro del patio. Enfrente te espera {R}."),
+		L("mentor", "Allí arriba no habrá segundas oportunidades. Pelead en serio. Sin ayuda."),
+		L("rival", "Por fin. Llevo toda la semana esperando esto.")]
+
+static func semana_tras_practica(gano: bool) -> Array:
+	if gano:
+		return [L("rival", "...Está bien. Has mejorado. No se lo digas a nadie."), L("mentor", "Eso es. Así quiero verte allí arriba.")]
+	return [L("rival", "Otra vez será. Pero no estuviste mal, {H}."), L("mentor", "Te levantaste cada vez. Eso es lo que cuenta allí arriba.")]
+
+## Día 7: el rastro termina en el cielo
+static func semana_fin() -> Array:
+	return [L("narrador", "— Día 7 —\nAl anochecer, {DEF} vuelve con los ojos cansados."),
+		L("defensor", "Lo encontramos. El rastro de las varas termina en el cielo, sobre las montañas del norte. Hay un castillo flotando entre las nubes."),
+		L("mentor", "Iremos ocho: cuatro Visionarios Divinos y los cuatro alumnos más fuertes de las academias. Tú eres uno de ellos, {H}."),
+		L("heroe", "Entonces vamos a buscarlas."),
+		L("narrador", "(Continuará en la versión 0.7.5: el viaje al castillo del cielo. Por ahora, la historia sigue con la segunda prueba.)")]
+
+## Antes de la segunda prueba: los campeones de la escuela de tu rival
+static func antes_prueba2() -> Array:
+	return [L("narrador", "Los dos campeones de {RESC} esperan en la arena. Todos los conocen: son los mejores de su escuela. Pelearás contra ellos de uno en uno, sin ayuda."),
+		L("rival", "Esos dos son lo mejor de {RESC}. A ver qué haces, {H}.")]
+
+## La pelea de práctica de la semana: uno contra uno con tu rival
+const SEMANA_PELEA := {"olas": [{"x": 0, "e": ["rival"], "jefe": "rival"}], "fondo": 4, "titulo": "Siete días: práctica con {R}", "vida": 0.8, "cartel": "¡PRÁCTICA!", "solo": true, "musica": "patio", "musica_jefe": "patio"}
 
 ## Lo que pasa al elegir una opción
 ## Opciones que son una pelea: al elegirlas empieza una pelea corta.

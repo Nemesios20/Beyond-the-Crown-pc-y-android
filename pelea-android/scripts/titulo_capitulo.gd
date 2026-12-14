@@ -15,11 +15,11 @@ const FRASES := [
 	"Al otro lado del muro, el mundo es otro.",
 	"Solo uno levantará la copa.",
 	"Lo que se llevaron, hay que ir a buscarlo.",
-	"La cámara está vacía.",
 	"Ser Visionario no es un premio: es un juramento.",
+	"Siete días para estar listos.",
 ]
 ## El color de las chispas de cada capítulo
-const COLORES := ["#ffb870", "#8fb0ff", "#ffd65a", "#ff70b0", "#b080ff", "#ff8050", "#ffe38a", "#c070e0", "#a040ff", "#fff0b0"]
+const COLORES := ["#ffb870", "#8fb0ff", "#ffd65a", "#ff70b0", "#b080ff", "#ff8050", "#ffe38a", "#c070e0", "#fff0b0", "#a040ff"]
 const VEL := 20.0   # letras por segundo del nombre
 
 var numero := 1

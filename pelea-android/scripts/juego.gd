@@ -68,7 +68,7 @@ const LOGROS := [
 	["maldito", "Contra todo", "Nace con una maldición y sigue adelante.", true],
 	["pasillo", "Pelea de pasillo", "Gánale a tu rival en el pasillo de la academia.", false],
 	["pendenciero", "Nunca digo que no", "Gana 3 peleas que hayas elegido en los diálogos.", false],
-	["rastro", "Tras su rastro", "Hiere al encapuchado en las dos persecuciones.", false],
+	["rastro", "Siete días", "Termina la semana de entrenamiento antes de ir a buscar las varas.", false],
 	["prueba1", "Primera prueba", "Vence al Examinador de los Visionarios.", false],
 	["ascenso", "Digno del puesto", "Supera las dos pruebas de la Prueba de Ascenso.", false],
 	["rival_aliado", "Enemigo íntimo", "Consigue que tu rival te acompañe a las ruinas.", false],
@@ -110,17 +110,17 @@ const CAPITULOS := [
 	[8, "Tercer año: la frontera", "15 años"],
 	[1, "El Torneo de las Tres Escuelas", "16 años"],
 	[2, "Las Ruinas de {REINO}", "16 años"],
-	[9, "La persecución", "16 años"],
-	[7, "La Prueba de Ascenso", "El final"],
+	[7, "La Prueba de Ascenso", "16 años"],
+	[9, "Siete días", "16 años"],
 ]
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "persecucion", "persecucion"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "persecucion"]
 ## La frontera: el capítulo del tercer año
 const ETAPA_FRONTERA := 8
-## La persecución del encapuchado: dos peleas cortas después de las ruinas
-const ETAPA_PERSECUCION := 9
+## Siete días: la semana de entrenamiento tras el robo de las Magic Canes
+const ETAPA_SEMANA := 9
 
 ## Número de capítulo (1, 2...) de una etapa
 func capitulo_de(e: int) -> int:

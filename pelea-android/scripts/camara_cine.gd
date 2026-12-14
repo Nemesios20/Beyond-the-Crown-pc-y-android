@@ -1,7 +1,8 @@
 extends "res://scripts/epilogo.gd"
 ## Cinemática de la cámara de las 15 Magic Canes.
-## Mientras tú rescatas a tu amigo en las ruinas, el villano verdadero (encapuchado)
-## entra en la cámara, pelea con el Visionario que la defiende y huye con las varas.
+## Mientras el Consejo te recibe tras la primera prueba, el villano verdadero (encapuchado)
+## abre el último sello con la sangre de tu amigo, pelea con el Visionario que defiende
+## la cámara y huye con las varas.
 ## Usa las mismas ayudas que la cinemática del final (epilogo.gd).
 
 const MORADO := Color("#a040ff")
@@ -25,9 +26,12 @@ func _planos() -> Array:
 	else:
 		confio = "{DEF}: «¿Tú? Te dejé estudiarlas durante años porque eras mi compañer{OT} del Consejo. Juraste respetar el tratado... y yo confiaba en ti.»"
 	var r := [
-		["noche", 6.0, "Esa misma noche, lejos de las ruinas, la academia duerme. Bajo la torre más alta está la cámara de las quince Magic Canes."],
-		["sellos", 7.0, "Una figura encapuchada cruza los sellos uno a uno. Los conoce todos... como si los hubiera estudiado durante años."],
-		["descubre", 6.0, "{DEF}, " + ("Visionari{ODEF} Divin{ODEF}" if es_custodio else "{DPUESTO}") + ", baja corriendo con una lámpara."],
+		["ceremonia", 6.5, "Esa noche, el Consejo te recibe en su Salón. Ocho asientos de piedra rodean el círculo del tratado... y uno de ellos está vacío."],
+		["alarma", 6.0, "De pronto, la campana de la torre suena sola. Todos los Visionarios se ponen de pie." + (" Tu Magic Cane tiembla en tu mano." if h.get("vara", -1) >= 0 else "")],
+		["noche", 5.5, "Bajo la torre más alta está la cámara de las quince Magic Canes. Alguien ya ha entrado."],
+		["sellos", 6.5, "Una figura encapuchada cruza los sellos uno a uno. Los conoce todos... como si los hubiera estudiado durante años."],
+		["sangre", 7.0, "El último sello no se abre con magia. El encapuchado saca un frasco pequeño... y deja caer una sola gota de sangre."],
+		["descubre", 6.0, "{DEF}, " + ("Visionari{ODEF} Divin{ODEF}" if es_custodio else "{DPUESTO}") + ", sale corriendo del Salón y baja con una lámpara."],
 		["confiaba", 7.0, confio],
 		["motivos", 5.0, "El encapuchado no se quita la capucha. Solo dice: «Tengo mis motivos.»"],
 		["duelo", 6.5, "Las dos magias chocan en el centro de la cámara. La torre entera tiembla."],
@@ -42,6 +46,10 @@ func _planos() -> Array:
 func _empezar_plano() -> void:
 	super._empezar_plano()
 	match planos[n][0]:
+		"alarma":
+			sacudida = 0.2
+			Sonido.tocar("alarma", 0.7)
+		"sangre": Sonido.tocar("poder", 0.5)
 		"sellos": Sonido.tocar("magia", 0.5)
 		"descubre": Sonido.tocar("aire", 0.6)
 		"motivos": Sonido.tocar("poder", 0.6)
@@ -64,6 +72,9 @@ func _draw() -> void:
 	draw_set_transform(off)
 	draw_rect(Rect2(-10, -10, w + 20, hh + 20), Color("#07040e"))
 	match planos[n][0]:
+		"ceremonia": _ceremonia(w, hh, false)
+		"alarma": _ceremonia(w, hh, true)
+		"sangre": _sangre(w, hh)
 		"noche": _noche(w, hh)
 		"sellos": _sellos(w, hh)
 		"descubre": _descubre(w, hh)
@@ -340,3 +351,118 @@ func _tarde(w: float, hh: float) -> void:
 		draw_circle(Vector2(x, y - 62), 9, Color("#1a1428"))
 		draw_rect(Rect2(x - 12, y - 24, 24, 24), Color("#1a1428"))
 		draw_circle(Vector2(x + 12 * -lado, y - 40), 4, ORO_LUZ)
+
+# ---------------------------------------------------------
+# 0.7.4 · La ceremonia, la alarma y la sangre del último sello
+# ---------------------------------------------------------
+## Un Visionario en silueta: túnica larga, capucha y un borde dorado
+func _silueta(pie: Vector2, esc: float, col: Color, borde: Color) -> void:
+	var w := 11.0 * esc
+	var alto := 30.0 * esc
+	draw_colored_polygon(PackedVector2Array([Vector2(pie.x - w, pie.y), Vector2(pie.x - w * 0.55, pie.y - alto), Vector2(pie.x + w * 0.55, pie.y - alto), Vector2(pie.x + w, pie.y)]), col)
+	# capucha y la cara en sombra
+	draw_circle(Vector2(pie.x, pie.y - alto - 4 * esc), 7.0 * esc, col)
+	draw_circle(Vector2(pie.x, pie.y - alto - 3 * esc), 4.0 * esc, Color("#f0d8b8", 0.55))
+	draw_circle(Vector2(pie.x, pie.y - alto - 3 * esc), 4.0 * esc, Color(col, 0.45))
+	draw_line(Vector2(pie.x, pie.y - alto + 2), Vector2(pie.x, pie.y - 2), borde, max(1.0, esc * 0.8))
+	draw_line(Vector2(pie.x - w, pie.y - 1), Vector2(pie.x + w, pie.y - 1), borde, max(1.0, esc * 0.8))
+	# la insignia de Visionario
+	draw_circle(Vector2(pie.x, pie.y - alto * 0.7), 2.0 * esc, borde)
+
+## El Salón del Consejo: ocho asientos en arco, uno vacío; tú en el centro. Con "alarma", luz roja.
+func _ceremonia(w: float, hh: float, alarma: bool) -> void:
+	_cielo(w, hh, Color("#0e0a1a"), Color("#2a2240"))
+	var suelo := hh * 0.6
+	# ventanales altos con la luz de la luna
+	for k in 3:
+		var x := w * (0.25 + k * 0.25)
+		draw_rect(Rect2(x - 20, 40, 40, 70), Color("#243060"))
+		draw_circle(Vector2(x, 40), 20, Color("#243060"))
+		draw_rect(Rect2(x - 1, 22, 2, 88), Color("#0e0a1a"))
+		draw_rect(Rect2(x - 20, 70, 40, 2), Color("#0e0a1a"))
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#1a1428"))
+	draw_line(Vector2(0, suelo), Vector2(w, suelo), Color("#463c5a"), 2)
+	# el círculo del tratado en el suelo
+	var cx := w / 2
+	draw_arc(Vector2(cx, suelo + 24), 110, 0, TAU, 48, Color(ORO_LUZ, 0.35), 2)
+	draw_arc(Vector2(cx, suelo + 24), 92, 0, TAU, 48, Color(ORO_LUZ, 0.18), 1)
+	# los ocho asientos: el vacío es el quinto
+	var vacio := 5
+	var levanta: float = clamp(t / 0.8, 0.0, 1.0) if alarma else 0.0
+	for k in 8:
+		var ang: float = PI * (0.08 + 0.84 * k / 7.0)
+		var x: float = cx - cos(ang) * w * 0.42
+		var y: float = suelo - sin(ang) * 26
+		var esc: float = 1.3 + 0.25 * sin(ang)
+		# respaldo de piedra
+		draw_rect(Rect2(x - 12 * esc, y - 46 * esc, 24 * esc, 46 * esc), Color("#3a3050"))
+		draw_rect(Rect2(x - 14 * esc, y - 50 * esc, 28 * esc, 6 * esc), Color("#544870"))
+		if k == vacio:
+			# el asiento vacío: un haz de luz fría cae sobre la piedra
+			var lz: float = 0.10 + 0.05 * sin(total * 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 6, 0), Vector2(x + 6, 0), Vector2(x + 18 * esc, y), Vector2(x - 18 * esc, y)]), Color("#8fb0ff", lz))
+			draw_rect(Rect2(x - 10 * esc, y - 42 * esc, 20 * esc, 40 * esc), Color("#8fb0ff", lz))
+			continue
+		var col := Color("#6a5890")
+		_silueta(Vector2(x, y + 2 - levanta * 10 * esc), esc, col, Color("#ffd65a", 0.9))
+	# tú, en el centro del círculo
+	var pie := Vector2(cx, suelo + 46)
+	_persona("heroe", pie, 2.4, "quieto", 1)
+	if alarma:
+		# la luz roja de la alarma late sobre todo el salón
+		var pulso: float = 0.5 + 0.5 * sin(total * 9.0)
+		draw_rect(Rect2(0, 0, w, hh), Color("#ff2030", 0.10 + 0.14 * pulso))
+		# la campana que se mueve, arriba
+		var bc := Vector2(cx, 24)
+		var giro := sin(total * 10.0) * 0.5
+		var bp := bc + Vector2(sin(giro), cos(giro)) * 22
+		draw_line(bc, bp, Color("#c8b070"), 2)
+		draw_circle(bp, 10, Color("#c8b070"))
+		for r in 3:
+			var fase := fmod(total * 1.8 + r / 3.0, 1.0)
+			draw_arc(bp, 14 + fase * 40, 0, TAU, 24, Color("#ffe38a", 0.5 * (1.0 - fase)), 2)
+		# tu Magic Cane tiembla y brilla
+		if h.get("vara", -1) >= 0:
+			var vc := Color(Mundo.VARAS[h["vara"]][6])
+			var c := pie + Vector2(16 + randf_range(-2, 2), -60 + randf_range(-2, 2))
+			draw_circle(c, 18 + 4 * pulso, Color(vc, 0.25))
+			_chispas(c, vc, 12, 30, 11)
+
+## El último sello: una puerta redonda roja; el encapuchado deja caer una gota del frasco y se abre
+func _sangre(w: float, hh: float) -> void:
+	var suelo := _sala(w, hh, 0.4)
+	var sc := Vector2(w * 0.62, suelo - 80)
+	var abre: float = clamp((t - 3.6) / 1.6, 0.0, 1.0)
+	# la puerta del sello
+	draw_circle(sc, 74, Color("#1a0c14"))
+	draw_arc(sc, 70, 0, TAU, 48, Color("#c02848", 0.9 - 0.6 * abre), 5)
+	draw_arc(sc, 54, total * 0.6, total * 0.6 + TAU * 0.8, 32, Color("#ff6070", 0.6 - 0.4 * abre), 3)
+	for k in 6:
+		var ang := TAU * k / 6.0 + total * 0.3
+		draw_line(sc + Vector2(cos(ang), sin(ang)) * 30, sc + Vector2(cos(ang), sin(ang)) * 52, Color("#ff6070", 0.6 - 0.4 * abre), 2)
+	if abre > 0:
+		# grietas de luz y la puerta que se abre
+		for k in 8:
+			var ang := TAU * k / 8.0 + 0.3
+			draw_line(sc, sc + Vector2(cos(ang), sin(ang)) * 74 * abre, Color("#ffd0d8", 0.9), 2)
+		draw_circle(sc, 60 * abre, Color(ORO_LUZ, 0.4 * abre))
+		draw_circle(sc, 30 * abre, Color(1, 1, 1, 0.6 * abre))
+	# el encapuchado, delante, con el brazo alzado
+	var pie := Vector2(w * 0.34, suelo + 6)
+	_traidor(pie, 3.0, "magia", 1)
+	# el frasco y la gota
+	var frasco := pie + Vector2(30, -64)
+	draw_rect(Rect2(frasco.x - 5, frasco.y - 10, 10, 14), Color("#c8e0f0", 0.6))
+	draw_rect(Rect2(frasco.x - 3, frasco.y - 13, 6, 3), Color("#806040"))
+	draw_rect(Rect2(frasco.x - 4, frasco.y - 2, 8, 6), Color("#c02848"))
+	var cae: float = clamp((t - 1.4) / 1.8, 0.0, 1.0)
+	if cae > 0 and cae < 1:
+		var g := frasco.lerp(sc + Vector2(-60, 40), cae)
+		g.y -= sin(cae * PI) * 30
+		draw_circle(g, 4, Color("#ff2040"))
+		draw_circle(g, 2, Color("#ff90a0"))
+	if cae >= 1 and abre < 0.2:
+		draw_circle(sc + Vector2(-60, 40), 10 + 30 * (t - 3.2), Color("#ff2040", 0.5))
+		sacudida = max(sacudida, 0.15)
+	if t > 3.5 and t < 3.7:
+		draw_rect(Rect2(0, 0, w, hh), Color("#ff2040", 0.35))

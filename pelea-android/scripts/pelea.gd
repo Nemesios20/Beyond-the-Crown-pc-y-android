@@ -220,10 +220,10 @@ func _crear(tipo: String, equipo: int, pos: Vector2):
 	actores_nodo.add_child(a)
 	a.iniciar(tipo, equipo, pos)
 	actores.append(a)
-	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador"]:
+	if Juego.prueba and mini.get("solo", false) and equipo == 1 and not tipo in ["campeon", "examinador", "rival"]:
 		print("FALLO UNO CONTRA UNO: apareció ", tipo)
 		Juego.partida["fallos_solo"] = Juego.partida.get("fallos_solo", 0) + 1
-	if mini.get("solo", false) and equipo == 1:
+	if mini.get("solo", false) and equipo == 1 and tipo in ["campeon", "examinador"]:
 		Juego.partida["campeones_vistos"] = Juego.partida.get("campeones_vistos", 0) + 1
 	return a
 
