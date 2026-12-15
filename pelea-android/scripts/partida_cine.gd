@@ -13,7 +13,7 @@ const ORO_LUZ := Color("#ffd65a")
 
 var modo := "voz"
 
-const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2", "revive": "cima", "libera": "cima"}
+const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2", "revive": "cima", "libera": "cima", "malditas": "voz"}
 
 func _ready() -> void:
 	Juego.asegurar_traidor()
@@ -77,6 +77,14 @@ func _planos() -> Array:
 				["rompe", 7.0, "Las cadenas rojas estallan. {VARA} cruza el cielo como una estrella y vuelve a tu mano."],
 				["grito", 6.0, "{T} mira el anillo de varas. Le falta una."],
 			]
+		"malditas":
+			r = [
+				["campo", 7.0, "Cuando terminó la guerra de los cinco reinos, el campo de batalla quedó lleno de rabia: la de los que cayeron, la de los que perdieron y la de los que nunca perdonaron."],
+				["nacen", 8.0, "Esa misma noche, mientras las quince Magic Canes bajaban del cielo, otras ocho subieron de la tierra. Nadie las hizo. Nacieron del odio de la guerra."],
+				["precio", 8.0, "Un soldado tomó la primera. Se volvió más fuerte que nadie... pero cada día la vara se llevaba algo suyo. Y nunca devolvía lo que se llevaba."],
+				["sellan", 8.0, "Los primeros Visionarios no pudieron destruirlas. Así que las encadenaron en un santuario al pie del muro, lejos de las quince."],
+				["esperan", 7.0, "Desde entonces esperan, dormidas bajo las cadenas. Y a veces... llaman a alguien por su nombre."],
+			]
 		"transforma2":
 			r = [
 				["grieta", 6.0, "La máscara de Sorel se raja. Por la grieta asoma un hilo de luz violeta."],
@@ -127,6 +135,13 @@ func _empezar_plano() -> void:
 			Sonido.tocar("poder", 1.2)
 		"grito": Sonido.tocar("retumbo", 0.7)
 		"hilos": Sonido.repetir("cadenas", 3, 1.6, 1.2)
+		"campo": Sonido.tocar("viento", 0.7)
+		"nacen":
+			sacudida = 0.4
+			Sonido.repetir("retumbo", 2, 1.4, 0.7)
+		"precio": Sonido.repetir("latido", 3, 1.0)
+		"sellan": Sonido.repetir("cadenas", 4, 0.9, 0.9)
+		"esperan": Sonido.tocar("sello", 0.5)
 
 func _draw() -> void:
 	if n >= planos.size():
@@ -164,6 +179,11 @@ func _draw() -> void:
 		"grito": _cima(w, hh, 2)
 		"hilos": _sorel(w, hh, 1)
 		"tejedora": _sorel(w, hh, 2)
+		"campo": _malditas(w, hh, 0)
+		"nacen": _malditas(w, hh, 1)
+		"precio": _malditas(w, hh, 2)
+		"sellan": _malditas(w, hh, 3)
+		"esperan": _malditas(w, hh, 4)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 0, w, 14), Color.BLACK)
 	draw_rect(Rect2(0, hh - 84, w, 84), Color(0, 0, 0, 0.6))
@@ -705,3 +725,107 @@ func _anillo_varas(w: float, hh: float, fase: int) -> void:
 	draw_circle(pv + Vector2(0, -13), 6, col)
 	draw_circle(pv + Vector2(0, -13), 14, Color(col, 0.3))
 	_persona("heroe", Vector2(w * 0.14, suelo + 4), 2.6, "magia" if fase == 1 and t > 2.5 else "quieto", 1)
+
+
+# ---------------------------------------------------------
+# v0.7.12 · Cómo nacieron las ocho varas malditas
+# ---------------------------------------------------------
+const COLORES_MALDITAS := [Color("#9a60ff"), Color("#e0b040"), Color("#ff3058"), Color("#40d0c0"), Color("#606080"), Color("#e8e8f0"), Color("#40c060"), Color("#6080ff")]
+
+## Una vara maldita: negra, torcida, con un brillo de su color en la punta
+func _vara_maldita(base: Vector2, alto: float, col: Color, brillo: float) -> void:
+	var pts := PackedVector2Array()
+	for k in 7:
+		pts.append(base + Vector2(sin(k * 1.7 + base.x) * 2.0, -alto * k / 6.0))
+	draw_polyline(pts, Color("#120a14"), 4.0)
+	draw_polyline(pts, col.darkened(0.5), 1.0)
+	var punta: Vector2 = pts[pts.size() - 1]
+	draw_circle(punta, 9 + 3 * sin(total * 4 + base.x), Color(col, 0.22 * brillo))
+	draw_circle(punta, 4, Color(col, brillo))
+
+## fase 0: el campo después de la guerra; 1: las ocho suben de la tierra; 2: un soldado toma una;
+## 3: los Visionarios las encadenan; 4: el santuario, de noche
+func _malditas(w: float, hh: float, fase: int) -> void:
+	var suelo := hh * 0.7
+	if fase <= 2:
+		_cielo(w, hh, Color("#1a0608"), Color("#4a1410"))
+	else:
+		_cielo(w, hh, Color("#06060e"), Color("#1a1430"))
+		_estrellas(w, hh * 0.6, 40, 21)
+	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#2a1a18") if fase <= 2 else Color("#1e1c28"))
+	draw_rect(Rect2(0, suelo, w, 3), Color("#4a2a20") if fase <= 2 else Color("#3a3448"))
+	if fase <= 2:
+		# restos de la guerra: lanzas clavadas y estandartes rotos
+		for k in 9:
+			var x: float = w * (0.06 + k * 0.11)
+			var inc: float = sin(k * 2.3) * 0.3
+			draw_line(Vector2(x, suelo + 6), Vector2(x + inc * 40, suelo - 50 - (k % 3) * 12), Color("#3a2a24"), 2)
+			if k % 3 == 1:
+				draw_rect(Rect2(x + inc * 40, suelo - 50 - (k % 3) * 12, 16, 10), Color(Mundo.ESCUELAS[["E", "W", "S"][k % 3]]["color"], 0.6))
+		# niebla roja que sube del suelo (la rabia de la guerra)
+		for k in 14:
+			var fz := fmod(total * 0.25 + k / 14.0, 1.0)
+			var x2: float = w * fmod(k * 0.37 + 0.1, 1.0)
+			draw_circle(Vector2(x2, suelo - fz * 160), 14 + fz * 20, Color(ROJO_H, 0.12 * (1.0 - fz)))
+	match fase:
+		1:
+			# las ocho varas salen de la tierra, una a una
+			for i in 8:
+				var u: float = clamp((t - 0.4 - i * 0.45) / 1.2, 0.0, 1.0)
+				if u <= 0.0:
+					continue
+				var x: float = w * (0.18 + i * 0.09)
+				var y: float = suelo + 10 - u * 70
+				_vara_maldita(Vector2(x, y), 56, COLORES_MALDITAS[i], u)
+				for k in 3:
+					draw_circle(Vector2(x + sin(total * 6 + k * 2 + i) * 6, suelo - 2), 2, Color(ROJO_H, 0.5 * u))
+			# muy arriba, las quince bajan del cielo, lejos
+			for k in 15:
+				var bx: float = w * (0.3 + k * 0.03)
+				var by: float = 18 + fmod(total * 12 + k * 7, 40)
+				draw_line(Vector2(bx, by), Vector2(bx, by - 8), Color(ORO_LUZ, 0.6), 1)
+		2:
+			# un soldado con una vara maldita: se hace fuerte y la sombra se lo come
+			var c := Vector2(w * 0.5, suelo + 4)
+			var u2: float = clamp(t / 6.0, 0.0, 1.0)
+			_figura(c, 3.0, Color("#5a4a3a"), Color("#3a2a1a"))
+			_vara_maldita(c + Vector2(26, -60), 50, COLORES_MALDITAS[2], 1.0)
+			for k in 10:
+				var ang := TAU * k / 10.0 + total * 1.5
+				var rr := 40.0 + 10.0 * sin(total * 3 + k)
+				draw_circle(c + Vector2(cos(ang) * rr, -70 + sin(ang) * rr * 0.8), 5 + 6 * u2, Color(0.05, 0.0, 0.08, 0.35 + 0.4 * u2))
+			draw_rect(Rect2(c.x - 70, c.y - 160, 140, 160), Color(0.05, 0.0, 0.08, 0.45 * u2))
+			draw_circle(c + Vector2(-5, -108), 2, Color(ROJO_H, u2))
+			draw_circle(c + Vector2(6, -108), 2, Color(ROJO_H, u2))
+		3:
+			# los primeros Visionarios rodean las ocho varas y las encadenan dentro del santuario
+			var cs := Vector2(w * 0.5, suelo - 4)
+			draw_rect(Rect2(cs.x - 90, cs.y - 90, 180, 90), Color("#3a3640"))
+			draw_rect(Rect2(cs.x - 100, cs.y - 100, 200, 12), Color("#4a4652"))
+			draw_rect(Rect2(cs.x - 30, cs.y - 60, 60, 60), Color("#14101c"))
+			for i in 8:
+				_vara_maldita(cs + Vector2(-26 + i * 7.5, -6), 40, COLORES_MALDITAS[i], 0.7)
+			var u3: float = clamp(t / 4.0, 0.0, 1.0)
+			for k in 6:
+				var y3: float = cs.y - 56 + k * 9
+				draw_line(Vector2(cs.x - 30, y3), Vector2(cs.x - 30 + 60 * u3, y3 + 4), Color("#c8c0b0"), 2)
+			for k in 4:
+				var lado := -1 if k < 2 else 1
+				var px: float = cs.x + lado * (130 + (k % 2) * 60)
+				_figura(Vector2(px, suelo + 6), 2.6, Color("#ece6da"), Color("#c0a060"), -lado)
+				draw_line(Vector2(px - lado * 10, suelo - 60), cs + Vector2(0, -40), Color(ORO_LUZ, 0.5 + 0.3 * sin(total * 6 + k)), 2)
+		4:
+			# el santuario de noche, con cadenas; una de las varas brilla y llama
+			var cs2 := Vector2(w * 0.5, suelo - 4)
+			draw_rect(Rect2(0, suelo - 130, w, 40), Color("#24202e"))  # el muro de la frontera, detrás
+			draw_rect(Rect2(cs2.x - 90, cs2.y - 90, 180, 90), Color("#2e2a36"))
+			draw_rect(Rect2(cs2.x - 100, cs2.y - 100, 200, 12), Color("#3a3644"))
+			draw_rect(Rect2(cs2.x - 30, cs2.y - 60, 60, 60), Color("#0c0a12"))
+			var llama := int(total * 0.7) % 8
+			for i in 8:
+				_vara_maldita(cs2 + Vector2(-26 + i * 7.5, -6), 40, COLORES_MALDITAS[i], 1.0 if i == llama else 0.25)
+			for k in 6:
+				var y4: float = cs2.y - 56 + k * 9
+				draw_line(Vector2(cs2.x - 30, y4), Vector2(cs2.x + 30, y4 + 4), Color("#8a8478"), 2)
+			var ul := 0.5 + 0.5 * sin(total * 3.0)
+			draw_circle(cs2 + Vector2(-26 + llama * 7.5, -46), 30 * ul + 10, Color(COLORES_MALDITAS[llama], 0.12))

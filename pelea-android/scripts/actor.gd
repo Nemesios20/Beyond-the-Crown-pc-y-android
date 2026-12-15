@@ -45,6 +45,7 @@ const TIPOS := {
 	"visionario": {"vida": 170, "vel": 50, "dano": 9, "alcance": 18, "cd": 1.0},
 	"final2": {"vida": 330, "vel": 62, "dano": 13, "alcance": 22, "cd": 0.8},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
+	"mascota": {"vida": 9999, "vel": 64, "dano": 4, "alcance": 14, "cd": 0.8},
 	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
 }
 
@@ -154,6 +155,11 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			dano = Juego.dano_base()
 			magia_info = Mundo.magia(Juego.heroe["magia"])
 			_poner_vara()
+		"mascota":
+			# v0.7.12 · el animal mágico que se quedó contigo (suceso de la vida)
+			nombre = "Tu animal mágico"
+			ropa = Color("#eaf6ff")
+			adorno = Color("#80e0ff")
 		"aliado":
 			# quien te acompaña depende de tus decisiones: tu amigo de otra escuela, o tu rival
 			ap = Juego.heroe["rival"] if Juego.partida.get("aliado", "amigo2") == "rival" else Juego.heroe["amigo2"]
@@ -740,7 +746,7 @@ func _ia(delta: float) -> void:
 			return
 	var obj = pelea.objetivo_para(self)
 	if obj == null:
-		if tipo == "aliado":
+		if tipo in ["aliado", "mascota"]:
 			_seguir_heroe(delta)
 		else:
 			_estado("quieto")
@@ -1022,6 +1028,8 @@ func _seguir_heroe(delta: float) -> void:
 		return
 	var lado: int = -h.dir
 	var meta := Vector2(h.p.x + lado * 26, clamp(h.p.y + 8, 112, 172))
+	if tipo == "mascota":
+		meta = Vector2(h.p.x + lado * 18, clamp(h.p.y - 6, 112, 172))
 	var ex := meta.x - p.x
 	var ey := meta.y - p.y
 	var lejos: bool = abs(ex) > 60
@@ -1039,10 +1047,14 @@ func _seguir_heroe(delta: float) -> void:
 
 func _ia_ataque() -> void:
 	var preparar := 0.28 if not tipo in ["golem", "guardian", "orco", "caudillo", "mano1", "mano1b"] else 0.46
-	if tipo in ["aliado", "rival", "campeon"]:
+	if tipo in ["aliado", "rival", "campeon", "mascota"]:
 		preparar = 0.2
 	if t_estado >= preparar and not ya_golpeo:
 		ya_golpeo = true
+		if tipo == "mascota" and Juego.prueba:
+			Juego.partida["mascota_ataques"] = Juego.partida.get("mascota_ataques", 0) + 1
+			if pelea.mini.get("solo", false):
+				Juego.partida["mascota_en_solo"] = Juego.partida.get("mascota_en_solo", 0) + 1
 		var derriba := tipo in ["golem", "guardian", "villano", "traidor", "final2"] or (tipo in ["rival", "campeon"] and randf() < 0.3) or (tipo == "orco" and randf() < 0.5) or (tipo == "caudillo" and randf() < 0.6) or (tipo in ["mano1", "mano1b"] and randf() < 0.5)
 		var h = pelea.heroe
 		if h != null and is_instance_valid(h) and h.estado == "rueda" and abs(h.p.x - p.x) < alcance + 8 and abs(h.p.y - p.y) < 9:
@@ -1066,7 +1078,7 @@ func _ia_suelo() -> void:
 func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacante = null) -> void:
 	if not puede_ser_golpeado():
 		return
-	if tipo == "aliado":
+	if tipo in ["aliado", "mascota"]:
 		cant = 0
 	if tipo == "heroe":
 		if "coraza" in piel and piel_t > 0:
@@ -1140,7 +1152,7 @@ func actualizar_sprite() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	sprite.position = Vector2(-w * ESCALA / 2.0, (-h + 1) * ESCALA - round(z))
-	if tipo in ["diablillo", "libro"]:
+	if tipo in ["diablillo", "libro", "mascota"]:
 		sprite.position.y -= 8 + sin(anim_t * 6) * 2
 	if tipo == "mano2b":
 		# la Tejedora flota
@@ -1205,6 +1217,8 @@ func _textura() -> Texture2D:
 			return Arte.libro(int(anim_t * 8), ropa)
 		"diablillo":
 			return Arte.diablillo(int(anim_t * 8))
+		"mascota":
+			return Arte.mascota(int(anim_t * 4), estado == "ataque")
 		"final", "final2":
 			# v0.7.10 · el villano verdadero tiene su propio dibujo
 			var pose_v := "quieto"

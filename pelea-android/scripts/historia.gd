@@ -314,6 +314,8 @@ static func vara_maldita() -> Array:
 	Juego.partida["maldita_ofrecida"] = i
 	var v: Array = Mundo.VARAS_MALDITAS[i]
 	var r := [L("narrador", "Al pie del muro hay un santuario viejo, sellado con cadenas. Dicen que allí los Visionarios guardan las ocho varas malditas."),
+		L("mentor", "¿Sabes de dónde salieron? Te lo cuento, porque hay que saberlo antes de acercarse."),
+		{"q": "narrador", "t": "", "op": [], "cine": "malditas"},
 		L("narrador", "Al pasar, una de ellas te llama por tu nombre. Es la %s: %s." % [v[0], v[1]]),
 		L("narrador", "Pero todos saben su precio: %s." % v[2])]
 	if Juego.heroe.get("vara", -1) >= 0:
@@ -364,7 +366,7 @@ static func efecto_suceso(e: String) -> String:
 			return "(Empiezas la próxima pelea con menos vida.)"
 		"mascota":
 			p["mascota"] = true
-			return "(Con tu nueva compañía, tu magia se recarga un poco más rápido.)"
+			return "(Desde ahora pelea a tu lado en los combates, menos en los duelos uno contra uno, y tu magia se recarga un poco más rápido.)"
 		"rumor": return "Hasta tu amigo de otra escuela duda un poco." + rel("amigo2", -1)
 		"incendio": return "Ayudas a reconstruir con tus manos, y tu familia lo ve." + rel("familia", 2)
 		"amuleto":

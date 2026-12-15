@@ -1060,6 +1060,49 @@ func diablillo(fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## v0.7.12 · El animal mágico: pequeño, de pelo claro, ojos grandes y una cola de luz que termina en estrella.
+## Flota a tu lado. "ataque" lo dibuja lanzándose con las orejas hacia atrás.
+func mascota(fase: int, ataque: bool) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "masc|%d|%s" % [fase, ataque]
+	if cache.has(clave):
+		return cache[clave]
+	var orejas := [
+		"...o.....o......",
+		"...oo...oo......",
+	] if not ataque else [
+		"................",
+		".oo.....oo......",
+	]
+	var cuerpo := [
+		"...bbbbbbb......",
+		"..bbbbbbbbb.....",
+		"..bweebweeb.....",
+		"..bweebweeb.....",
+		"..bbbbnbbbb..ss.",
+		"...bbbbbbb..sls.",
+		"..cbbbbbbbbcl...",
+		"..cbbbbbbbbbc...",
+		"...bbbbbbbbb....",
+		"...bb.....bb....",
+	] if fase == 0 else [
+		"...bbbbbbb......",
+		"..bbbbbbbbb.....",
+		"..bweebweeb...s.",
+		"..bweebweeb..sls",
+		"..bbbbnbbbb...l.",
+		"...bbbbbbb...l..",
+		"..cbbbbbbbbcl...",
+		"..cbbbbbbbbbc...",
+		"...bbbbbbbbb....",
+		"....bb...bb.....",
+	]
+	var img := _matriz(orejas + cuerpo, {"o": Color("#c8e8ff"), "b": Color("#eaf6ff"), "c": Color("#b0d8f0"), "w": Color("#1a2a48"), "e": Color("#80e0ff"), "n": Color("#ff90b0"), "l": Color("#a0f0ff"), "s": Color("#fff8a0")})
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 ## Goblin: pequeño, verde, orejas puntiagudas y una daga. pose: "quieto", "camina" o "ataque"
 func goblin(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)

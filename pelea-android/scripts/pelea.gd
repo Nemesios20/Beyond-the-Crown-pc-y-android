@@ -23,6 +23,7 @@ var fondo
 var actores_nodo: Node2D
 var heroe
 var aliado = null
+var mascota = null
 var actores: Array = []
 var proyectiles: Array = []
 var efectos: Array = []
@@ -81,6 +82,9 @@ func _ready() -> void:
 	largo = olas[-1]["x"] + ancho_vista() + 4
 	cam_max = olas[0]["x"]
 	heroe = _crear("heroe", 0, Vector2(150, 140))  # a la derecha de la palanca
+	# v0.7.12 · si el animal mágico se quedó contigo, pelea a tu lado (no en los duelos uno contra uno)
+	if Juego.partida.get("mascota", false) and not mini.get("solo", false):
+		mascota = _crear("mascota", 0, Vector2(110, 150))
 	if etapa == 2 and mini.is_empty() and Juego.partida.get("aliado", "amigo2") != "" and Juego.partida.get("camino", "") != "sombra":
 		aliado = _crear("aliado", 0, Vector2(120, 160))
 	# los sucesos de la vida y la vara maldita también cambian las peleas
