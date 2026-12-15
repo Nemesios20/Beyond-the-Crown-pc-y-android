@@ -138,7 +138,8 @@ const INFO_REINOS := {
 		"rumbo": "Sus montañas están llenas de minas de cristal azul. Algunas llevan cien años cerradas... y no por falta de cristal."},
 	"Isla Brumosa": {"capital": "Brumaverde", "bandera": ["#1f4a4a", "#e8eef0", "#8aa8a0"],
 		"rumbo": "Allí la niebla nunca se levanta del todo. Los pescadores dicen que en las noches más cerradas se oyen voces entre las piedras de las colinas."},
-	"Cenizal": {"capital": "", "bandera": ["#3a1a1a", "#ff8040", "#e0c0a0"], "rumbo": ""},
+	"Cenizal": {"capital": "Ascuaria", "bandera": ["#2a1a22", "#ff8040", "#e8c8a0"],
+		"rumbo": "Viven a los pies del Monte Brasa, un volcán que nunca duerme del todo. La tierra es tan rica que todo crece... y tiembla casi cada semana."},
 	"Mareluz": {"capital": "", "bandera": ["#1a5a7a", "#f0d060", "#f4efe4"], "rumbo": ""},
 }
 const MOTIVOS := ["recuperar una reliquia que le robaron a su reino", "vengar una invasión de hace cien años",

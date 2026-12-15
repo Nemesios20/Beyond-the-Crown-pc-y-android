@@ -4,17 +4,19 @@ extends "res://scripts/epilogo.gd"
 ##   Aurenmark  (inspirado en Madrid y Castilla): campos de trigo, molinos y torres de pizarra
 ##   Valderach  (inspirado en los Alpes suizos): picos nevados, lagos, chozas de madera y minas
 ##   Isla Brumosa (inspirado en Irlanda): acantilados, colinas verdes, puertos de colores y niebla
+##   Cenizal    (inspirado en Nápoles y el Vesubio): un volcán, una bahía y casas de colores apiñadas
 
 var reino := "Aurenmark"
 
 ## Los reinos que ya tienen su cinemática (los demás llegan en las próximas versiones)
 ## 0.8.5 · vas de incógnito: capa de viaje marrón y la vara escondida
-const VIAJERO := {"capa": Color("#5a4a3a")}
-const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa"]
+const VIAJERO := {"viajero": true}
+const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal"]
 const LEMAS := {
 	"Aurenmark": "El reino de los campos dorados",
 	"Valderach": "El reino de las cumbres de cristal",
 	"Isla Brumosa": "El reino que la niebla esconde",
+	"Cenizal": "El reino a los pies del fuego",
 }
 
 func _ready() -> void:
@@ -36,6 +38,10 @@ func _planos() -> Array:
 			r = [["isla_costa", 4.5, "Siguiendo el rastro de {V}, cruzas el mar hasta Isla Brumosa: acantilados altísimos, colinas verdes y una niebla que nunca se va del todo."],
 				["isla_capital", 4.0, "En la bahía está Brumaverde, la capital: casas de colores junto al puerto, barcas de pesca y gaviotas que no paran de gritar."],
 				["isla_ruinas", 3.5, "Y en el cabo, entre la niebla, la torre redonda en ruinas. Allí tiene {V} a {F}."]]
+		"Cenizal":
+			r = [["cen_bahia", 4.5, "Siguiendo el rastro de {V}, llegas a Cenizal: una bahía azul, y detrás, enorme, el Monte Brasa echando humo."],
+				["cen_capital", 4.0, "Ascuaria, la capital, sube por la ladera: callejones estrechos, ropa tendida de balcón a balcón, cúpulas y olor a pan recién hecho."],
+				["cen_ruinas", 3.5, "Y bajo el volcán, la ciudad antigua que la ceniza enterró. Allí tiene {V} a {F}."]]
 	for k in r.size():
 		r[k][2] = Historia.f(r[k][2])
 	return r
@@ -44,6 +50,8 @@ func _empezar_plano() -> void:
 	super._empezar_plano()
 	if n == 0:
 		Sonido.tocar("viento", 0.8)
+	if reino == "Cenizal" and n == 2:
+		Sonido.tocar("retumbo", 0.8)
 	if reino == "Valderach" and n == 1:
 		Sonido.repetir("campana", 2, 1.4)
 
@@ -63,6 +71,9 @@ func _draw() -> void:
 		"isla_costa": _isla_costa(w, hh)
 		"isla_capital": _isla_capital(w, hh)
 		"isla_ruinas": _isla_ruinas(w, hh)
+		"cen_bahia": _cen_bahia(w, hh)
+		"cen_capital": _cen_capital(w, hh)
+		"cen_ruinas": _cen_ruinas(w, hh)
 	# el nombre del reino, grande, en el primer plano
 	if n == 0:
 		var a: float = clamp((t - 0.4) / 0.6, 0.0, 1.0)
@@ -452,4 +463,98 @@ func _isla_ruinas(w: float, hh: float) -> void:
 		draw_rect(Rect2(c + Vector2(38 + k * 20, -30) * acerca, Vector2(8, 16) * acerca), Color("#2a3440"))
 	_niebla(w, hh * 0.62, 50, 0.45)
 	_niebla(w, hh * 0.86, 36, 0.35)
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)
+
+# ---------------------------------------------------------
+# Cenizal
+# ---------------------------------------------------------
+## El Monte Brasa: un cono ancho con humo que sube y lava en las grietas
+func _volcan(base: Vector2, ancho: float, alto: float, col: Color, humo: bool) -> void:
+	draw_colored_polygon(PackedVector2Array([base + Vector2(-ancho, 0), base + Vector2(-ancho * 0.16, -alto), base + Vector2(-ancho * 0.05, -alto * 0.93), base + Vector2(ancho * 0.06, -alto * 0.96), base + Vector2(ancho * 0.18, -alto), base + Vector2(ancho, 0)]), col)
+	for k in 3:
+		var x0 := base.x - ancho * 0.08 + k * ancho * 0.08
+		var pts := PackedVector2Array()
+		for j in 8:
+			pts.append(Vector2(x0 + sin(j * 0.9 + k) * 4.0 + j * (k - 1) * 2.0, base.y - alto * 0.95 + j * alto * 0.08))
+		draw_polyline(pts, Color(1.0, 0.45, 0.15, 0.6 + 0.3 * sin(total * 2 + k)), 2.0)
+	if humo:
+		for k in 8:
+			var y := fposmod(total * 12.0 + k * 14.0, 110.0)
+			draw_circle(Vector2(base.x + sin(total * 0.5 + k) * 10 + y * 0.4, base.y - alto - y), 10 + y * 0.28, Color(0.32, 0.28, 0.3, 0.6 * (1.0 - y / 110.0)))
+
+func _cen_bahia(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#3a2a50"), Color("#f0a070"))
+	var pan := t * 14.0
+	_volcan(Vector2(w * 0.62 - pan * 0.2, hh * 0.6), w * 0.42, hh * 0.42, Color("#4a3438"), true)
+	# la bahía con barcas y reflejos del atardecer
+	draw_rect(Rect2(0, hh * 0.6, w, hh * 0.4), Color("#2a4a6a"))
+	for k in 16:
+		var y := hh * 0.62 + k * 7.0
+		var x := fposmod(k * 61.0 + total * 10.0, w + 60) - 30
+		draw_line(Vector2(x, y), Vector2(x + 34, y), Color("#f0b080", 0.55), 1.5)
+	for k in 3:
+		var bx := fposmod(k * 260.0 + 60 - pan, w + 80) - 40
+		var by := hh * 0.74 + k * 18 + sin(total * 1.5 + k) * 2
+		draw_colored_polygon(PackedVector2Array([Vector2(bx - 16, by - 4), Vector2(bx + 16, by - 4), Vector2(bx + 11, by + 4), Vector2(bx - 11, by + 4)]), [Color("#e8e0d0"), Color("#3a7ac0"), Color("#d84a3a")][k])
+	# la orilla de piedra con tú mirando el volcán
+	draw_rect(Rect2(0, hh * 0.9, w, hh * 0.1), Color("#8a7a6a"))
+	_persona("heroe", Vector2(w * 0.3, hh * 0.98), 2.6, "quieto", 1)
+
+func _cen_capital(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#4a6ab0"), Color("#f0d0a0"))
+	var zoom: float = 1.0 + t * 0.03
+	_volcan(Vector2(w * 0.8, hh * 0.45), w * 0.35, hh * 0.3, Color("#6a5458"), true)
+	var c := Vector2(w / 2, hh)
+	var colores := [Color("#e0a050"), Color("#d86a4a"), Color("#f0d080"), Color("#e8c8a0"), Color("#e88a70"), Color("#c8a0b0")]
+	# casas altas apiñadas a los dos lados de un callejón que sube
+	for lado in [-1, 1]:
+		for k in 4:
+			var bx: float = c.x + lado * (70 + k * 70) * zoom - (60 * zoom if lado < 0 else 0)
+			var alto: float = (230 - k * 26) * zoom
+			var col: Color = colores[(k * 2 + (1 if lado > 0 else 0)) % colores.size()]
+			draw_rect(Rect2(bx, c.y - alto, 60 * zoom, alto), col)
+			for f in 4:
+				for v in 2:
+					var wy: float = c.y - alto + (18 + f * 44) * zoom
+					draw_rect(Rect2(bx + (10 + v * 26) * zoom, wy, 12 * zoom, 20 * zoom), Color("#3a2a2a"))
+					draw_rect(Rect2(bx + (8 + v * 26) * zoom, wy + 20 * zoom, 16 * zoom, 3 * zoom), Color("#5a4a40"))
+	# ropa tendida de balcón a balcón, que se mece
+	for k in 4:
+		var y := hh * (0.25 + k * 0.15)
+		var x0 := c.x - 70 * zoom
+		var x1 := c.x + 70 * zoom
+		draw_line(Vector2(x0, y), Vector2(x1, y + 6), Color("#3a3030"), 1)
+		for p in 5:
+			var px := x0 + (p + 0.5) * (x1 - x0) / 5.0
+			var mece := sin(total * 2.0 + p + k) * 2.0
+			draw_rect(Rect2(px - 6 + mece, y + 2 + p * 1.2, 12, 14), [Color("#f4f0e8"), Color("#e04a3a"), Color("#3a8ad0"), Color("#f0d040"), Color("#f4f0e8")][(p + k) % 5])
+	# una cúpula al fondo del callejón
+	var dc := Vector2(c.x, hh * 0.62)
+	draw_circle(dc, 34 * zoom, Color("#e8e0c8"))
+	draw_rect(Rect2(dc.x - 34 * zoom, dc.y, 68 * zoom, 70 * zoom), Color("#e8e0c8"))
+	draw_line(dc + Vector2(0, -34 * zoom), dc + Vector2(0, -48 * zoom), Color("#e0b030"), 2)
+
+func _cen_ruinas(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#1a0c14"), Color("#a03a2a"))
+	var acerca: float = 1.0 + t * 0.06
+	var temblor := Vector2(sin(total * 40.0), cos(total * 33.0)) * (1.5 if fposmod(total, 2.0) < 0.4 else 0.0)
+	_volcan(Vector2(w * 0.5, hh * 0.55) + temblor, w * 0.5, hh * 0.4, Color("#2a1a1e"), true)
+	# la ciudad enterrada: columnas que asoman de la ceniza
+	draw_rect(Rect2(0, hh * 0.72, w, hh), Color("#4a4240"))
+	var c := Vector2(w * 0.55, hh * 0.74) + temblor
+	var altos := [70, 44, 86, 30, 60]
+	for k in 5:
+		var x: float = c.x + (-120 + k * 50) * acerca
+		var a: float = altos[k] * acerca
+		draw_rect(Rect2(x, c.y - a, 14 * acerca, a), Color("#c8bca8"))
+		draw_rect(Rect2(x - 3, c.y - a, 20 * acerca, 4 * acerca), Color("#d8ccb8"))
+	draw_rect(Rect2(c + Vector2(-30, -110) * acerca, Vector2(10, 14) * acerca), Color(1.0, 0.4, 0.3, 0.6 + 0.4 * sin(total * 3)))
+	# ríos de lava finos y brasas que suben
+	for k in 4:
+		var y := hh * 0.8 + k * 12.0
+		draw_line(Vector2(0, y + sin(total + k) * 2), Vector2(w, y + 8 + cos(total + k) * 2), Color(1.0, 0.4, 0.1, 0.35), 2)
+	for k in 30:
+		var x := fposmod(k * 47.0 + sin(total + k) * 20.0, w)
+		var y := hh - fposmod(total * (30.0 + (k % 4) * 10.0) + k * 23.0, hh)
+		draw_circle(Vector2(x, y), 1.5, Color(1.0, 0.6 + (k % 3) * 0.1, 0.2, 0.8))
 	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)

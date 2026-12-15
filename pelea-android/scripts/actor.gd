@@ -24,6 +24,9 @@ const TIPOS := {
 	# 0.8.4 · gente de Isla Brumosa: el arponero llega lejos; el lanzabruma tira golpes de niebla que empujan
 	"arponero": {"vida": 50, "vel": 34, "dano": 12, "alcance": 28, "cd": 1.6},
 	"lanzabruma": {"vida": 32, "vel": 36, "dano": 7, "alcance": 15, "cd": 1.6},
+	# 0.8.6 · gente de Cenizal: el forjador pega como un martillo pilón; el lanzaascuas tira piedras al rojo
+	"forjador": {"vida": 62, "vel": 29, "dano": 14, "alcance": 20, "cd": 1.7},
+	"lanzaascuas": {"vida": 30, "vel": 36, "dano": 7, "alcance": 15, "cd": 1.5},
 	"caudillo": {"vida": 270, "vel": 34, "dano": 16, "alcance": 26, "cd": 1.6},
 	"mano1": {"vida": 300, "vel": 40, "dano": 16, "alcance": 26, "cd": 1.4},
 	"mano1b": {"vida": 340, "vel": 46, "dano": 20, "alcance": 30, "cd": 1.15},
@@ -308,6 +311,12 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = "Lanzabruma de Isla Brumosa"
 			magia_info = Mundo.magia("Viento").duplicate()
 			magia_info[3] = "#d8ece8"   # un golpe de niebla que te empuja
+		"forjador":
+			nombre = "Forjador de Cenizal"
+		"lanzaascuas":
+			nombre = "Lanzaascuas de Cenizal"
+			magia_info = Mundo.magia("Piedra").duplicate()
+			magia_info[3] = "#ff8040"   # piedras al rojo vivo
 		"carterista":
 			# ladrones rápidos del mercado de noche
 			ap = Juego.apariencia_al_azar()
@@ -1024,7 +1033,7 @@ func _ia(delta: float) -> void:
 		invoco += 1
 		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro", "caudillo": "goblin"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if (tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and randf() < 0.01 or tipo in ["ballestero", "hondero", "lanzabruma"] and randf() < 0.03) and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and pelea.magia_libre(self):
+	if (tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and randf() < 0.01 or tipo in ["ballestero", "hondero", "lanzabruma", "lanzaascuas"] and randf() < 0.03) and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -1292,6 +1301,15 @@ func _textura() -> Texture2D:
 			elif estado == "ataque" and t_estado > 0.25:
 				pose_i = "ataque"
 			return Arte.isleno(tipo, pose_i, int(anim_t * 6))
+		"forjador", "lanzaascuas":
+			var pose_c := "quieto"
+			if estado == "camina":
+				pose_c = "camina"
+			elif estado == "magia":
+				pose_c = "magia"
+			elif estado == "ataque":
+				pose_c = "ataque" if t_estado > 0.25 else "carga"
+			return Arte.cenizano(tipo, pose_c, int(anim_t * 6))
 		"goblin", "orco", "lobo", "caudillo", "mano1", "mano1b":
 			var pose_m := "quieto"
 			if estado == "camina":

@@ -216,6 +216,9 @@ func _persona(quien: String, pie: Vector2, esc: float, pose: String = "quieto", 
 			return
 		var e: Dictionary = Mundo.ESCUELAS.get(ap.get("escuela", "E"), Mundo.ESCUELAS["E"])
 		ro = e["color"]; ad = e["claro"]
+	# 0.8.6 · de incógnito, en todas las cinemáticas los tuyos llevan la capa de viaje y la vara escondida
+	if Juego.partida.get("incognito", false) and quien in ["heroe", "mentor", "amigo", "amigo2", "rival"]:
+		extra = {"viajero": true}
 	var tex: Texture2D
 	if quien == "traidor" and extra.has("forma_final"):
 		# v0.7.10 · el villano sin capucha tiene su propio dibujo

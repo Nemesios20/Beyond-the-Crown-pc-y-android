@@ -345,8 +345,8 @@ func _captura(que: String) -> void:
 			pelear(8)
 		"entrada_camina":
 			pelear(0)
-		"reino_aurenmark", "reino_valderach", "reino_isla":
-			var nom_r: String = {"reino_aurenmark": "Aurenmark", "reino_valderach": "Valderach", "reino_isla": "Isla Brumosa"}[que]
+		"reino_aurenmark", "reino_valderach", "reino_isla", "reino_cenizal":
+			var nom_r: String = {"reino_aurenmark": "Aurenmark", "reino_valderach": "Valderach", "reino_isla": "Isla Brumosa", "reino_cenizal": "Cenizal"}[que]
 			Juego.heroe["villano"]["reino"] = nom_r
 			var rc = ReinoCine.new()
 			rc.reino = nom_r
@@ -381,6 +381,18 @@ func _captura(que: String) -> void:
 		"ruinas_isla":
 			Juego.heroe["villano"]["reino"] = "Isla Brumosa"
 			pelear(2)
+		"cenizanos":
+			var pcz = Pelea.new()
+			pcz.mini = {"olas": [{"x": 0, "e": ["forjador", "lanzaascuas", "forjador", "lanzaascuas"]}], "fondo": 2, "titulo": "Gente de Cenizal", "vida": 1.0}
+			Juego.heroe["villano"]["reino"] = "Cenizal"
+			_cambiar(pcz)
+		"ruinas_cenizal":
+			Juego.heroe["villano"]["reino"] = "Cenizal"
+			pelear(2)
+		"paso_cenizal":
+			Juego.heroe["villano"]["reino"] = "Cenizal"
+			Juego.partida["incognito"] = true
+			dialogo(Historia.paso_frontera().slice(2), 11, titulo)
 		"rumbo":
 			Juego.heroe["villano"]["reino"] = "Valderach"
 			dialogo(Historia.rumbo_reino(), 4, titulo)
@@ -388,11 +400,11 @@ func _captura(que: String) -> void:
 			Juego.heroe["villano"]["reino"] = "Isla Brumosa"
 			Juego.asegurar_traidor()
 			Juego.partida["incognito"] = true
-			dialogo(Historia.paso_frontera().slice(2), 8, func(): dialogo(Historia.tras_paso(), 8, titulo))
+			dialogo(Historia.paso_frontera().slice(2), 11, func(): dialogo(Historia.tras_paso(), 11, titulo))
 		"paso_mentor":
 			Juego.heroe["villano"]["reino"] = "Isla Brumosa"
 			Juego.partida["incognito"] = true
-			dialogo(Historia.tras_paso().slice(1), 8, titulo)
+			dialogo(Historia.tras_paso().slice(1), 11, titulo)
 		"jefe_golem", "jefe_examinador", "jefe_mercader", "jefe_guardian", "jefe_capitan", "jefe_caudillo", "jefe_prefecto":
 			# v0.7.10 · para ver los ataques propios de cada jefe
 			var tj: String = que.substr(5)
@@ -1157,11 +1169,12 @@ func _escenas_galeria() -> Array:
 			["Llegada a Aurenmark", func(): _cine_reino("Aurenmark", galeria)],
 			["Llegada a Valderach", func(): _cine_reino("Valderach", galeria)],
 			["Llegada a Isla Brumosa", func(): _cine_reino("Isla Brumosa", galeria)],
+			["Llegada a Cenizal", func(): _cine_reino("Cenizal", galeria)],
 			["Rumbo al reino del villano", func(): dialogo(Historia.rumbo_reino(), 4, galeria)],
 			["El paso de la frontera (de incógnito)", func():
 				Juego.partida["incognito"] = true
-				dialogo(Historia.paso_frontera(), 8, func():
-					dialogo(Historia.tras_paso(), 8, func():
+				dialogo(Historia.paso_frontera(), 11, func():
+					dialogo(Historia.tras_paso(), 11, func():
 						Juego.partida["incognito"] = false
 						galeria()))],
 			["Garran: antes de pelear", func(): dialogo(Historia.mano1_intro(), 10, galeria)],
@@ -2171,7 +2184,7 @@ func _antes_ruinas() -> void:
 	if not modo_prueba and not Juego.partida.get("paso_hecho", false):
 		Juego.partida["paso_hecho"] = true
 		Juego.partida["incognito"] = true
-		dialogo(Historia.paso_frontera(), 8, func(): dialogo(Historia.tras_paso(), 8, _antes_ruinas))
+		dialogo(Historia.paso_frontera(), 11, func(): dialogo(Historia.tras_paso(), 11, _antes_ruinas))
 		return
 	# 0.8.2 · al llegar, una cinemática corta enseña cómo es el reino del villano
 	var reino: String = Juego.heroe["villano"]["reino"]

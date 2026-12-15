@@ -581,6 +581,21 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 				sw2 = [-1, 0, 1, 0][fase % 4]
 			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, ropa.lightened(0.1))
 			_r(img, 13 + dx + sw2, 19 + dy, 2, 2, piel)
+	# 0.8.6 · Capa de viaje (de incógnito): un manto marrón con capucha caída a la espalda,
+	# que tapa el uniforme y los brazos, con el borde gastado y un broche de latón
+	if extra.has("viajero"):
+		var cm := Color("#7a5434")
+		var cmo := Color("#4e321c")
+		var cmc := Color("#9a7048")
+		_r(img, 5 + dx, 10 + dy, 4, 4, cmo)              # la capucha caída detrás del cuello
+		_r(img, 6 + dx, 12 + dy, 12, 12, cm)             # el manto
+		_r(img, 6 + dx, 12 + dy, 2, 12, cmo)             # sombra de la espalda
+		_r(img, 12 + dx, 13 + dy, 1, 11, cmc)            # la abertura de delante
+		_r(img, 7 + dx, 12 + dy, 10, 1, cmc)             # el borde de los hombros
+		for k in 6:
+			_p(img, 6 + dx + k * 2, 24 + dy, cm if k % 2 == 0 else Color(0, 0, 0, 0))   # borde deshilachado
+		_p(img, 12 + dx, 13 + dy, Color("#e0b030"))      # el broche
+		_r(img, 13 + dx, 20 + dy, 2, 2, piel)            # la mano asoma por la abertura
 	# Varita de escuela, Magic Cane o vara maldita, en la mano de delante: cada una con su propia forma
 	if extra.has("vara") or extra.has("varita"):
 		# el lienzo crece 6 píxeles por cada lado para que la varita no se corte (el cuerpo sigue en el centro)
@@ -798,6 +813,29 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 		_r(img, 22, 37, 4, 3, Color("#ffd040"))
 	if extra.has("insignia"):
 		_r(img, 32, 41, 3, 3, extra["insignia"])
+	# 0.8.6 · Capa de viaje (de incógnito): el manto marrón tapa los hombros y el uniforme,
+	# con la capucha caída alrededor del cuello y un broche de latón
+	if extra.has("viajero"):
+		var cm := Color("#7a5434")
+		var cmo := Color("#4e321c")
+		var cmc := Color("#9a7048")
+		for j in range(33, 48):
+			var a: int = max(14 - (j - 33) * 3, 0)
+			_r(img, a, j, 48 - a * 2, 1, cm)
+		_r(img, 1, 42, 8, 6, cmo)
+		_r(img, 39, 42, 8, 6, cmo)
+		# la capucha caída: un rollo de tela grueso alrededor del cuello
+		_r(img, 14, 31, 20, 5, cmc)
+		_r(img, 14, 35, 20, 1, cmo)
+		_r(img, 12, 33, 3, 4, cmo)
+		_r(img, 33, 33, 3, 4, cmo)
+		# la abertura de delante, con el broche
+		_r(img, 23, 37, 2, 11, cmo)
+		_r(img, 22, 37, 4, 3, Color("#e0b030"))
+		_p(img, 23, 38, Color("#fff0a0"))
+		# costuras
+		for k in 5:
+			_p(img, 8 + k * 8, 44, cmo)
 	# cuello y cara
 	_r(img, 20, 31, 8, 7, piel.darkened(0.15))
 	_elipse(img, 24, 23, 10, 12, piel)
@@ -1330,6 +1368,166 @@ func isleno(tipo: String, pose: String, fase: int) -> ImageTexture:
 		if pose in ["magia", "ataque"]:
 			for k in 4:
 				_p(img, bx + 17 + k * 2, alto - 3 + (k % 2) * 2, Color("#d8ece8"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## 0.8.6 · El retrato de un guardia de la frontera: casco y armadura del estilo de su reino,
+## y una sobreveste con los colores de su bandera inventada
+func retrato_guardia(ap: Dictionary, reino: String) -> ImageTexture:
+	var clave := "guardia|%s|%s" % [_k(ap), reino]
+	if cache.has(clave):
+		return cache[clave]
+	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#3a3a44", "#c8c8d0", "#888888"])
+	var fondo_c := Color(cs[0])
+	var dib := Color(cs[1])
+	var img: Image = retrato(ap, fondo_c, dib).get_image().duplicate()
+	var acero := Color("#b8bcc8")
+	var acero_o := Color("#6a7080")
+	var acero_c := Color("#e8ecf4")
+	# armadura: hombreras redondas y peto
+	_r(img, 3, 37, 42, 11, acero)
+	_elipse(img, 8, 40, 6, 4, acero_c)
+	_elipse(img, 40, 40, 6, 4, acero_c)
+	_r(img, 3, 44, 42, 1, acero_o)
+	# la sobreveste con los colores del reino y su emblema en el pecho
+	_r(img, 15, 38, 18, 10, fondo_c)
+	_r(img, 15, 38, 18, 1, dib)
+	_r(img, 15, 38, 1, 10, dib)
+	_r(img, 32, 38, 1, 10, dib)
+	match reino:
+		"Aurenmark":
+			_elipse(img, 24, 42, 2, 2, dib)
+			_r(img, 24, 45, 1, 3, dib)
+		"Valderach":
+			for j in 4:
+				_r(img, 24 - j, 41 + j, j * 2 + 1, 1, dib)
+		"Isla Brumosa":
+			_r(img, 23, 40, 3, 5, dib)
+			_r(img, 18, 46, 12, 1, dib)
+		"Cenizal":
+			for j in 4:
+				_r(img, 24 - j, 41 + j, j * 2 + 1, 1, dib)
+			_p(img, 24, 40, Color("#ffe080"))
+		"Mareluz":
+			_elipse(img, 24, 43, 3, 3, dib)
+			_r(img, 23, 39, 3, 2, dib)
+		_:
+			_r(img, 22, 41, 4, 4, dib)
+	# el casco, distinto en cada reino
+	match reino:
+		"Aurenmark":
+			# morrión: ala curva y cresta
+			_r(img, 13, 9, 22, 6, acero)
+			_r(img, 9, 15, 30, 2, acero)
+			_p(img, 8, 14, acero); _p(img, 39, 14, acero)
+			_r(img, 20, 4, 8, 5, acero_c)
+			_r(img, 21, 3, 6, 1, acero_o)
+			_r(img, 13, 14, 22, 1, acero_o)
+		"Valderach":
+			# gorro de acero con borde de piel y una pluma verde
+			_r(img, 13, 8, 22, 7, acero)
+			_r(img, 11, 13, 26, 4, Color("#8a6a4a"))
+			for k in 13:
+				_p(img, 11 + k * 2, 13, Color("#b8946a"))
+			_r(img, 33, 3, 2, 8, fondo_c.lightened(0.3))
+			_r(img, 34, 2, 2, 3, fondo_c.lightened(0.45))
+		"Isla Brumosa":
+			# casco redondo con protector de nariz y penacho verde mar
+			_elipse(img, 24, 13, 12, 7, acero)
+			_r(img, 12, 14, 24, 3, acero_o)
+			_r(img, 23, 15, 2, 9, acero)
+			_r(img, 22, 2, 4, 6, fondo_c.lightened(0.25))
+		"Cenizal":
+			# yelmo con cresta de plumas rojas y naranjas
+			_elipse(img, 24, 13, 12, 7, Color("#a8a0a0"))
+			_r(img, 12, 15, 24, 2, Color("#6a6060"))
+			for k in 9:
+				_r(img, 16 + k * 2, 1 + (k % 2), 2, 8, Color("#e04020") if k % 2 == 0 else Color("#ff9040"))
+		"Mareluz":
+			# casco ligero con pañuelo azul y borde dorado
+			_elipse(img, 24, 13, 12, 6, acero)
+			_r(img, 12, 15, 24, 3, fondo_c)
+			_r(img, 12, 15, 24, 1, dib)
+			_r(img, 34, 15, 4, 7, fondo_c)
+		_:
+			_elipse(img, 24, 13, 12, 7, acero)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## 0.8.6 · La gente de Cenizal que sirve al villano: forjadores y lanzaascuas.
+## Llevan delantal de cuero, pañuelo granate al cuello (el color de su bandera) y la piel tiznada de ceniza.
+## El forjador: un martillo de herrero enorme. El lanzaascuas: una pala de hierro con brasas.
+func cenizano(tipo: String, pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "cenizano|%s|%s|%d" % [tipo, pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(34, 30)
+	var piel := Color("#c8906a")
+	var cuero := Color("#6a4028")
+	var cuero_o := Color("#40261a")
+	var granate := Color("#6a1a2a")
+	var camisa := Color("#e8dcc8")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var bx := 11
+	_r(img, bx + 2 - paso, 22, 3, 6, Color("#3a2e2a"))
+	_r(img, bx + 7 + paso, 22, 3, 6, Color("#3a2e2a"))
+	_r(img, bx + 1 - paso, 27, 4, 2, Color("#1a1210"))
+	_r(img, bx + 6 + paso, 27, 4, 2, Color("#1a1210"))
+	# camisa remangada y delantal de cuero chamuscado
+	_r(img, bx + 1, 13, 10, 9, camisa)
+	_r(img, bx + 3, 14, 7, 10, cuero)
+	_r(img, bx + 3, 14, 1, 10, cuero_o)
+	_p(img, bx + 6, 18, Color("#2a1810"))
+	_p(img, bx + 8, 21, Color("#2a1810"))
+	_r(img, bx + 2, 12, 8, 2, granate)
+	_p(img, bx + 9, 13, granate)
+	# cara tiznada, con bigote o cejas fuertes
+	_r(img, bx + 3, 6, 7, 6, piel)
+	_p(img, bx + 8, 8, BORDE)
+	_p(img, bx + 4, 9, Color("#8a6a5a"))
+	_p(img, bx + 6, 10, Color("#8a6a5a"))
+	if tipo == "forjador":
+		_r(img, bx + 6, 10, 4, 1, Color("#2a1a14"))
+		_r(img, bx + 3, 4, 7, 2, Color("#2a1a14"))     # pelo rapado
+		var mango := Color("#5a3a22")
+		var hierro := Color("#4a4a52")
+		if pose == "ataque":
+			# el martillazo cae hacia delante
+			_r(img, bx + 9, 15, 4, 2, piel)
+			_linea(img, Vector2(bx + 11, 16), Vector2(bx + 20, 22), mango)
+			_r(img, bx + 18, 20, 6, 7, hierro)
+			_r(img, bx + 18, 20, 6, 1, Color("#8a8a92"))
+			_p(img, bx + 23, 26, Color("#ff9040"))
+		elif pose == "carga":
+			# levanta el martillo por encima de la cabeza
+			_r(img, bx + 8, 7, 3, 7, piel)
+			_linea(img, Vector2(bx + 9, 8), Vector2(bx + 4, 0), mango)
+			_r(img, bx - 1, 0, 7, 5, hierro)
+		else:
+			# el martillo apoyado en el hombro
+			_r(img, bx + 9, 14, 3, 3, piel)
+			_linea(img, Vector2(bx + 11, 15), Vector2(bx + 2, 5), mango)
+			_r(img, bx - 2, 2, 6, 6, hierro)
+			_r(img, bx - 2, 2, 6, 1, Color("#8a8a92"))
+	else:
+		# gorro de tela granate y una pala de hierro con brasas
+		_r(img, bx + 2, 3, 9, 4, granate)
+		_r(img, bx + 9, 2, 3, 2, granate)
+		var alza := pose in ["magia", "ataque"]
+		_r(img, bx + 9, 13 if alza else 15, 3, 2, piel)
+		if alza:
+			_linea(img, Vector2(bx + 11, 14), Vector2(bx + 20, 8), Color("#5a3a22"))
+			_r(img, bx + 19, 5, 5, 4, Color("#4a4a52"))
+			_r(img, bx + 20, 4, 3, 2, Color("#ff9040"))
+			_p(img, bx + 22, 2, Color("#ffe080"))
+		else:
+			_linea(img, Vector2(bx + 11, 16), Vector2(bx + 18, 26), Color("#5a3a22"))
+			_r(img, bx + 17, 25, 5, 3, Color("#4a4a52"))
+			_r(img, bx + 18, 24, 3, 1, Color("#ff6020") if fase == 0 else Color("#ff9040"))
 	_contorno(img)
 	var t := _tex(img)
 	cache[clave] = t
@@ -2295,6 +2493,7 @@ func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
 ##   Aurenmark: azul noche, borde blanco, un sol de oro y una espiga de trigo
 ##   Valderach: verde pino, una montaña blanca de tres picos y una estrella de plata
 ##   Isla Brumosa: verde mar oscuro, una torre redonda blanca y tres olas debajo
+##   Cenizal: granate casi negro, un volcán naranja con una chispa dorada encima
 func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#444444", "#dddddd", "#888888"])
 	var fondo_c := Color(cs[0])
@@ -2322,6 +2521,14 @@ func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 			_p(img, cx, cy - 6, borde.lightened(0.3))
 			_r(img, cx - 1, cy - 6, 3, 1, borde.lightened(0.3))
 			_r(img, cx, cy - 7, 1, 3, borde.lightened(0.3))
+		"Cenizal":
+			# el volcán con su cráter y una chispa que sale
+			for j in 8:
+				_r(img, cx - 1 - j, cy - 2 + j, 3 + j * 2, 1, dib)
+			_r(img, cx - 1, cy - 2, 3, 1, fondo_c)
+			_p(img, cx, cy - 5, Color("#ffe080"))
+			_p(img, cx - 1, cy - 7, Color("#ffe080"))
+			_p(img, cx + 1, cy - 8, Color("#ffe080"))
 		"Isla Brumosa":
 			# la torre redonda con su tejado en punta
 			_r(img, cx - 2, cy - 4, 5, 8, dib)
@@ -2532,6 +2739,146 @@ func _medio_isla(medio: Image, r: RandomNumberGenerator) -> void:
 			if c0.a > 0.5:
 				medio.set_pixel(i, j, c0.lerp(Color("#e0e8e8"), a))
 
+## 0.8.6 · El paso del Gran Muro: la puerta grande abierta, la barrera de madera,
+## la caseta del guardia, banderas del reino al que entras y una fila de viajeros con carretas
+func _medio_paso(medio: Image, r: RandomNumberGenerator, reino: String) -> void:
+	var piedra := Color("#a09a8c")
+	var piedra_o := Color("#7a7468")
+	# el muro, alto y largo, con almenas
+	_r(medio, 0, 30, 320, 100, piedra)
+	for k in 40:
+		_r(medio, k * 8, 24, 5, 6, piedra)
+		_r(medio, k * 8 + (k % 3) * 2, 44 + (k % 5) * 14, 6, 1, piedra_o)
+	# dos torres a los lados de la puerta, con la bandera del reino
+	for tx in [96, 196]:
+		_r(medio, tx, 6, 28, 124, piedra.lightened(0.06))
+		_r(medio, tx, 6, 5, 124, piedra_o)
+		for m in 4:
+			_r(medio, tx + m * 7, 0, 5, 6, piedra.lightened(0.06))
+		_r(medio, tx + 11, 20, 6, 10, Color("#2a2a30"))
+		bandera(medio, tx + 5, 40, 18, 26, reino)
+	# la puerta en arco, abierta, con el rastrillo subido
+	_r(medio, 124, 50, 72, 80, Color("#2a2420"))
+	_elipse(medio, 160, 52, 36, 22, Color("#2a2420"))
+	for k in 9:
+		_r(medio, 128 + k * 8, 34, 2, 10, Color("#5a5a60"))
+	_r(medio, 124, 42, 72, 2, Color("#5a5a60"))
+	# luz del otro lado del muro, por la puerta
+	_r(medio, 132, 70, 56, 60, Color("#f0dca0"))
+	_elipse(medio, 160, 70, 28, 14, Color("#f0dca0"))
+	_r(medio, 132, 100, 56, 30, Color("#c8b888"))
+	# la barrera de madera a rayas con los colores del reino
+	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#8a2a2a", "#f0f0f0", "#888888"])
+	_r(medio, 120, 104, 6, 26, Color("#5a3a22"))
+	for k in 10:
+		_r(medio, 126 + k * 8, 106, 8, 4, Color(cs[0]) if k % 2 == 0 else Color(cs[1]))
+	# la caseta del guardia
+	_r(medio, 232, 84, 34, 46, Color("#8a6a48"))
+	for j in 10:
+		_r(medio, 229 + j, 74 + j, 40 - j * 2, 1, Color(cs[0]))
+	_r(medio, 240, 94, 16, 10, Color("#f0dca0"))
+	_r(medio, 247, 94, 1, 10, Color("#5a3a22"))
+	# la fila de viajeros: una carreta con sacos y un burro
+	_r(medio, 20, 104, 44, 14, Color("#8a5a30"))
+	_r(medio, 22, 96, 12, 8, Color("#d8c8a0"))
+	_r(medio, 36, 94, 12, 10, Color("#c8b890"))
+	_r(medio, 50, 98, 10, 6, Color("#d8c8a0"))
+	_elipse(medio, 28, 120, 6, 6, Color("#4a3020"))
+	_elipse(medio, 56, 120, 6, 6, Color("#4a3020"))
+	_r(medio, 68, 104, 18, 9, Color("#8a8078"))
+	_r(medio, 84, 98, 6, 8, Color("#8a8078"))
+	_r(medio, 85, 95, 2, 4, Color("#8a8078"))
+	for k in 4:
+		_r(medio, 69 + k * 5, 113, 2, 9, Color("#6a6058"))
+	# faroles en el muro
+	for lx in [60, 270, 300]:
+		_r(medio, lx, 60, 5, 7, Color("#3a3a44"))
+		_r(medio, lx + 1, 61, 3, 5, Color("#ffd060"))
+
+## 0.8.6 · Cenizal al fondo: el gran volcán humeante, la bahía y, en la ladera,
+## la ciudad de casas de colores apiñadas con cúpulas y ropa tendida
+func _lejos_cenizal(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
+	for i in 320:
+		for j in 110:
+			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	# el mar de la bahía, abajo
+	_r(lejos, 0, 92, 320, 18, Color("#3a5a7a"))
+	for k in 14:
+		_r(lejos, r.randi() % 300, 94 + r.randi() % 14, 8, 1, Color("#7a9ab8"))
+	# el volcán: un cono ancho con dos cumbres y lava en las grietas
+	for i in 320:
+		var d: float = abs(i - 210.0)
+		var hh: float = max(0.0, 92.0 - d * 0.62) + (6.0 if d < 30 else 0.0) - (8.0 if d < 10 else 0.0)
+		if hh > 0:
+			_r(lejos, i, int(100 - hh), 1, int(hh), col)
+			_p(lejos, i, int(100 - hh), col.lightened(0.15))
+	for k in 3:
+		var lx := 200 + k * 9
+		for j in 16:
+			_p(lejos, lx + int(sin(j * 0.6 + k) * 2.0), 18 + j * 2, Color("#ff7030"))
+	# el humo que sale del cráter
+	for k in 6:
+		_elipse(lejos, 210 + k * 7, 8 - k * 2, 8 + k * 2, 5 + k, Color(0.35, 0.3, 0.32, 0.75 - k * 0.08))
+	# la ciudad en la ladera: casas de colores apiñadas, con cúpulas
+	var colores := [Color("#e0a050"), Color("#d86a4a"), Color("#f0d080"), Color("#c8b090"), Color("#e88a70")]
+	for k in 26:
+		var cx := 4 + k * 6 + r.randi() % 3
+		var alto := 10 + r.randi() % 14
+		_r(lejos, cx, 96 - alto, 7, alto, colores[k % colores.size()])
+		_p(lejos, cx + 2, 96 - alto + 4, Color("#3a2a2a"))
+		_p(lejos, cx + 4, 96 - alto + 8, Color("#3a2a2a"))
+	for dx in [30, 92]:
+		_elipse(lejos, dx, 68, 6, 6, Color("#e8e0c8"))
+		_r(lejos, dx - 6, 68, 13, 8, Color("#e8e0c8"))
+		_p(lejos, dx, 61, Color("#e0b030"))
+
+## 0.8.6 · Las ruinas en Cenizal: una ciudad antigua medio enterrada en ceniza,
+## con columnas rotas, un arco, mosaicos en el suelo y grietas de lava que brillan
+func _medio_cenizal(medio: Image, r: RandomNumberGenerator) -> void:
+	var marmol := Color("#d8ccb8")
+	var marmol_o := Color("#a89a84")
+	var ceniza := Color("#6a6260")
+	# un templo caído: escalones, columnas de distintas alturas y un trozo de frontón
+	_r(medio, 20, 112, 150, 18, marmol_o)
+	_r(medio, 26, 106, 138, 6, marmol)
+	var altos := [84, 60, 92, 30, 76, 50]
+	for k in 6:
+		var cx := 34 + k * 24
+		var alto: int = altos[k]
+		_r(medio, cx, 106 - alto, 10, alto, marmol)
+		_r(medio, cx, 106 - alto, 2, alto, marmol_o)
+		for j in range(0, alto, 5):
+			_p(medio, cx + 5, 106 - alto + j, marmol_o)
+		_r(medio, cx - 2, 106 - alto, 14, 3, marmol)
+	_r(medio, 30, 16, 60, 6, marmol)
+	for j in 10:
+		_r(medio, 40 + j * 2, 6 + j, 40 - j * 4, 1, marmol)
+	# un arco de ladrillo rojo que sigue en pie
+	_r(medio, 200, 40, 12, 90, Color("#a85a3a"))
+	_r(medio, 248, 40, 12, 90, Color("#a85a3a"))
+	_elipse(medio, 230, 44, 30, 14, Color("#a85a3a"))
+	_elipse(medio, 230, 48, 18, 10, Color(0, 0, 0, 0))
+	_r(medio, 212, 48, 36, 82, Color(0, 0, 0, 0))
+	# la ceniza que lo cubre todo hasta media altura
+	for i in 320:
+		var hh := 14 + int(sin(i * 0.05) * 4.0 + sin(i * 0.13) * 2.0)
+		_r(medio, i, 130 - hh, 1, hh, ceniza)
+		_p(medio, i, 130 - hh, ceniza.lightened(0.15))
+	# grietas de lava entre la ceniza
+	for k in 6:
+		var gx := 10 + k * 52 + r.randi() % 20
+		for j in 6:
+			_p(medio, gx + j * 2 + int(sin(j) * 2.0), 120 + (j % 3), Color("#ff6a20"))
+			_p(medio, gx + j * 2 + 1, 120 + (j % 3), Color("#ffb040"))
+	# estandarte rasgado del reino, con su bandera inventada
+	_r(medio, 284, 40, 2, 76, Color("#4a3a2a"))
+	bandera(medio, 286, 42, 18, 26, "Cenizal")
+	_p(medio, 303, 67, Color(0, 0, 0, 0))
+	_p(medio, 302, 67, Color(0, 0, 0, 0))
+	# brasas flotando
+	for k in 30:
+		_p(medio, r.randi() % 320, r.randi() % 110, Color("#ff9040") if k % 2 == 0 else Color("#ffd080"))
+
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
@@ -2543,12 +2890,14 @@ func fondo(etapa: int) -> Dictionary:
 	if etapa == 3:
 		clave += clase
 	# v0.8.2 · las ruinas están en el reino del villano: cada reino tiene su propio paisaje
-	var reino: String = str(Juego.heroe.get("villano", {}).get("reino", "")) if etapa == 2 else ""
-	if etapa == 2:
+	var reino: String = str(Juego.heroe.get("villano", {}).get("reino", "")) if etapa in [2, 11] else ""
+	if etapa in [2, 11]:
 		clave += reino
-	var aurenmark: bool = reino == "Aurenmark"
-	var valderach: bool = reino == "Valderach"
-	var isla: bool = reino == "Isla Brumosa"
+	# las ruinas de cada reino (el paso del muro, etapa 11, solo usa el reino para la bandera)
+	var aurenmark: bool = reino == "Aurenmark" and etapa == 2
+	var valderach: bool = reino == "Valderach" and etapa == 2
+	var isla: bool = reino == "Isla Brumosa" and etapa == 2
+	var cenizal: bool = reino == "Cenizal" and etapa == 2
 	var ciudad: bool = etapa == 3 and clase == "Clase normal"
 	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
@@ -2592,6 +2941,10 @@ func fondo(etapa: int) -> Dictionary:
 			# la frontera al atardecer: cielo morado, montañas frías y tierra pedregosa
 			cielo_a = Color("#24143a"); cielo_b = Color("#e07a5a")
 			lejos_c = Color("#4a3a5a"); suelo_a = Color("#6a5e50"); suelo_b = Color("#8a7a62")
+		11:
+			# 0.8.6 · el paso del muro: mañana clara, el Gran Muro con su puerta y un camino de piedra
+			cielo_a = Color("#4a8ad8"); cielo_b = Color("#f0e4c8")
+			lejos_c = Color("#6a8a5a"); suelo_a = Color("#8a7a62"); suelo_b = Color("#a89878")
 		10:
 			# el castillo del cielo: noche morada por encima de las nubes
 			cielo_a = Color("#0a0620"); cielo_b = Color("#5a2a7a")
@@ -2611,6 +2964,10 @@ func fondo(etapa: int) -> Dictionary:
 				# Isla Brumosa: cielo gris de niebla, colinas muy verdes y hierba mojada
 				cielo_a = Color("#5a6a78"); cielo_b = Color("#d0dcd8")
 				lejos_c = Color("#3e8a4a"); suelo_a = Color("#4a7a3e"); suelo_b = Color("#5e9050")
+			elif cenizal:
+				# Cenizal: atardecer naranja con humo, el volcán oscuro y el suelo de ceniza
+				cielo_a = Color("#3a2030"); cielo_b = Color("#f0905a")
+				lejos_c = Color("#4a3438"); suelo_a = Color("#5a5250"); suelo_b = Color("#7a6e6a")
 	# cielo
 	var cielo := _img(1, 120)
 	for j in 120:
@@ -2680,6 +3037,8 @@ func fondo(etapa: int) -> Dictionary:
 		_lejos_valderach(lejos, r, lejos_c)
 	if isla:
 		_lejos_isla(lejos, r, lejos_c)
+	if cenizal:
+		_lejos_cenizal(lejos, r, lejos_c)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -2718,6 +3077,8 @@ func fondo(etapa: int) -> Dictionary:
 				_r(medio, tx + 9, 26, 16, 22, colores[k])
 				_r(medio, tx + 9, 46, 8, 4, colores[k])
 				_r(medio, tx + 15, 32, 4, 4, Color.WHITE)
+		11:
+			_medio_paso(medio, r, reino)
 		3 when ciudad:
 			_medio_ciudad(medio, r)
 		3 when mansion:
@@ -2876,7 +3237,9 @@ func fondo(etapa: int) -> Dictionary:
 				_medio_valderach(medio, r)
 			if isla:
 				_medio_isla(medio, r)
-			for k in (0 if aurenmark or valderach or isla else 7):
+			if cenizal:
+				_medio_cenizal(medio, r)
+			for k in (0 if aurenmark or valderach or isla or cenizal else 7):
 				var x := k * 46 + r.randi() % 14
 				var alto := r.randi_range(50, 100)
 				var roto := r.randi_range(0, 12)
@@ -2956,6 +3319,23 @@ func fondo(etapa: int) -> Dictionary:
 			_p(suelo, tx, ty + 1, Color("#8ac870"))
 		for k in 3:
 			_r(suelo, r.randi() % 28, 8 + r.randi() % 56, 4, 2, Color("#9a9a90"))
+	if cenizal:
+		# ceniza gris con piedrecitas de lava y algún trozo de mosaico
+		for k in 14:
+			_p(suelo, r.randi() % 32, 4 + r.randi() % 64, Color("#8a807c"))
+		for k in 3:
+			_p(suelo, r.randi() % 32, 6 + r.randi() % 60, Color("#ff7030"))
+		var mx := r.randi() % 24
+		var my := 10 + r.randi() % 50
+		for a in 3:
+			for b in 3:
+				_p(suelo, mx + a * 2, my + b * 2, [Color("#e0c890"), Color("#3a6a8a"), Color("#c84a3a")][(a + b) % 3])
+	if etapa == 11:
+		# el camino de piedra que pasa por la puerta
+		for j in range(0, 70, 8):
+			for i in range(-4 + (j / 8 % 2) * 6, 32, 12):
+				_r(suelo, i, j, 11, 7, suelo_b)
+				_r(suelo, i, j + 7, 11, 1, suelo_a.darkened(0.2))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

@@ -264,6 +264,17 @@ func _olas(e: int) -> Array:
 			{"x": 980, "e": ["arponero", "arponero", "lanzabruma", "maton", "lanzabruma"]},
 			{"x": 1280, "e": ["villano"], "jefe": "villano"},
 		]
+	# 0.8.6 · en Cenizal, forjadores y lanzaascuas entre la ceniza
+	if Juego.heroe.get("villano", {}).get("reino", "") == "Cenizal":
+		if Juego.prueba:
+			Juego.partida["soldados_reino"] = int(Juego.partida.get("soldados_reino", 0)) + 15
+		return [
+			{"x": 100, "e": ["forjador", "lanzaascuas", "maton"]},
+			{"x": 380, "e": ["lanzaascuas", "forjador", "maton", "lanzaascuas"]},
+			{"x": 680, "e": ["forjador", "forjador", "lanzaascuas", "orco"]},
+			{"x": 980, "e": ["forjador", "lanzaascuas", "forjador", "lanzaascuas", "lanzaascuas"]},
+			{"x": 1280, "e": ["villano"], "jefe": "villano"},
+		]
 	return [
 		{"x": 100, "e": ["maton", "maton", "maton"]},
 		{"x": 380, "e": ["maton", "goblin", "maton", "goblin"]},
