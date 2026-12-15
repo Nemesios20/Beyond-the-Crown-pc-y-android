@@ -2,13 +2,15 @@ extends "res://scripts/epilogo.gd"
 ## 0.8.2 · La llegada a un reino: una cinemática corta (unos 8 segundos) que enseña
 ## cómo es el reino del villano cuando llegas a sus ruinas. Cada reino tiene su música.
 ##   Aurenmark  (inspirado en Madrid y Castilla): campos de trigo, molinos y torres de pizarra
+##   Valderach  (inspirado en los Alpes suizos): picos nevados, lagos, chozas de madera y minas
 
 var reino := "Aurenmark"
 
 ## Los reinos que ya tienen su cinemática (los demás llegan en las próximas versiones)
-const LISTOS := ["Aurenmark"]
+const LISTOS := ["Aurenmark", "Valderach"]
 const LEMAS := {
 	"Aurenmark": "El reino de los campos dorados",
+	"Valderach": "El reino de las cumbres de cristal",
 }
 
 func _ready() -> void:
@@ -22,6 +24,10 @@ func _planos() -> Array:
 			r = [["aur_campos", 4.5, "Siguiendo el rastro de {V}, cruzas la frontera de Aurenmark: trigo hasta donde alcanza la vista, y molinos que giran con el viento caliente."],
 				["aur_capital", 4.0, "A lo lejos brilla Aurenmora, la capital: plazas con arcos de ladrillo, balcones de hierro y torres de pizarra con punta de oro."],
 				["aur_ruinas", 3.5, "Y en una colina, solo, el castillo en ruinas donde {V} tiene a {F}."]]
+		"Valderach":
+			r = [["val_valle", 4.5, "Siguiendo el rastro de {V}, entras en Valderach: picos blancos que tocan las nubes, y un lago tan quieto que el cielo se ve dos veces."],
+				["val_capital", 4.0, "En la ladera duerme Cumbrealta, la capital: casas de madera con flores en los balcones, campanas de vaca y humo de chimeneas."],
+				["val_ruinas", 3.5, "Y arriba, en un risco, la fortaleza en ruinas sobre la mina vieja. Allí tiene {V} a {F}."]]
 	for k in r.size():
 		r[k][2] = Historia.f(r[k][2])
 	return r
@@ -30,6 +36,8 @@ func _empezar_plano() -> void:
 	super._empezar_plano()
 	if n == 0:
 		Sonido.tocar("viento", 0.8)
+	if reino == "Valderach" and n == 1:
+		Sonido.repetir("campana", 2, 1.4)
 
 func _draw() -> void:
 	if n >= planos.size():
@@ -41,6 +49,9 @@ func _draw() -> void:
 		"aur_campos": _aur_campos(w, hh)
 		"aur_capital": _aur_capital(w, hh)
 		"aur_ruinas": _aur_ruinas(w, hh)
+		"val_valle": _val_valle(w, hh)
+		"val_capital": _val_capital(w, hh)
+		"val_ruinas": _val_ruinas(w, hh)
 	# el nombre del reino, grande, en el primer plano
 	if n == 0:
 		var a: float = clamp((t - 0.4) / 0.6, 0.0, 1.0)
@@ -139,14 +150,16 @@ func _aur_capital(w: float, hh: float) -> void:
 		for b in 4:
 			draw_line(Vector2(ax + 3 * zoom + b * 7 * zoom, c.y - 38 * zoom), Vector2(ax + 3 * zoom + b * 7 * zoom, c.y - 30 * zoom), Color("#1a1a20"), 1)
 	draw_rect(Rect2(fx, c.y - 72 * zoom, 520 * zoom, 4 * zoom), Color("#c8b490"))
-	# el suelo de la plaza y estandartes rojo y oro que se mueven
+	# el suelo de la plaza y estandartes del reino (azul noche, borde blanco y sol de oro) que se mueven
 	draw_rect(Rect2(0, c.y + 20 * zoom, w, hh), Color("#c8b490"))
 	for k in 3:
 		var sx: float = c.x + (-150 + k * 150) * zoom
 		var ola := sin(total * 3.0 + k) * 3.0
 		draw_line(Vector2(sx, c.y - 72 * zoom), Vector2(sx, c.y - 110 * zoom), Color("#4a3a2a"), 2)
-		draw_colored_polygon(PackedVector2Array([Vector2(sx, c.y - 108 * zoom), Vector2(sx + 30 * zoom, c.y - 104 * zoom + ola), Vector2(sx + 30 * zoom, c.y - 88 * zoom + ola), Vector2(sx, c.y - 92 * zoom)]), Color("#b02a2a"))
-		draw_line(Vector2(sx, c.y - 100 * zoom), Vector2(sx + 30 * zoom, c.y - 96 * zoom + ola), Color("#e0b030"), 3)
+		var tela := PackedVector2Array([Vector2(sx, c.y - 108 * zoom), Vector2(sx + 30 * zoom, c.y - 104 * zoom + ola), Vector2(sx + 30 * zoom, c.y - 88 * zoom + ola), Vector2(sx, c.y - 92 * zoom)])
+		draw_colored_polygon(tela, Color("#1c2a5a"))
+		draw_polyline(PackedVector2Array([tela[0], tela[1], tela[2], tela[3], tela[0]]), Color("#f4efe4"), 1.5)
+		draw_circle(Vector2(sx + 15 * zoom, c.y - 98 * zoom + ola * 0.5), 4 * zoom, Color("#e0b030"))
 	# palomas que cruzan el cielo
 	for k in 5:
 		var px := fposmod(k * 90.0 + total * 60.0, w + 40) - 20
@@ -179,4 +192,134 @@ func _aur_ruinas(w: float, hh: float) -> void:
 		var x := i * w / 59.0
 		var mece := sin(total * 2.0 + i) * 2.0
 		draw_line(Vector2(x, hh), Vector2(x + mece, hh - 22 - (i % 3) * 5), Color("#d8b050"), 2)
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
+
+# ---------------------------------------------------------
+# Valderach
+# ---------------------------------------------------------
+func _cielo_val(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#2a5aa0"), Color("#d8ecff"))
+
+## Una cordillera de picos con nieve arriba
+func _picos(w: float, base: float, alto: float, desliza: float, roca: Color, semilla: float) -> void:
+	var pts := PackedVector2Array([Vector2(0, base + 200)])
+	var nieve := PackedVector2Array()
+	for i in 41:
+		var x := i * w / 40.0
+		var u := (x + desliza) * 0.012 + semilla
+		var y: float = base - abs(sin(u)) * alto - abs(sin(u * 2.3)) * alto * 0.35
+		pts.append(Vector2(x, y))
+	pts.append(Vector2(w, base + 200))
+	draw_colored_polygon(pts, roca)
+	# la nieve: la mitad de arriba de cada pico
+	for i in range(1, pts.size() - 2):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		if a.y < base - alto * 0.55 or b.y < base - alto * 0.55:
+			draw_colored_polygon(PackedVector2Array([a, b, Vector2(b.x, min(b.y + alto * 0.25, base)), Vector2(a.x, min(a.y + alto * 0.25, base))]), Color("#f2f6fc"))
+
+func _pino(base: Vector2, e: float, con_nieve: bool) -> void:
+	draw_rect(Rect2(base + Vector2(-1.5, -6) * e, Vector2(3, 6) * e), Color("#4a2e1e"))
+	for k in 3:
+		var y := -6 - k * 9
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-10 + k * 2, y) * e, base + Vector2(0, y - 14) * e, base + Vector2(10 - k * 2, y) * e]), Color("#1c4a34"))
+		if con_nieve:
+			draw_line(base + Vector2(-6 + k * 2, y - 5) * e, base + Vector2(0, y - 13) * e, Color("#f2f6fc"), 1.5 * e)
+
+func _choza(base: Vector2, e: float, flores: bool) -> void:
+	draw_rect(Rect2(base + Vector2(-20, -24) * e, Vector2(40, 24) * e), Color("#7a4a26"))
+	for j in 4:
+		draw_line(base + Vector2(-20, -20 + j * 6) * e, base + Vector2(20, -20 + j * 6) * e, Color("#5a3418"), 1)
+	draw_colored_polygon(PackedVector2Array([base + Vector2(-26, -22) * e, base + Vector2(0, -44) * e, base + Vector2(26, -22) * e]), Color("#3a2418"))
+	draw_colored_polygon(PackedVector2Array([base + Vector2(-22, -26) * e, base + Vector2(0, -44) * e, base + Vector2(22, -26) * e, base + Vector2(0, -38) * e]), Color("#f2f6fc"))
+	draw_rect(Rect2(base + Vector2(-12, -18) * e, Vector2(8, 8) * e), Color("#ffcf60"))
+	draw_rect(Rect2(base + Vector2(5, -18) * e, Vector2(8, 8) * e), Color("#ffcf60"))
+	if flores:
+		for k in 5:
+			draw_circle(base + Vector2(-12 + k * 2, -9) * e, 1.4 * e, [Color("#e04060"), Color("#f0e040"), Color("#e04060")][k % 3])
+			draw_circle(base + Vector2(5 + k * 2, -9) * e, 1.4 * e, [Color("#f0e040"), Color("#e04060"), Color("#ffffff")][k % 3])
+		draw_rect(Rect2(base + Vector2(-14, -10) * e, Vector2(30, 2) * e), Color("#5a3418"))
+
+func _val_valle(w: float, hh: float) -> void:
+	_cielo_val(w, hh)
+	var pan := t * 18.0
+	_picos(w, hh * 0.5, hh * 0.32, pan * 0.2, Color("#7a8aa8"), 0.0)
+	_picos(w, hh * 0.58, hh * 0.22, pan * 0.4, Color("#5a6a88"), 1.7)
+	# el lago que refleja el cielo y los picos
+	draw_rect(Rect2(0, hh * 0.6, w, hh * 0.14), Color("#5a9ad0"))
+	for k in 7:
+		var y := hh * 0.62 + k * 5.0
+		var x := fposmod(k * 83.0 + total * 14.0, w)
+		draw_line(Vector2(x, y), Vector2(x + 40, y), Color("#c8e6ff", 0.7), 1.5)
+	# prado verde con flores y pinos
+	draw_rect(Rect2(0, hh * 0.72, w, hh * 0.3), Color("#4a8a4a"))
+	for i in 40:
+		var x := fposmod(i * 47.0 - pan * 1.2, w + 20) - 10
+		draw_circle(Vector2(x, hh * 0.76 + (i % 5) * 9.0), 1.6, [Color("#f0e040"), Color("#ffffff"), Color("#c060e0")][i % 3])
+	for k in 6:
+		var px := fposmod(k * 150.0 + 40 - pan * 1.5, w + 120) - 60
+		_pino(Vector2(px, hh * 0.78 + (k % 2) * 10), 1.6 + (k % 3) * 0.3, false)
+	# tú en el camino, mirando el valle
+	_persona("heroe", Vector2(w * 0.5, hh * 0.92), 2.6, "quieto", 1)
+
+func _val_capital(w: float, hh: float) -> void:
+	_cielo_val(w, hh)
+	var zoom: float = 1.0 + t * 0.03
+	_picos(w, hh * 0.45, hh * 0.3, 0.0, Color("#7a8aa8"), 0.6)
+	var c := Vector2(w / 2, hh * 0.78)
+	# la ladera, con las casas en filas escalonadas
+	draw_colored_polygon(PackedVector2Array([Vector2(0, hh), Vector2(0, hh * 0.5), Vector2(w, hh * 0.62), Vector2(w, hh)]), Color("#4a8a4a"))
+	for fila in 3:
+		for k in 5:
+			var bx: float = c.x + (-220 + k * 110 + fila * 40) * zoom
+			var by: float = c.y - (110 - fila * 50) * zoom
+			_choza(Vector2(bx, by), (0.9 + fila * 0.35) * zoom, fila == 2)
+			# humo de la chimenea
+			var y := fposmod(total * 16.0 + k * 9.0, 40.0)
+			draw_circle(Vector2(bx + 12 * zoom, by - 46 * zoom - y), 3 + y * 0.12, Color(0.85, 0.88, 0.95, 0.5 * (1.0 - y / 40.0)))
+	# la torre del reloj con la bandera inventada del reino
+	var tx := c.x + 230 * zoom
+	draw_rect(Rect2(tx - 12 * zoom, c.y - 170 * zoom, 24 * zoom, 120 * zoom), Color("#e8e0d0"))
+	draw_colored_polygon(PackedVector2Array([Vector2(tx - 16 * zoom, c.y - 170 * zoom), Vector2(tx, c.y - 200 * zoom), Vector2(tx + 16 * zoom, c.y - 170 * zoom)]), Color("#3a2418"))
+	draw_circle(Vector2(tx, c.y - 150 * zoom), 7 * zoom, Color("#f4efe4"))
+	draw_line(Vector2(tx, c.y - 150 * zoom), Vector2(tx, c.y - 155 * zoom), Color("#1a1a20"), 1.5)
+	draw_line(Vector2(tx, c.y - 150 * zoom), Vector2(tx + 4 * zoom, c.y - 150 * zoom), Color("#1a1a20"), 1.5)
+	var ola := sin(total * 3.0) * 3.0
+	draw_line(Vector2(tx, c.y - 200 * zoom), Vector2(tx, c.y - 226 * zoom), Color("#4a3a2a"), 2)
+	var tela := PackedVector2Array([Vector2(tx, c.y - 226 * zoom), Vector2(tx + 28 * zoom, c.y - 222 * zoom + ola), Vector2(tx + 28 * zoom, c.y - 206 * zoom + ola), Vector2(tx, c.y - 210 * zoom)])
+	draw_colored_polygon(tela, Color("#1e5a3a"))
+	draw_polyline(PackedVector2Array([tela[0], tela[1], tela[2], tela[3], tela[0]]), Color("#b8c4d0"), 1.5)
+	var mc := Vector2(tx + 14 * zoom, c.y - 212 * zoom + ola * 0.5)
+	draw_colored_polygon(PackedVector2Array([mc + Vector2(-8, 4) * zoom, mc + Vector2(0, -5) * zoom, mc + Vector2(8, 4) * zoom]), Color("#eef2f6"))
+	# vacas con campana pastando delante
+	for k in 3:
+		var vx := fposmod(k * 210.0 + 80 + total * 6.0, w + 80) - 40
+		var vy := hh * 0.92 + (k % 2) * 8
+		draw_rect(Rect2(vx - 12, vy - 10, 24, 10), Color("#f4efe4"))
+		draw_rect(Rect2(vx - 6, vy - 10, 8, 6), Color("#5a3a22"))
+		draw_rect(Rect2(vx + 10, vy - 13, 7, 7), Color("#f4efe4"))
+		for p in 4:
+			draw_rect(Rect2(vx - 11 + p * 7, vy, 2, 5), Color("#3a2a20"))
+		draw_circle(Vector2(vx + 12, vy - 4 + sin(total * 6 + k) * 0.8), 2.2, Color("#e0b030"))
+
+func _val_ruinas(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#1a2238"), Color("#7a8aa8"))
+	var acerca: float = 1.0 + t * 0.06
+	var c := Vector2(w * 0.55, hh * 0.6)
+	_picos(w, hh * 0.55, hh * 0.3, 0.0, Color("#3a4560"), 2.4)
+	# el risco
+	draw_colored_polygon(PackedVector2Array([Vector2(0, hh), Vector2(0, hh * 0.7), c + Vector2(-110, 6) * acerca, c + Vector2(90, 0) * acerca, Vector2(w, hh * 0.85), Vector2(w, hh)]), Color("#4a505e"))
+	# la fortaleza rota y la boca de la mina debajo
+	var piedra := Color("#6a6e78")
+	draw_rect(Rect2(c + Vector2(-80, -50) * acerca, Vector2(60, 56) * acerca), piedra)
+	draw_rect(Rect2(c + Vector2(10, -84) * acerca, Vector2(40, 90) * acerca), piedra.darkened(0.12))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(10, -84) * acerca, c + Vector2(28, -100) * acerca, c + Vector2(50, -84) * acerca]), piedra.darkened(0.12))
+	draw_rect(Rect2(c + Vector2(22, -64) * acerca, Vector2(10, 14) * acerca), Color(1.0, 0.4, 0.3, 0.6 + 0.4 * sin(total * 3)))
+	draw_rect(Rect2(c + Vector2(-30, 10) * acerca, Vector2(30, 30) * acerca), Color("#14101a"))
+	draw_rect(Rect2(c + Vector2(-34, 6) * acerca, Vector2(38, 5) * acerca), Color("#7a5232"))
+	# la tormenta de nieve: copos que cruzan de lado
+	for k in 90:
+		var x := fposmod(k * 37.0 + total * (140.0 + (k % 5) * 30.0), w + 40) - 20
+		var y := fposmod(k * 53.0 + total * (40.0 + (k % 3) * 20.0), hh)
+		draw_circle(Vector2(x, y), 1.0 + (k % 3) * 0.7, Color(1, 1, 1, 0.75))
 	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)

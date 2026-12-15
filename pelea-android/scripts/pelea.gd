@@ -234,12 +234,23 @@ func _olas(e: int) -> Array:
 	# v0.8.2 · en Aurenmark, el villano tiene a soldados del reino a su servicio
 	if Juego.heroe.get("villano", {}).get("reino", "") == "Aurenmark":
 		if Juego.prueba:
-			Juego.partida["soldados_aurenmark"] = int(Juego.partida.get("soldados_aurenmark", 0)) + 15
+			Juego.partida["soldados_reino"] = int(Juego.partida.get("soldados_reino", 0)) + 15
 		return [
 			{"x": 100, "e": ["lancero", "maton", "lancero"]},
 			{"x": 380, "e": ["maton", "ballestero", "lancero", "maton"]},
 			{"x": 680, "e": ["lancero", "ballestero", "lancero", "ballestero"]},
 			{"x": 980, "e": ["lancero", "lancero", "ballestero", "maton", "ballestero"]},
+			{"x": 1280, "e": ["villano"], "jefe": "villano"},
+		]
+	# 0.8.3 · en Valderach, mineros y honderos de las montañas
+	if Juego.heroe.get("villano", {}).get("reino", "") == "Valderach":
+		if Juego.prueba:
+			Juego.partida["soldados_reino"] = int(Juego.partida.get("soldados_reino", 0)) + 15
+		return [
+			{"x": 100, "e": ["minero", "hondero", "maton"]},
+			{"x": 380, "e": ["hondero", "minero", "hondero", "maton"]},
+			{"x": 680, "e": ["minero", "minero", "hondero", "lobo"]},
+			{"x": 980, "e": ["minero", "hondero", "minero", "hondero", "hondero"]},
 			{"x": 1280, "e": ["villano"], "jefe": "villano"},
 		]
 	return [

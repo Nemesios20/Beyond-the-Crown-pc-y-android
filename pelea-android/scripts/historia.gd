@@ -523,6 +523,19 @@ static func rel(quien: String, d: int) -> String:
 		return f(" (%s te respeta más.)" % n) if d > 0 else f(" (%s te odia un poco más.)" % n)
 	return f(" (%s confía más en ti.)" % n) if d > 0 else f(" (%s recordará esto.)" % n)
 
+## v0.8.3 · Por qué vas al reino del villano: el rastro, la fortaleza de la guerra y el tratado
+static func rumbo_reino() -> Array:
+	var reino: String = Juego.heroe["villano"]["reino"]
+	var info: Dictionary = Mundo.INFO_REINOS.get(reino, {})
+	var r := [L("mentor", "Seguí el rastro de su magia toda la noche. Se llevó a {F} a {REINO}."),
+		L("mentor", "A las ruinas de la Fortaleza Vieja: cayó en la guerra, antes del tratado, y nadie la volvió a levantar."),
+		L("mentor", "{REINO} es uno de los reinos donde la marca de aquella guerra nunca se borró. La gente de allí no se acerca a esas ruinas."),
+		L("heroe", "¿Y por qué no mandan a un ejército?"),
+		L("mentor", "Porque el tratado no deja entrar a ningún ejército en otro reino. Solo podemos ir unos pocos... y deprisa. Iremos en escoba.")]
+	if str(info.get("rumbo", "")) != "":
+		r.append(L("narrador", "{REINO}. " + str(info["rumbo"])))
+	return r
+
 static func escena3() -> Array:
 	# Escena animada: la llegada del villano al estadio del torneo
 	var h: Dictionary = Juego.heroe

@@ -18,6 +18,9 @@ const TIPOS := {
 	# v0.8.2 · soldados de Aurenmark: la pica llega lejos; la ballesta dispara de lejos
 	"lancero": {"vida": 46, "vel": 36, "dano": 11, "alcance": 26, "cd": 1.5},
 	"ballestero": {"vida": 30, "vel": 34, "dano": 8, "alcance": 15, "cd": 1.6},
+	# 0.8.3 · gente de Valderach: el minero es lento y pega muy fuerte; el hondero tira piedras de lejos
+	"minero": {"vida": 60, "vel": 30, "dano": 13, "alcance": 20, "cd": 1.6},
+	"hondero": {"vida": 30, "vel": 38, "dano": 7, "alcance": 15, "cd": 1.5},
 	"caudillo": {"vida": 270, "vel": 34, "dano": 16, "alcance": 26, "cd": 1.6},
 	"mano1": {"vida": 300, "vel": 40, "dano": 16, "alcance": 26, "cd": 1.4},
 	"mano1b": {"vida": 340, "vel": 46, "dano": 20, "alcance": 30, "cd": 1.15},
@@ -290,6 +293,12 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = "Ballestero de Aurenmark"
 			magia_info = Mundo.magia("Metal").duplicate()
 			magia_info[3] = "#d8c090"   # virotes de madera y hierro
+		"minero":
+			nombre = "Minero de Valderach"
+		"hondero":
+			nombre = "Hondero de Valderach"
+			magia_info = Mundo.magia("Piedra").duplicate()
+			magia_info[3] = "#b8b0a0"   # piedras de río
 		"carterista":
 			# ladrones rápidos del mercado de noche
 			ap = Juego.apariencia_al_azar()
@@ -1006,7 +1015,7 @@ func _ia(delta: float) -> void:
 		invoco += 1
 		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro", "caudillo": "goblin"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if (tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and randf() < 0.01 or tipo == "ballestero" and randf() < 0.03) and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and pelea.magia_libre(self):
+	if (tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and randf() < 0.01 or tipo in ["ballestero", "hondero"] and randf() < 0.03) and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -1256,6 +1265,15 @@ func _textura() -> Texture2D:
 			elif estado == "ataque" and t_estado > 0.25:
 				pose_l = "ataque"
 			return Arte.soldado(tipo, pose_l, int(anim_t * 6))
+		"minero", "hondero":
+			var pose_v := "quieto"
+			if estado == "camina":
+				pose_v = "camina"
+			elif estado == "magia":
+				pose_v = "magia"
+			elif estado == "ataque":
+				pose_v = "ataque" if t_estado > 0.25 else "carga"
+			return Arte.montanes(tipo, pose_v, int(anim_t * 6))
 		"goblin", "orco", "lobo", "caudillo", "mano1", "mano1b":
 			var pose_m := "quieto"
 			if estado == "camina":

@@ -278,6 +278,12 @@ CANCIONES.aurenmark = { // Aurenmark: campos dorados, molinos y palacios; con ai
   mel: "7:2 8:2 7:2 6:2 5:4 4:4|6:4 5:2 4:2 3:4 2:4|3:2 4:2 5:2 6:2 5:4 4:4|4:12 r:4|7:2 8:2 9:2 8:2 7:4 6:4|8:4 7:2 6:2 5:4 4:4|5:2 4:2 3:2 2:2 1:4 2:4|0:12 r:4",
 };
 
+CANCIONES.valderach = { // Valderach (0.8.3): montañas, lagos y campanas; saltos grandes como un canto de montaña
+  clave: "F", modo: "mayor", bpm: 112, bat: "suave", bajo: "caminata", acomp: "arpegio", lider: "triangle",
+  acordes: [0, 3, 4, 0, 5, 3, 4, 0],
+  mel: "0:2 4:2 7:4 4:2 7:2 9:4|8:4 7:2 5:2 3:4 r:4|4:2 6:2 8:4 6:2 8:2 11:4|9:8 7:4 r:4|5:2 7:2 9:2 12:2 11:4 9:4|8:2 7:2 5:2 3:2 5:4 7:4|6:2 8:2 11:2 9:2 8:4 6:4|7:12 r:4",
+};
+
 const pat = (lista) => ({notes: lista.map(([t, d, p, v = 80]) => ({pitches: Array.isArray(p) ? p : [p],
   points: [{tick: t, pitchBend: 0, volume: v}, {tick: t + d, pitchBend: 0, volume: Math.max(0, v - 30)}]}))});
 const uniq = (arr) => { const pats = [], seq = []; for (const p of arr) { const k = JSON.stringify(p); let i = pats.findIndex(q => JSON.stringify(q) === k); if (i < 0) { pats.push(p); i = pats.length - 1; } seq.push(i + 1); } return {pats, seq}; };

@@ -92,6 +92,9 @@ func cielo_llegada() -> Array:
 			# v0.8.2 · en Aurenmark llegas con el cielo dorado de la tarde
 			if Juego.heroe.get("villano", {}).get("reino", "") == "Aurenmark":
 				return [Color("#2a5ab8"), Color("#f6c27a")]
+			# 0.8.3 · en Valderach, el cielo frío y limpio de las montañas
+			if Juego.heroe.get("villano", {}).get("reino", "") == "Valderach":
+				return [Color("#2a5aa0"), Color("#d8ecff")]
 			return [Color("#1a0812"), Color("#8a3a30")]
 	return [Color("#0e0824"), Color("#6a3a8a")]
 

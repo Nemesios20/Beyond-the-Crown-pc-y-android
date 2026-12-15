@@ -1104,8 +1104,8 @@ func mascota(fase: int, ataque: bool) -> ImageTexture:
 	return t
 
 ## Goblin: pequeño, verde, orejas puntiagudas y una daga. pose: "quieto", "camina" o "ataque"
-## v0.8.2 · Los soldados de Aurenmark: casco de acero con cresta (morrión), jubón rojo
-## con una franja de oro y calzas oscuras. El lancero lleva una pica larga;
+## v0.8.2 · Los soldados de Aurenmark: casco de acero con cresta (morrión), jubón azul noche
+## (el color de su bandera inventada) con una franja de oro y calzas oscuras. El lancero lleva una pica larga;
 ## el ballestero, una ballesta que dispara virotes.
 func soldado(tipo: String, pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
@@ -1116,8 +1116,8 @@ func soldado(tipo: String, pose: String, fase: int) -> ImageTexture:
 	var acero := Color("#c8ccd8")
 	var acero_o := Color("#7a8090")
 	var piel := Color("#e0a878")
-	var rojo := Color("#b02a2a")
-	var rojo_o := Color("#7a1a1e")
+	var rojo := Color("#2a3a7a")    # 0.8.3 · azul noche de Aurenmark (antes rojo)
+	var rojo_o := Color("#1a2450")
 	var oro := Color("#e0b030")
 	var calza := Color("#2a2a3a")
 	var paso := 1 if (pose == "camina" and fase == 1) else 0
@@ -1174,6 +1174,86 @@ func soldado(tipo: String, pose: String, fase: int) -> ImageTexture:
 		_r(img, bx - 1, 12, 2, 8, Color("#5a3a22"))
 		_p(img, bx - 1, 11, Color("#e8e0c8"))
 		_p(img, bx, 10, Color("#e8e0c8"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
+## 0.8.3 · La gente de Valderach que sirve al villano: mineros y honderos de las montañas.
+## Llevan gorro de lana verde pino (el color de su bandera inventada) y abrigo de cuero.
+## El minero: casco con farol y un pico pesado. El hondero: una honda que lanza piedras.
+func montanes(tipo: String, pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "montanes|%s|%s|%d" % [tipo, pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(34, 30)
+	var piel := Color("#e8b890")
+	var verde := Color("#1e5a3a")
+	var verde_o := Color("#133a26")
+	var cuero := Color("#7a5232")
+	var cuero_o := Color("#4e321e")
+	var lana := Color("#eef2f6")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var bx := 11
+	# piernas con polainas y botas de montaña
+	_r(img, bx + 2 - paso, 22, 3, 6, Color("#3a3a44"))
+	_r(img, bx + 7 + paso, 22, 3, 6, Color("#3a3a44"))
+	_r(img, bx + 1 - paso, 26, 4, 3, cuero_o)
+	_r(img, bx + 6 + paso, 26, 4, 3, cuero_o)
+	# abrigo de cuero con cuello de lana y cinturón
+	_r(img, bx + 1, 13, 10, 10, cuero)
+	_r(img, bx + 1, 13, 2, 10, cuero_o)
+	_r(img, bx + 2, 12, 8, 2, lana)
+	_r(img, bx + 1, 19, 10, 1, Color("#2a1a10"))
+	_p(img, bx + 6, 19, Color("#c8c8d0"))
+	_r(img, bx, 21, 12, 2, cuero_o)
+	# cara con barba (el minero) o con bufanda verde (el hondero)
+	_r(img, bx + 3, 7, 7, 5, piel)
+	_p(img, bx + 8, 9, BORDE)
+	if tipo == "minero":
+		_r(img, bx + 3, 10, 7, 2, Color("#8a5a32"))
+		_p(img, bx + 9, 12, Color("#8a5a32"))
+		# casco de minero con farol encendido
+		_r(img, bx + 2, 4, 9, 3, Color("#c8a040"))
+		_r(img, bx + 1, 7, 11, 1, Color("#9a7a30"))
+		_r(img, bx + 9, 4, 3, 3, Color("#fff2a0"))
+		_p(img, bx + 12, 5, Color("#fff8d0"))
+		if pose == "ataque":
+			# el pico baja de golpe por delante
+			_r(img, bx + 9, 15, 4, 2, piel)
+			_linea(img, Vector2(bx + 11, 16), Vector2(bx + 22, 22), Color("#6a4426"))
+			_linea(img, Vector2(bx + 18, 25), Vector2(bx + 25, 17), Color("#9aa0ac"), 2)
+		elif pose == "carga":
+			# levanta el pico por encima de la cabeza
+			_r(img, bx + 9, 8, 3, 6, piel)
+			_linea(img, Vector2(bx + 10, 9), Vector2(bx + 4, 0), Color("#6a4426"))
+			_linea(img, Vector2(bx - 1, 3), Vector2(bx + 8, 0), Color("#9aa0ac"), 2)
+		else:
+			# el pico al hombro
+			_r(img, bx + 9, 14, 3, 3, piel)
+			_linea(img, Vector2(bx + 11, 15), Vector2(bx + 2, 4), Color("#6a4426"))
+			_linea(img, Vector2(bx - 1, 7), Vector2(bx + 5, 1), Color("#9aa0ac"), 2)
+	else:
+		# gorro de lana verde con borla blanca y bufanda
+		_r(img, bx + 2, 3, 9, 4, verde)
+		_r(img, bx + 2, 6, 9, 1, verde_o)
+		_r(img, bx + 5, 1, 3, 2, lana)
+		_r(img, bx + 2, 11, 9, 2, verde)
+		_r(img, bx + 1, 13, 2, 5, verde_o)
+		# la honda: gira por encima de la cabeza y suelta la piedra al atacar
+		if pose in ["magia", "ataque"]:
+			_r(img, bx + 9, 13, 4, 2, piel)
+			_linea(img, Vector2(bx + 12, 13), Vector2(bx + 20, 9), Color("#5a3a22"))
+			_r(img, bx + 20, 8, 3, 3, Color("#9a9488"))
+		else:
+			var giro := fase * 4
+			_r(img, bx + 9, 9, 2, 5, piel)
+			_linea(img, Vector2(bx + 10, 9), Vector2(bx + 6 + giro, 1), Color("#5a3a22"))
+			_r(img, bx + 5 + giro, 0, 3, 2, Color("#9a9488"))
+		# zurrón de piedras a la cadera
+		_r(img, bx - 1, 17, 3, 4, cuero_o)
+		_p(img, bx - 1, 16, Color("#9a9488"))
 	_contorno(img)
 	var t := _tex(img)
 	cache[clave] = t
@@ -2119,10 +2199,10 @@ func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
 		_r(medio, bx, 52, 32, 2, ladrillo.lightened(0.15))
 	# el último arco se partió: le falta la mitad de arriba
 	_r(medio, 214, 48, 24, 16, Color(0, 0, 0, 0))
-	# estandarte rasgado del reino: rojo y oro
+	# estandarte rasgado del reino, con su bandera inventada:
+	# azul noche, borde blanco, un sol de oro y una espiga de trigo
 	_r(medio, 270, 30, 2, 60, Color("#4a3a2a"))
-	_r(medio, 272, 32, 18, 26, Color("#b02a2a"))
-	_r(medio, 272, 40, 18, 4, Color("#e0b030"))
+	bandera(medio, 272, 32, 18, 26, "Aurenmark")
 	_p(medio, 289, 57, Color(0, 0, 0, 0))
 	_p(medio, 288, 57, Color(0, 0, 0, 0))
 	_p(medio, 289, 56, Color(0, 0, 0, 0))
@@ -2133,6 +2213,132 @@ func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
 		_r(medio, tx, 130 - th, 1, th, Color("#d8b050"))
 		_p(medio, tx, 130 - th, Color("#fff0a0"))
 		_p(medio, tx + 1, 130 - th + 1, Color("#e8c060"))
+
+## 0.8.3 · Las banderas inventadas de cada reino, pintadas en una imagen.
+## Ninguna se parece a la de un país de verdad: los reinos solo se inspiran en lugares reales.
+##   Aurenmark: azul noche, borde blanco, un sol de oro y una espiga de trigo
+##   Valderach: verde pino, una montaña blanca de tres picos y una estrella de plata
+func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
+	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#444444", "#dddddd", "#888888"])
+	var fondo_c := Color(cs[0])
+	var dib := Color(cs[1])
+	var borde := Color(cs[2])
+	_r(img, x, y, w, h, borde)
+	_r(img, x + 1, y + 1, w - 2, h - 2, fondo_c)
+	var cx := x + w / 2
+	var cy := y + h / 2
+	match reino:
+		"Aurenmark":
+			_elipse(img, cx, cy - 4, 3, 3, dib)
+			for k in 8:
+				var a := k * PI / 4
+				_p(img, cx + int(round(cos(a) * 5)), cy - 4 + int(round(sin(a) * 5)), dib)
+			_r(img, cx, cy + 1, 1, 8, dib)
+			for j in 3:
+				_p(img, cx - 1, cy + 2 + j * 2, dib)
+				_p(img, cx + 1, cy + 3 + j * 2, dib)
+		"Valderach":
+			for j in 7:
+				_r(img, cx - j, cy + 1 + j, j * 2 + 1, 1, dib)
+				_r(img, cx - 5 - j / 2, cy + 4 + j / 2, j + 1, 1, dib)
+				_r(img, cx + 5 - j / 2, cy + 4 + j / 2, j + 1, 1, dib)
+			_p(img, cx, cy - 6, borde.lightened(0.3))
+			_r(img, cx - 1, cy - 6, 3, 1, borde.lightened(0.3))
+			_r(img, cx, cy - 7, 1, 3, borde.lightened(0.3))
+
+## 0.8.3 · Valderach al fondo: picos nevados muy altos, bosques de pinos, un lago azul
+## y chozas de madera con tejados muy inclinados
+func _lejos_valderach(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
+	for i in 320:
+		for j in 110:
+			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	# los picos: dientes altos y afilados, con mucha nieve
+	for i in 320:
+		var u := float(i)
+		var hh: float = 58.0 + abs(sin(u * 0.031)) * 38.0 + sin(u * 0.11) * 4.0
+		_r(lejos, i, int(110 - hh), 1, int(hh), col)
+		_r(lejos, i, int(110 - hh), 1, int(hh * 0.45), Color("#f2f6fc"))
+		_p(lejos, i, int(110 - hh * 0.55), Color("#c8d4e4"))
+		if i % 3 == 0:
+			_p(lejos, i, int(110 - hh * 0.62), Color("#c8d4e4"))
+	# bosque de pinos oscuros por abajo
+	for k in 70:
+		var px := r.randi() % 320
+		var ph := 8 + r.randi() % 10
+		for j in ph:
+			_r(lejos, px - j / 3, 110 - 14 - ph + j, 1 + (j / 3) * 2, 1, Color("#1c3a2c"))
+	_r(lejos, 0, 96, 320, 14, Color("#1c3a2c"))
+	# un lago azul que refleja el cielo
+	_r(lejos, 120, 100, 110, 6, Color("#6aa8d8"))
+	_r(lejos, 126, 101, 90, 1, Color("#c8e6ff"))
+	# chozas de madera con tejado inclinado
+	for cx in [40, 68, 250, 282]:
+		_r(lejos, cx, 90, 12, 8, Color("#6a4226"))
+		for j in 6:
+			_r(lejos, cx - 2 + j, 84 + j, 16 - j * 2, 1, Color("#f2f6fc") if j < 2 else Color("#3a2418"))
+		_r(lejos, cx + 4, 93, 3, 3, Color("#ffcf60"))
+
+## 0.8.3 · Las ruinas en Valderach: una fortaleza de piedra gris caída sobre un risco,
+## con la boca de una mina antigua, vías de vagoneta, faroles y nieve en todo
+func _medio_valderach(medio: Image, r: RandomNumberGenerator) -> void:
+	var roca := Color("#6a7080")
+	var roca_o := Color("#4a505e")
+	var nieve := Color("#f2f6fc")
+	# el risco: una pared de roca que sube a la izquierda
+	for x in 150:
+		var alto := 120 - int(x * 0.45) - int(sin(x * 0.2) * 3.0)
+		_r(medio, x, 130 - alto, 1, alto, roca)
+		_r(medio, x, 130 - alto, 1, 3, nieve)
+		if x % 7 == 0:
+			_r(medio, x, 130 - alto + 10, 1, alto - 10, roca_o)
+	# la fortaleza rota encima del risco: dos torres cuadradas y un muro caído
+	_r(medio, 14, 2, 26, 30, Color("#8a8e98"))
+	_r(medio, 14, 2, 5, 30, Color("#6a6e78"))
+	for k in 3:
+		_r(medio, 15 + k * 9, -2, 5, 4, Color("#8a8e98"))
+	_r(medio, 24, 12, 6, 9, Color("#2a2430"))
+	_r(medio, 14, 0, 26, 2, nieve)
+	_r(medio, 52, 18, 20, 22, Color("#8a8e98"))
+	for j in 8:
+		_r(medio, 62 + j, 18 + j, 10 - j, 1, Color(0, 0, 0, 0))
+	_r(medio, 52, 16, 10, 2, nieve)
+	# la boca de la mina, con vigas de madera y oscuridad dentro
+	_r(medio, 86, 82, 34, 48, Color("#14101a"))
+	_elipse(medio, 103, 82, 17, 10, Color("#14101a"))
+	_r(medio, 84, 80, 4, 50, Color("#6a4226"))
+	_r(medio, 118, 80, 4, 50, Color("#6a4226"))
+	_r(medio, 82, 76, 42, 5, Color("#7a5232"))
+	_r(medio, 82, 74, 42, 2, nieve)
+	# farol colgado en la entrada
+	_r(medio, 122, 81, 1, 6, Color("#2a1a10"))
+	_r(medio, 120, 87, 5, 6, Color("#3a3a44"))
+	_r(medio, 121, 88, 3, 4, Color("#ffd060"))
+	# vías de vagoneta que salen de la mina, y una vagoneta volcada
+	for x in range(100, 320, 6):
+		_r(medio, x, 126, 4, 2, Color("#5a3a22"))
+	_r(medio, 100, 125, 220, 1, Color("#9aa0ac"))
+	_r(medio, 196, 112, 18, 10, Color("#5a5e68"))
+	_r(medio, 196, 112, 18, 2, Color("#7a7e88"))
+	_elipse(medio, 199, 123, 2, 2, Color("#2a2a30"))
+	_elipse(medio, 210, 123, 2, 2, Color("#2a2a30"))
+	for k in 4:
+		_r(medio, 214 + k * 3, 121 - k, 2, 2, Color("#6ab0e8"))   # cristales azules caídos
+	# pinos nevados a la derecha
+	for k in 5:
+		var px := 236 + k * 18 + r.randi() % 6
+		var ph := 34 + r.randi() % 26
+		_r(medio, px - 1, 130 - 8, 3, 8, Color("#4a2e1e"))
+		for j in ph:
+			var ancho := 1 + j / 3
+			_r(medio, px - ancho, 130 - 8 - ph + j, ancho * 2 + 1, 1, Color("#1c4a34") if (j % 7) > 1 else nieve)
+	# estandarte rasgado del reino, con su bandera inventada
+	_r(medio, 156, 40, 2, 70, Color("#4a3a2a"))
+	bandera(medio, 158, 42, 18, 26, "Valderach")
+	_p(medio, 175, 67, Color(0, 0, 0, 0))
+	_p(medio, 174, 67, Color(0, 0, 0, 0))
+	# copos que caen quietos en la imagen
+	for k in 40:
+		_p(medio, r.randi() % 320, r.randi() % 120, nieve)
 
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
@@ -2149,6 +2355,7 @@ func fondo(etapa: int) -> Dictionary:
 	if etapa == 2:
 		clave += reino
 	var aurenmark: bool = reino == "Aurenmark"
+	var valderach: bool = reino == "Valderach"
 	var ciudad: bool = etapa == 3 and clase == "Clase normal"
 	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
@@ -2203,6 +2410,10 @@ func fondo(etapa: int) -> Dictionary:
 				# Aurenmark: cielo de tarde muy azul que se vuelve dorado, colinas de trigo y tierra ocre
 				cielo_a = Color("#2a5ab8"); cielo_b = Color("#f6c27a")
 				lejos_c = Color("#b0904e"); suelo_a = Color("#a8824a"); suelo_b = Color("#c8a464")
+			elif valderach:
+				# Valderach: cielo frío y limpio, montañas azuladas y suelo de nieve pisada
+				cielo_a = Color("#2a5aa0"); cielo_b = Color("#d8ecff")
+				lejos_c = Color("#6a7a98"); suelo_a = Color("#c8d4e0"); suelo_b = Color("#e8eef6")
 	# cielo
 	var cielo := _img(1, 120)
 	for j in 120:
@@ -2268,6 +2479,8 @@ func fondo(etapa: int) -> Dictionary:
 					break
 	if aurenmark:
 		_lejos_aurenmark(lejos, r, lejos_c)
+	if valderach:
+		_lejos_valderach(lejos, r, lejos_c)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -2460,7 +2673,9 @@ func fondo(etapa: int) -> Dictionary:
 		_:
 			if aurenmark:
 				_medio_aurenmark(medio, r)
-			for k in (0 if aurenmark else 7):
+			if valderach:
+				_medio_valderach(medio, r)
+			for k in (0 if aurenmark or valderach else 7):
 				var x := k * 46 + r.randi() % 14
 				var alto := r.randi_range(50, 100)
 				var roto := r.randi_range(0, 12)
@@ -2520,6 +2735,14 @@ func fondo(etapa: int) -> Dictionary:
 			_p(suelo, px, py, Color("#fff0a0"))
 		for k in 5:
 			_r(suelo, r.randi() % 29, 6 + r.randi() % 58, 3, 2, Color("#9a8a78"))
+	if valderach:
+		# nieve pisada, con huellas y alguna piedra que asoma
+		for k in 14:
+			_p(suelo, r.randi() % 32, 4 + r.randi() % 64, Color("#ffffff"))
+		for k in 4:
+			_r(suelo, r.randi() % 29, 6 + r.randi() % 58, 3, 2, Color("#8a92a0"))
+		for k in 3:
+			_r(suelo, 6 + k * 9, 30 + (k % 2) * 8, 2, 3, Color("#a8b4c4"))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

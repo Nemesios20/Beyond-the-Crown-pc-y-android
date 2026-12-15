@@ -130,6 +130,16 @@ const NOBLES := [
 	["Duskwhisper", "tejedores de sueños", "Sueños"], ["Stormhaven", "navegantes de tormentas", "Trueno"],
 ]
 const REINOS := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal", "Mareluz"]
+## v0.8.3 · Cómo es cada reino (inspirado en un lugar real, pero con banderas y nombres inventados)
+const INFO_REINOS := {
+	"Aurenmark": {"capital": "Aurenmora", "bandera": ["#1c2a5a", "#e0b030", "#f4efe4"],
+		"rumbo": "Dicen que en sus campos de trigo todavía aparecen espadas oxidadas de la guerra."},
+	"Valderach": {"capital": "Cumbrealta", "bandera": ["#1e5a3a", "#eef2f6", "#b8c4d0"],
+		"rumbo": "Sus montañas están llenas de minas de cristal azul. Algunas llevan cien años cerradas... y no por falta de cristal."},
+	"Isla Brumosa": {"capital": "", "bandera": ["#3a3a6a", "#d8e0e8", "#80a0a0"], "rumbo": ""},
+	"Cenizal": {"capital": "", "bandera": ["#3a1a1a", "#ff8040", "#e0c0a0"], "rumbo": ""},
+	"Mareluz": {"capital": "", "bandera": ["#1a5a7a", "#f0d060", "#f4efe4"], "rumbo": ""},
+}
 const MOTIVOS := ["recuperar una reliquia que le robaron a su reino", "vengar una invasión de hace cien años",
 	"cobrar la deuda de los magos que murieron alzando los muros", "llevarse las Magic Canes a su propio reino",
 	"robar las Magic Canes para quedárselas"]
