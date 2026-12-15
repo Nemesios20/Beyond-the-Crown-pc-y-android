@@ -1259,6 +1259,82 @@ func montanes(tipo: String, pose: String, fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## 0.8.4 · La gente de Isla Brumosa que sirve al villano: arponeros y lanzabrumas.
+## Llevan jersey de lana gruesa color crudo y capa verde mar (el color de su bandera).
+## El arponero: gorro de pescador y un arpón largo. El lanzabruma: capucha y un farol que suelta niebla.
+func isleno(tipo: String, pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "isleno|%s|%s|%d" % [tipo, pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(34, 30)
+	var piel := Color("#f0c8a8")
+	var lana := Color("#d8ccb0")
+	var lana_o := Color("#a89c80")
+	var mar := Color("#1f4a4a")
+	var mar_o := Color("#123030")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var bx := 11
+	# piernas y botas altas de goma
+	_r(img, bx + 2 - paso, 22, 3, 6, Color("#3a3a44"))
+	_r(img, bx + 7 + paso, 22, 3, 6, Color("#3a3a44"))
+	_r(img, bx + 1 - paso, 25, 4, 4, Color("#2a3a30"))
+	_r(img, bx + 6 + paso, 25, 4, 4, Color("#2a3a30"))
+	# jersey de lana con trenzas y la capa verde mar a la espalda
+	_r(img, bx - 1, 13, 3, 11, mar)
+	_r(img, bx - 1, 22, 3, 2, mar_o)
+	_r(img, bx + 1, 13, 10, 10, lana)
+	for j in 4:
+		_p(img, bx + 4, 14 + j * 2, lana_o)
+		_p(img, bx + 8, 15 + j * 2, lana_o)
+	_r(img, bx + 1, 21, 10, 2, lana_o)
+	# cara con pecas
+	_r(img, bx + 3, 7, 7, 5, piel)
+	_p(img, bx + 8, 9, BORDE)
+	_p(img, bx + 5, 10, Color("#c88a60"))
+	_p(img, bx + 7, 10, Color("#c88a60"))
+	if tipo == "arponero":
+		# gorro de pescador y barba roja
+		_r(img, bx + 2, 4, 9, 3, mar)
+		_r(img, bx + 2, 6, 9, 1, mar_o)
+		_r(img, bx + 3, 11, 7, 2, Color("#b05a2a"))
+		var lanza := Color("#8a6a42")
+		var punta := Color("#b8c0c8")
+		if pose == "ataque":
+			# lanza el arpón hacia delante
+			_r(img, bx + 9, 15, 4, 2, piel)
+			_r(img, bx - 3, 15, 34, 1, lanza)
+			_r(img, 30, 14, 3, 3, punta)
+			_p(img, 29, 13, punta)
+			_p(img, 29, 17, punta)
+		else:
+			# el arpón apoyado, con un trozo de red colgando
+			_r(img, bx + 10, 14, 2, 4, piel)
+			_r(img, bx + 12, 1, 1, 28, lanza)
+			_r(img, bx + 11, 0, 3, 2, punta)
+			_p(img, bx + 10, 2, punta)
+			_p(img, bx + 14, 2, punta)
+			for j in 3:
+				_p(img, bx + 13, 6 + j * 2, Color("#c8b890"))
+				_p(img, bx + 14, 7 + j * 2, Color("#c8b890"))
+	else:
+		# capucha verde mar que tapa media cara
+		_r(img, bx + 2, 3, 9, 5, mar)
+		_r(img, bx + 1, 6, 2, 7, mar)
+		_r(img, bx + 2, 7, 4, 1, mar_o)
+		# un farol de hierro con luz pálida que suelta niebla
+		var alto := 13 if pose in ["magia", "ataque"] else 16
+		_r(img, bx + 9, alto, 3, 2, piel)
+		_r(img, bx + 12, alto - 2, 4, 6, Color("#3a3a44"))
+		_r(img, bx + 13, alto - 1, 2, 4, Color("#c8f0e8"))
+		if pose in ["magia", "ataque"]:
+			for k in 4:
+				_p(img, bx + 17 + k * 2, alto - 3 + (k % 2) * 2, Color("#d8ece8"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 func goblin(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
 	var clave := "goblin|%s|%d" % [pose, fase]
@@ -2218,6 +2294,7 @@ func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
 ## Ninguna se parece a la de un país de verdad: los reinos solo se inspiran en lugares reales.
 ##   Aurenmark: azul noche, borde blanco, un sol de oro y una espiga de trigo
 ##   Valderach: verde pino, una montaña blanca de tres picos y una estrella de plata
+##   Isla Brumosa: verde mar oscuro, una torre redonda blanca y tres olas debajo
 func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#444444", "#dddddd", "#888888"])
 	var fondo_c := Color(cs[0])
@@ -2245,6 +2322,19 @@ func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 			_p(img, cx, cy - 6, borde.lightened(0.3))
 			_r(img, cx - 1, cy - 6, 3, 1, borde.lightened(0.3))
 			_r(img, cx, cy - 7, 1, 3, borde.lightened(0.3))
+		"Isla Brumosa":
+			# la torre redonda con su tejado en punta
+			_r(img, cx - 2, cy - 4, 5, 8, dib)
+			for j in 3:
+				_r(img, cx - j, cy - 7 + j, j * 2 + 1, 1, dib)
+			_p(img, cx, cy - 1, fondo_c)
+			# tres olas
+			for k in 3:
+				var oy := cy + 6 + k * 2
+				if oy < y + h - 1:
+					for i in range(x + 2, x + w - 2):
+						if (i + k) % 4 < 2:
+							_p(img, i, oy - ((i + k) % 4), dib)
 
 ## 0.8.3 · Valderach al fondo: picos nevados muy altos, bosques de pinos, un lago azul
 ## y chozas de madera con tejados muy inclinados
@@ -2340,6 +2430,108 @@ func _medio_valderach(medio: Image, r: RandomNumberGenerator) -> void:
 	for k in 40:
 		_p(medio, r.randi() % 320, r.randi() % 120, nieve)
 
+## 0.8.4 · Isla Brumosa al fondo: colinas muy verdes, muros de piedra seca,
+## piedras en pie y el mar a lo lejos, todo medio tapado por la niebla
+func _lejos_isla(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
+	for i in 320:
+		for j in 110:
+			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	# el mar a lo lejos, gris verdoso
+	_r(lejos, 0, 70, 320, 40, Color("#5a7a80"))
+	for k in 20:
+		_r(lejos, r.randi() % 300, 72 + r.randi() % 30, 10, 1, Color("#8aa8a8"))
+	# colinas verdes que bajan hasta el mar
+	for i in 320:
+		var hh: float = 30.0 + sin(i * 0.018) * 14.0 + sin(i * 0.047 + 1.0) * 6.0
+		_r(lejos, i, int(110 - hh), 1, int(hh), col)
+		_p(lejos, i, int(110 - hh), col.lightened(0.18))
+		# muros de piedra que cruzan las colinas
+		if i % 2 == 0 and int(hh) % 9 == 0:
+			_p(lejos, i, int(110 - hh * 0.5), Color("#b8b8a8"))
+	for k in 6:
+		var y := 82 + k * 4
+		for i in range(0, 320, 3):
+			if (i / 3 + k) % 5 != 0:
+				_p(lejos, i, y + int(sin(i * 0.05 + k) * 2.0), Color("#a8a898"))
+	# un círculo de piedras en pie en lo alto de una colina
+	for k in 5:
+		var px := 214 + k * 6
+		_r(lejos, px, 62 - (k % 2) * 2, 3, 8 + (k % 2) * 2, Color("#8a8a80"))
+		_p(lejos, px, 62 - (k % 2) * 2, Color("#b8b8a8"))
+	# casitas blancas con tejado de paja
+	for cx in [40, 70, 150]:
+		_r(lejos, cx, 84, 12, 7, Color("#f0eee4"))
+		_r(lejos, cx - 1, 80, 14, 4, Color("#a8884a"))
+		_p(lejos, cx + 4, 87, Color("#c03a2a"))
+	# la niebla: bandas blancas casi transparentes
+	for j in 110:
+		var a := 0.22 if (j > 50 and j < 80) else 0.08
+		for i in 320:
+			var c0 := lejos.get_pixel(i, j)
+			if c0.a > 0.5:
+				lejos.set_pixel(i, j, c0.lerp(Color("#e8eef0"), a))
+
+## 0.8.4 · Las ruinas en Isla Brumosa: una torre redonda de piedra, alta y rota,
+## una iglesia vieja sin tejado con arcos en punta, cruces de piedra caídas,
+## un acantilado a la derecha y el mar, con niebla baja entre todo
+func _medio_isla(medio: Image, r: RandomNumberGenerator) -> void:
+	var piedra := Color("#8a8e88")
+	var piedra_o := Color("#686c66")
+	var musgo := Color("#4a7a3a")
+	# la torre redonda, muy alta, con la punta caída
+	_r(medio, 40, 6, 22, 124, piedra)
+	_r(medio, 40, 6, 5, 124, piedra_o)
+	_r(medio, 57, 6, 5, 124, piedra.lightened(0.08))
+	for j in 8:
+		_r(medio, 52 + j, 6 + j, 10 - j, 1, Color(0, 0, 0, 0))
+	_r(medio, 48, 30, 5, 9, Color("#2a2a2e"))
+	_r(medio, 48, 70, 5, 9, Color("#2a2a2e"))
+	_r(medio, 46, 104, 9, 14, Color("#2a2a2e"))
+	for k in 12:
+		_p(medio, 40 + r.randi() % 22, 40 + r.randi() % 88, musgo)
+	# la iglesia vieja sin tejado: muros con arcos en punta
+	_r(medio, 100, 56, 110, 74, piedra)
+	_r(medio, 100, 56, 110, 3, piedra.lightened(0.1))
+	for k in 4:
+		var ax := 110 + k * 25
+		_r(medio, ax, 74, 12, 30, Color(0, 0, 0, 0))
+		for j in 6:
+			_r(medio, ax + j, 68 + j, 12 - j * 2, 1, Color(0, 0, 0, 0))
+	# el muro de la fachada, más alto, con una ventana redonda
+	_r(medio, 196, 30, 18, 100, piedra_o)
+	for j in 9:
+		_r(medio, 196 + j, 30 - j, 18 - j * 2, 1, piedra_o)
+	_elipse(medio, 205, 44, 4, 4, Color(0, 0, 0, 0))
+	# musgo y hiedra trepando
+	for k in 30:
+		var hx := 100 + r.randi() % 114
+		_r(medio, hx, 56 + r.randi() % 40, 1, 2 + r.randi() % 5, musgo)
+	# cruces de piedra con círculo, una de pie y otra caída
+	_r(medio, 228, 92, 3, 38, piedra)
+	_r(medio, 222, 98, 15, 3, piedra)
+	for k in 8:
+		var a := k * PI / 4
+		_p(medio, 229 + int(round(cos(a) * 5)), 99 + int(round(sin(a) * 5)), piedra_o)
+	_r(medio, 240, 124, 30, 3, piedra_o)
+	_r(medio, 250, 120, 3, 10, piedra_o)
+	# el acantilado a la derecha, con hierba arriba
+	for x in range(272, 320):
+		var top := 70 + (x - 272) / 3
+		_r(medio, x, top, 1, 130 - top, Color("#5a5e58"))
+		_r(medio, x, top, 1, 3, musgo)
+	# estandarte rasgado del reino, con su bandera inventada
+	_r(medio, 80, 40, 2, 90, Color("#4a3a2a"))
+	bandera(medio, 82, 42, 18, 26, "Isla Brumosa")
+	_p(medio, 99, 67, Color(0, 0, 0, 0))
+	_p(medio, 98, 67, Color(0, 0, 0, 0))
+	# niebla baja delante de todo
+	for j in range(100, 130):
+		var a := (j - 100) / 30.0 * 0.35
+		for i in 320:
+			var c0 := medio.get_pixel(i, j)
+			if c0.a > 0.5:
+				medio.set_pixel(i, j, c0.lerp(Color("#e0e8e8"), a))
+
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
@@ -2356,6 +2548,7 @@ func fondo(etapa: int) -> Dictionary:
 		clave += reino
 	var aurenmark: bool = reino == "Aurenmark"
 	var valderach: bool = reino == "Valderach"
+	var isla: bool = reino == "Isla Brumosa"
 	var ciudad: bool = etapa == 3 and clase == "Clase normal"
 	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
@@ -2414,6 +2607,10 @@ func fondo(etapa: int) -> Dictionary:
 				# Valderach: cielo frío y limpio, montañas azuladas y suelo de nieve pisada
 				cielo_a = Color("#2a5aa0"); cielo_b = Color("#d8ecff")
 				lejos_c = Color("#6a7a98"); suelo_a = Color("#c8d4e0"); suelo_b = Color("#e8eef6")
+			elif isla:
+				# Isla Brumosa: cielo gris de niebla, colinas muy verdes y hierba mojada
+				cielo_a = Color("#5a6a78"); cielo_b = Color("#d0dcd8")
+				lejos_c = Color("#3e8a4a"); suelo_a = Color("#4a7a3e"); suelo_b = Color("#5e9050")
 	# cielo
 	var cielo := _img(1, 120)
 	for j in 120:
@@ -2481,6 +2678,8 @@ func fondo(etapa: int) -> Dictionary:
 		_lejos_aurenmark(lejos, r, lejos_c)
 	if valderach:
 		_lejos_valderach(lejos, r, lejos_c)
+	if isla:
+		_lejos_isla(lejos, r, lejos_c)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -2675,7 +2874,9 @@ func fondo(etapa: int) -> Dictionary:
 				_medio_aurenmark(medio, r)
 			if valderach:
 				_medio_valderach(medio, r)
-			for k in (0 if aurenmark or valderach else 7):
+			if isla:
+				_medio_isla(medio, r)
+			for k in (0 if aurenmark or valderach or isla else 7):
 				var x := k * 46 + r.randi() % 14
 				var alto := r.randi_range(50, 100)
 				var roto := r.randi_range(0, 12)
@@ -2743,6 +2944,18 @@ func fondo(etapa: int) -> Dictionary:
 			_r(suelo, r.randi() % 29, 6 + r.randi() % 58, 3, 2, Color("#8a92a0"))
 		for k in 3:
 			_r(suelo, 6 + k * 9, 30 + (k % 2) * 8, 2, 3, Color("#a8b4c4"))
+	if isla:
+		# hierba mojada, tréboles y piedras planas
+		for k in 16:
+			_p(suelo, r.randi() % 32, 4 + r.randi() % 64, Color("#7ab060"))
+		for k in 4:
+			var tx := r.randi() % 30
+			var ty := 6 + r.randi() % 58
+			_p(suelo, tx, ty, Color("#8ac870"))
+			_p(suelo, tx + 1, ty, Color("#8ac870"))
+			_p(suelo, tx, ty + 1, Color("#8ac870"))
+		for k in 3:
+			_r(suelo, r.randi() % 28, 8 + r.randi() % 56, 4, 2, Color("#9a9a90"))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

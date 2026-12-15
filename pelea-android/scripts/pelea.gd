@@ -253,6 +253,17 @@ func _olas(e: int) -> Array:
 			{"x": 980, "e": ["minero", "hondero", "minero", "hondero", "hondero"]},
 			{"x": 1280, "e": ["villano"], "jefe": "villano"},
 		]
+	# 0.8.4 · en Isla Brumosa, arponeros y lanzabrumas que salen de la niebla
+	if Juego.heroe.get("villano", {}).get("reino", "") == "Isla Brumosa":
+		if Juego.prueba:
+			Juego.partida["soldados_reino"] = int(Juego.partida.get("soldados_reino", 0)) + 15
+		return [
+			{"x": 100, "e": ["arponero", "lanzabruma", "maton"]},
+			{"x": 380, "e": ["lanzabruma", "arponero", "maton", "arponero"]},
+			{"x": 680, "e": ["arponero", "lanzabruma", "lanzabruma", "lobo"]},
+			{"x": 980, "e": ["arponero", "arponero", "lanzabruma", "maton", "lanzabruma"]},
+			{"x": 1280, "e": ["villano"], "jefe": "villano"},
+		]
 	return [
 		{"x": 100, "e": ["maton", "maton", "maton"]},
 		{"x": 380, "e": ["maton", "goblin", "maton", "goblin"]},

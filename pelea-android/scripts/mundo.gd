@@ -136,7 +136,8 @@ const INFO_REINOS := {
 		"rumbo": "Dicen que en sus campos de trigo todavía aparecen espadas oxidadas de la guerra."},
 	"Valderach": {"capital": "Cumbrealta", "bandera": ["#1e5a3a", "#eef2f6", "#b8c4d0"],
 		"rumbo": "Sus montañas están llenas de minas de cristal azul. Algunas llevan cien años cerradas... y no por falta de cristal."},
-	"Isla Brumosa": {"capital": "", "bandera": ["#3a3a6a", "#d8e0e8", "#80a0a0"], "rumbo": ""},
+	"Isla Brumosa": {"capital": "Brumaverde", "bandera": ["#1f4a4a", "#e8eef0", "#8aa8a0"],
+		"rumbo": "Allí la niebla nunca se levanta del todo. Los pescadores dicen que en las noches más cerradas se oyen voces entre las piedras de las colinas."},
 	"Cenizal": {"capital": "", "bandera": ["#3a1a1a", "#ff8040", "#e0c0a0"], "rumbo": ""},
 	"Mareluz": {"capital": "", "bandera": ["#1a5a7a", "#f0d060", "#f4efe4"], "rumbo": ""},
 }

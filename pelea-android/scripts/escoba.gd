@@ -95,6 +95,9 @@ func cielo_llegada() -> Array:
 			# 0.8.3 · en Valderach, el cielo frío y limpio de las montañas
 			if Juego.heroe.get("villano", {}).get("reino", "") == "Valderach":
 				return [Color("#2a5aa0"), Color("#d8ecff")]
+			# 0.8.4 · en Isla Brumosa, el cielo gris de la niebla
+			if Juego.heroe.get("villano", {}).get("reino", "") == "Isla Brumosa":
+				return [Color("#5a6a78"), Color("#d0dcd8")]
 			return [Color("#1a0812"), Color("#8a3a30")]
 	return [Color("#0e0824"), Color("#6a3a8a")]
 

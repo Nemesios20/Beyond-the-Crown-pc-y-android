@@ -345,8 +345,8 @@ func _captura(que: String) -> void:
 			pelear(8)
 		"entrada_camina":
 			pelear(0)
-		"reino_aurenmark", "reino_valderach":
-			var nom_r: String = "Aurenmark" if que == "reino_aurenmark" else "Valderach"
+		"reino_aurenmark", "reino_valderach", "reino_isla":
+			var nom_r: String = {"reino_aurenmark": "Aurenmark", "reino_valderach": "Valderach", "reino_isla": "Isla Brumosa"}[que]
 			Juego.heroe["villano"]["reino"] = nom_r
 			var rc = ReinoCine.new()
 			rc.reino = nom_r
@@ -372,6 +372,14 @@ func _captura(que: String) -> void:
 			_cambiar(pm)
 		"ruinas_valderach":
 			Juego.heroe["villano"]["reino"] = "Valderach"
+			pelear(2)
+		"islenos":
+			var pi = Pelea.new()
+			pi.mini = {"olas": [{"x": 0, "e": ["arponero", "lanzabruma", "arponero", "lanzabruma"]}], "fondo": 2, "titulo": "Gente de Isla Brumosa", "vida": 1.0}
+			Juego.heroe["villano"]["reino"] = "Isla Brumosa"
+			_cambiar(pi)
+		"ruinas_isla":
+			Juego.heroe["villano"]["reino"] = "Isla Brumosa"
 			pelear(2)
 		"rumbo":
 			Juego.heroe["villano"]["reino"] = "Valderach"
@@ -1139,6 +1147,7 @@ func _escenas_galeria() -> Array:
 			["Vuelo a las ruinas (se juega)", func(): _vuelo_escoba("ruinas", galeria)],
 			["Llegada a Aurenmark", func(): _cine_reino("Aurenmark", galeria)],
 			["Llegada a Valderach", func(): _cine_reino("Valderach", galeria)],
+			["Llegada a Isla Brumosa", func(): _cine_reino("Isla Brumosa", galeria)],
 			["Rumbo al reino del villano", func(): dialogo(Historia.rumbo_reino(), 4, galeria)],
 			["Garran: antes de pelear", func(): dialogo(Historia.mano1_intro(), 10, galeria)],
 			["Garran cambia de forma", func(): _cine_partida("transforma", galeria)],

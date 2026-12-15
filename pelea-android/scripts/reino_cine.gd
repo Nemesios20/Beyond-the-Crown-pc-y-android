@@ -3,19 +3,21 @@ extends "res://scripts/epilogo.gd"
 ## cómo es el reino del villano cuando llegas a sus ruinas. Cada reino tiene su música.
 ##   Aurenmark  (inspirado en Madrid y Castilla): campos de trigo, molinos y torres de pizarra
 ##   Valderach  (inspirado en los Alpes suizos): picos nevados, lagos, chozas de madera y minas
+##   Isla Brumosa (inspirado en Irlanda): acantilados, colinas verdes, puertos de colores y niebla
 
 var reino := "Aurenmark"
 
 ## Los reinos que ya tienen su cinemática (los demás llegan en las próximas versiones)
-const LISTOS := ["Aurenmark", "Valderach"]
+const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa"]
 const LEMAS := {
 	"Aurenmark": "El reino de los campos dorados",
 	"Valderach": "El reino de las cumbres de cristal",
+	"Isla Brumosa": "El reino que la niebla esconde",
 }
 
 func _ready() -> void:
 	super._ready()
-	Sonido.musica(reino.to_lower())
+	Sonido.musica(reino.to_lower().replace(" ", "_"))   # "Isla Brumosa" -> isla_brumosa.ogg
 
 func _planos() -> Array:
 	var r: Array = []
@@ -28,6 +30,10 @@ func _planos() -> Array:
 			r = [["val_valle", 4.5, "Siguiendo el rastro de {V}, entras en Valderach: picos blancos que tocan las nubes, y un lago tan quieto que el cielo se ve dos veces."],
 				["val_capital", 4.0, "En la ladera duerme Cumbrealta, la capital: casas de madera con flores en los balcones, campanas de vaca y humo de chimeneas."],
 				["val_ruinas", 3.5, "Y arriba, en un risco, la fortaleza en ruinas sobre la mina vieja. Allí tiene {V} a {F}."]]
+		"Isla Brumosa":
+			r = [["isla_costa", 4.5, "Siguiendo el rastro de {V}, cruzas el mar hasta Isla Brumosa: acantilados altísimos, colinas verdes y una niebla que nunca se va del todo."],
+				["isla_capital", 4.0, "En la bahía está Brumaverde, la capital: casas de colores junto al puerto, barcas de pesca y gaviotas que no paran de gritar."],
+				["isla_ruinas", 3.5, "Y en el cabo, entre la niebla, la torre redonda en ruinas. Allí tiene {V} a {F}."]]
 	for k in r.size():
 		r[k][2] = Historia.f(r[k][2])
 	return r
@@ -52,6 +58,9 @@ func _draw() -> void:
 		"val_valle": _val_valle(w, hh)
 		"val_capital": _val_capital(w, hh)
 		"val_ruinas": _val_ruinas(w, hh)
+		"isla_costa": _isla_costa(w, hh)
+		"isla_capital": _isla_capital(w, hh)
+		"isla_ruinas": _isla_ruinas(w, hh)
 	# el nombre del reino, grande, en el primer plano
 	if n == 0:
 		var a: float = clamp((t - 0.4) / 0.6, 0.0, 1.0)
@@ -322,4 +331,123 @@ func _val_ruinas(w: float, hh: float) -> void:
 		var x := fposmod(k * 37.0 + total * (140.0 + (k % 5) * 30.0), w + 40) - 20
 		var y := fposmod(k * 53.0 + total * (40.0 + (k % 3) * 20.0), hh)
 		draw_circle(Vector2(x, y), 1.0 + (k % 3) * 0.7, Color(1, 1, 1, 0.75))
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
+
+# ---------------------------------------------------------
+# Isla Brumosa
+# ---------------------------------------------------------
+func _cielo_isla(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#5a6a78"), Color("#d0dcd8"))
+
+## Bancos de niebla que se deslizan despacio: franjas suaves, más espesas en el centro
+func _niebla(w: float, y0: float, alto: float, fuerza: float) -> void:
+	var paso := 4.0
+	var y := y0 - alto
+	while y < y0 + alto:
+		var d := (y - y0) / alto
+		var base := fuerza * exp(-d * d * 2.5)
+		var x := 0.0
+		while x < w:
+			var ola := 0.55 + 0.45 * sin((x + total * 14.0) * 0.013 + y * 0.05)
+			draw_rect(Rect2(x, y, 24, paso), Color(0.9, 0.93, 0.94, base * ola))
+			x += 24.0
+		y += paso
+
+## Una gaviota que vuela
+func _gaviota(p: Vector2, ala: float) -> void:
+	draw_line(p, p + Vector2(-6, -ala), Color("#f4f4f4"), 1.5)
+	draw_line(p, p + Vector2(6, -ala), Color("#f4f4f4"), 1.5)
+	draw_line(p + Vector2(-6, -ala), p + Vector2(-9, -ala + 2), Color("#3a3a40"), 1)
+	draw_line(p + Vector2(6, -ala), p + Vector2(9, -ala + 2), Color("#3a3a40"), 1)
+
+func _isla_costa(w: float, hh: float) -> void:
+	_cielo_isla(w, hh)
+	var pan := t * 16.0
+	# el mar con olas que llegan
+	draw_rect(Rect2(0, hh * 0.5, w, hh * 0.5), Color("#3e6a74"))
+	for k in 14:
+		var y := hh * 0.52 + k * 12.0
+		var x := fposmod(k * 71.0 - total * 20.0, w + 60) - 30
+		draw_line(Vector2(x, y), Vector2(x + 50, y), Color("#a8c8c8", 0.7), 1.5)
+	# el acantilado verde a la derecha: arriba hierba, abajo roca, y espuma al pie
+	var cx := w * 0.55 - pan
+	var roca := PackedVector2Array([Vector2(cx, hh), Vector2(cx + 20, hh * 0.52), Vector2(cx + 120, hh * 0.46), Vector2(w + 40, hh * 0.44), Vector2(w + 40, hh)])
+	draw_colored_polygon(roca, Color("#5a5e58"))
+	for k in 10:
+		var x := cx + 30 + k * 30.0
+		draw_line(Vector2(x, hh * 0.5), Vector2(x - 6, hh), Color("#4a4e48"), 2)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx + 14, hh * 0.54), Vector2(cx + 20, hh * 0.49), Vector2(cx + 120, hh * 0.43), Vector2(w + 40, hh * 0.41), Vector2(w + 40, hh * 0.48), Vector2(cx + 120, hh * 0.5)]), Color("#4a9a4a"))
+	for k in 6:
+		var y := hh * 0.9 + sin(total * 2.0 + k) * 4.0
+		draw_circle(Vector2(cx + k * 8.0, y), 6, Color(1, 1, 1, 0.6))
+	# gaviotas
+	for k in 5:
+		var px := fposmod(k * 110.0 + total * 40.0, w + 40) - 20
+		_gaviota(Vector2(px, hh * 0.18 + k * 10.0 + sin(total * 2 + k) * 4), sin(total * 9 + k) * 4)
+	_niebla(w, hh * 0.55, 40, 0.3)
+	# tú en lo alto del acantilado, mirando el mar
+	_persona("heroe", Vector2(cx + 70, hh * 0.47), 2.4, "quieto", -1)
+
+func _isla_capital(w: float, hh: float) -> void:
+	_cielo_isla(w, hh)
+	var zoom: float = 1.0 + t * 0.03
+	var c := Vector2(w / 2, hh * 0.7)
+	# colinas verdes detrás del pueblo
+	draw_colored_polygon(PackedVector2Array([Vector2(0, hh * 0.6), Vector2(w * 0.3, hh * 0.38), Vector2(w * 0.7, hh * 0.44), Vector2(w, hh * 0.36), Vector2(w, hh * 0.7), Vector2(0, hh * 0.7)]), Color("#3e8a4a"))
+	# la fila de casas de colores junto al puerto, cada una con su puerta
+	var colores := [Color("#d84a3a"), Color("#f0c040"), Color("#3a7ac0"), Color("#5ab070"), Color("#e8e0d0"), Color("#c060a0"), Color("#f08a3a")]
+	for k in 11:
+		var bx: float = c.x + (-280 + k * 52) * zoom
+		var alto: float = (60 + (k * 13) % 20) * zoom
+		var col: Color = colores[k % colores.size()]
+		draw_rect(Rect2(bx, c.y - alto, 50 * zoom, alto), col)
+		draw_rect(Rect2(bx - 2 * zoom, c.y - alto - 8 * zoom, 54 * zoom, 8 * zoom), Color("#3a3a44"))
+		draw_rect(Rect2(bx + 8 * zoom, c.y - alto + 12 * zoom, 10 * zoom, 12 * zoom), Color("#2a3a4a"))
+		draw_rect(Rect2(bx + 30 * zoom, c.y - alto + 12 * zoom, 10 * zoom, 12 * zoom), Color("#2a3a4a"))
+		draw_rect(Rect2(bx + 19 * zoom, c.y - 22 * zoom, 12 * zoom, 22 * zoom), col.darkened(0.45))
+		draw_rect(Rect2(bx + 31 * zoom - 4, c.y - 11 * zoom, 2, 2), Color("#e0b030"))
+		# chimenea con humo
+		draw_rect(Rect2(bx + 36 * zoom, c.y - alto - 16 * zoom, 6 * zoom, 8 * zoom), Color("#6a5a50"))
+		var y := fposmod(total * 14.0 + k * 7.0, 36.0)
+		draw_circle(Vector2(bx + 39 * zoom, c.y - alto - 18 * zoom - y), 2 + y * 0.12, Color(0.85, 0.87, 0.9, 0.5 * (1.0 - y / 36.0)))
+	# el muelle y el agua del puerto con barcas que se mecen
+	draw_rect(Rect2(0, c.y, w, 8 * zoom), Color("#8a7a62"))
+	draw_rect(Rect2(0, c.y + 8 * zoom, w, hh), Color("#3e6a74"))
+	for k in 4:
+		var bx := w * (0.12 + k * 0.25)
+		var by := c.y + 30 * zoom + sin(total * 1.6 + k) * 3
+		draw_colored_polygon(PackedVector2Array([Vector2(bx - 22, by - 6), Vector2(bx + 22, by - 6), Vector2(bx + 16, by + 4), Vector2(bx - 16, by + 4)]), [Color("#c03a2a"), Color("#2a5a9a"), Color("#e8e0d0"), Color("#3a8a5a")][k])
+		draw_line(Vector2(bx, by - 6), Vector2(bx, by - 34), Color("#5a4030"), 2)
+		draw_colored_polygon(PackedVector2Array([Vector2(bx + 1, by - 32), Vector2(bx + 16, by - 10), Vector2(bx + 1, by - 10)]), Color("#f0ead8"))
+	# la bandera del reino en el muelle
+	var fx := w * 0.92
+	var ola := sin(total * 3.0) * 3.0
+	draw_line(Vector2(fx, c.y), Vector2(fx, c.y - 70), Color("#4a3a2a"), 2)
+	var tela := PackedVector2Array([Vector2(fx, c.y - 70), Vector2(fx + 28, c.y - 66 + ola), Vector2(fx + 28, c.y - 50 + ola), Vector2(fx, c.y - 54)])
+	draw_colored_polygon(tela, Color("#1f4a4a"))
+	draw_polyline(PackedVector2Array([tela[0], tela[1], tela[2], tela[3], tela[0]]), Color("#8aa8a0"), 1.5)
+	draw_rect(Rect2(fx + 12, c.y - 66 + ola * 0.5, 4, 9), Color("#e8eef0"))
+	for k in 4:
+		var px := fposmod(k * 150.0 - total * 34.0, w + 40) - 20
+		_gaviota(Vector2(px, hh * 0.16 + k * 8.0), sin(total * 9 + k) * 4)
+
+func _isla_ruinas(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#2a3440"), Color("#8a9a9a"))
+	var acerca: float = 1.0 + t * 0.06
+	var c := Vector2(w * 0.58, hh * 0.64)
+	# el mar oscuro y el cabo
+	draw_rect(Rect2(0, hh * 0.6, w, hh), Color("#2a4248"))
+	draw_colored_polygon(PackedVector2Array([Vector2(0, hh), Vector2(0, hh * 0.72), c + Vector2(-120, 4) * acerca, c + Vector2(110, 0) * acerca, Vector2(w * 0.95, hh), Vector2(0, hh)]), Color("#3a6a3e"))
+	# la torre redonda, alta y rota, con una luz roja arriba
+	var piedra := Color("#7a7e78")
+	draw_rect(Rect2(c + Vector2(-14, -150) * acerca, Vector2(28, 152) * acerca), piedra)
+	draw_rect(Rect2(c + Vector2(-14, -150) * acerca, Vector2(7, 152) * acerca), piedra.darkened(0.2))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -150) * acerca, c + Vector2(4, -166) * acerca, c + Vector2(14, -150) * acerca]), piedra.darkened(0.1))
+	draw_rect(Rect2(c + Vector2(-4, -120) * acerca, Vector2(8, 12) * acerca), Color(1.0, 0.4, 0.3, 0.6 + 0.4 * sin(total * 3)))
+	# la iglesia sin tejado a un lado
+	draw_rect(Rect2(c + Vector2(30, -40) * acerca, Vector2(70, 42) * acerca), piedra.darkened(0.1))
+	for k in 3:
+		draw_rect(Rect2(c + Vector2(38 + k * 20, -30) * acerca, Vector2(8, 16) * acerca), Color("#2a3440"))
+	_niebla(w, hh * 0.62, 50, 0.45)
+	_niebla(w, hh * 0.86, 36, 0.35)
 	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
