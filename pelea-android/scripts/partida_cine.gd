@@ -13,7 +13,7 @@ const ORO_LUZ := Color("#ffd65a")
 
 var modo := "voz"
 
-const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "transforma": "mano", "transforma2": "mano2", "revive": "cima", "libera": "cima", "malditas": "voz"}
+const MUSICA := {"voz": "voz", "despedida": "despedida", "juramento": "juramento", "vuelo": "vuelo", "despegue": "vuelo", "llegada": "vuelo", "transforma": "mano", "transforma2": "mano2", "revive": "cima", "libera": "cima", "malditas": "voz"}
 
 func _ready() -> void:
 	Juego.asegurar_traidor()
@@ -51,7 +51,7 @@ func _planos() -> Array:
 				["juran", 8.0, "Repiten el juramento de los cinco primeros reyes: «Respeto entre los reinos. Nunca más una guerra entre nosotros.»"],
 				["luz", 6.5, "El círculo del tratado se enciende bajo sus pies. Por un momento, parece que los cinco reyes están ahí con ellos."],
 			]
-		"vuelo":
+		"vuelo", "despegue", "llegada":
 			r = [
 				["despegan", 6.0, "Ocho escobas despegan desde la torre más alta."],
 				["nubes", 6.0, "Suben por encima de las nubes, siguiendo el rastro de luz de las varas."],
@@ -59,6 +59,11 @@ func _planos() -> Array:
 				["aterrizan", 6.0, "Aterrizan en la gran terraza. El aire huele a tormenta."],
 				["separan", 8.0, "Hay tres puertas. {DEF}: «Nos dividimos. Nosotros nos encargamos de los de abajo. {H}, tú sigue de frente.»"],
 			]
+			# 0.8.0 · el vuelo se juega: la cinemática se parte en el despegue y la llegada
+			if modo == "despegue":
+				r = [r[0]]
+			elif modo == "llegada":
+				r = r.slice(2)
 		"transforma":
 			r = [
 				["rodilla", 6.0, "Garran cae de rodillas. El guantelete de cristal empieza a latir."],

@@ -1,0 +1,410 @@
+extends "res://scripts/partida_cine.gd"
+## 0.8.0 · El vuelo en escoba que se juega.
+## Vuelas de izquierda a derecha hacia el castillo del cielo.
+## Desliza el dedo (o usa las flechas / W y S) para subir y bajar.
+## Esquiva pájaros, rocas y los rayos del castillo, y recoge estrellas.
+## No se puede perder: si algo te golpea, se te caen estrellas.
+
+const DURA := 45.0            # segundos que dura el vuelo
+const META_ESTRELLAS := 30    # con estas estrellas, el viento te bendice
+const VEL_SUBIR := 260.0      # lo rápido que sube y baja tu escoba
+
+var destino := "castillo"     # a dónde vas (para el texto del final)
+var y_heroe := 0.0
+var y_objetivo := 0.0
+var estrellas := 0
+var golpes := 0
+var invulnerable := 0.0
+var objetos: Array = []       # cada uno: {"tipo", "pos", "vel", "t", "vivo"}
+var particulas: Array = []    # chispas de estrellas recogidas o perdidas
+var t_aparecer := 0.0
+var t_estrella := 0.0
+var t_rayo := 6.0
+var terminado := false
+var t_fin := 0.0
+var arrastrando := false
+var piloto := false        # vuela solo (para las capturas)
+var rng := RandomNumberGenerator.new()
+var aviso: Label
+var contador: Label
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size = get_viewport_rect().size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	h = Juego.heroe
+	var e: Dictionary = Mundo.ESCUELAS[h["escuela"]]
+	ropa = e["color"]
+	adorno = e["claro"]
+	planos = [["juego", DURA, ""]]
+	rng.seed = 7 if Juego.prueba else int(Time.get_ticks_msec())
+	y_heroe = size.y * 0.45
+	y_objetivo = y_heroe
+	# el texto de ayuda del principio
+	aviso = Label.new()
+	aviso.text = "Desliza el dedo arriba y abajo para volar.\nEsquiva pájaros y rocas. ¡Recoge estrellas!"
+	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	aviso.offset_left = -260; aviso.offset_right = 260; aviso.offset_top = -86; aviso.offset_bottom = -30
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.add_theme_font_size_override("font_size", 15)
+	aviso.add_theme_color_override("font_color", Color("#fff6d8"))
+	aviso.add_theme_constant_override("outline_size", 6)
+	aviso.add_theme_color_override("font_outline_color", Color("#0a0612"))
+	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(aviso)
+	# las estrellas que llevas
+	contador = Label.new()
+	contador.position = Vector2(12, 18)
+	contador.add_theme_font_size_override("font_size", 16)
+	contador.add_theme_color_override("font_color", ORO_LUZ)
+	contador.add_theme_constant_override("outline_size", 5)
+	contador.add_theme_color_override("font_outline_color", Color("#0a0612"))
+	contador.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(contador)
+	# el botón de saltar solo en la versión de pruebas
+	if Juego.herramientas_prueba():
+		var saltar := Button.new()
+		saltar.text = "Saltar"
+		saltar.anchor_left = 1; saltar.anchor_right = 1
+		saltar.offset_left = -96; saltar.offset_right = -10; saltar.offset_top = 8; saltar.offset_bottom = 38
+		saltar.add_theme_font_size_override("font_size", 13)
+		saltar.pressed.connect(_terminar_vuelo)
+		add_child(saltar)
+	Sonido.musica("vuelo")
+	Sonido.tocar("viento", 1.0)
+
+## Cuánto del viaje llevas, de 0 a 1
+func avance() -> float:
+	return clamp(t / DURA, 0.0, 1.0)
+
+func _process(delta: float) -> void:
+	total += delta
+	sacudida = max(0.0, sacudida - delta)
+	if terminado:
+		t_fin += delta
+		y_objetivo = size.y * 0.42
+		_mover_heroe(delta)
+		_mover_cosas(delta * 0.5)
+		if t_fin > 2.6:
+			_cerrar()
+		queue_redraw()
+		return
+	t += delta
+	invulnerable = max(0.0, invulnerable - delta)
+	aviso.modulate.a = clamp(5.0 - t, 0.0, 1.0)
+	_controles(delta)
+	_mover_heroe(delta)
+	_aparecer(delta)
+	_mover_cosas(delta)
+	_choques()
+	contador.text = "★ %d" % estrellas
+	if t >= DURA:
+		_terminar_vuelo()
+	queue_redraw()
+
+## Teclado, y el piloto automático de la prueba
+func _controles(delta: float) -> void:
+	if Juego.prueba or piloto:
+		_piloto(delta)
+		return
+	var dir := 0.0
+	if Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W):
+		dir -= 1.0
+	if Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S):
+		dir += 1.0
+	if dir != 0.0:
+		y_objetivo = clamp(y_heroe + dir * VEL_SUBIR * 0.4, _arriba(), _abajo())
+
+## La prueba automática: va hacia la estrella más cercana y se aparta de lo peligroso
+func _piloto(_delta: float) -> void:
+	var meta := y_heroe
+	var mejor := 99999.0
+	for o in objetos:
+		if o["tipo"] == "estrella" and o["pos"].x > _x_heroe() and o["pos"].x - _x_heroe() < mejor:
+			mejor = o["pos"].x - _x_heroe()
+			meta = o["pos"].y
+	for o in objetos:
+		var peligro: bool = o["tipo"] in ["pajaro", "roca", "rayo"]
+		if peligro and o["pos"].x > _x_heroe() - 30 and o["pos"].x - _x_heroe() < 170 and abs(o["pos"].y - meta) < 46:
+			meta = o["pos"].y + (60.0 if o["pos"].y < size.y * 0.5 else -60.0)
+	y_objetivo = clamp(meta, _arriba(), _abajo())
+
+func _arriba() -> float:
+	return 40.0
+
+func _abajo() -> float:
+	return size.y - 50.0
+
+func _x_heroe() -> float:
+	return size.x * 0.28
+
+func _mover_heroe(delta: float) -> void:
+	y_heroe = move_toward(y_heroe, y_objetivo, VEL_SUBIR * delta)
+
+## Hace salir pájaros, rocas, estrellas y (al final) los rayos del castillo
+func _aparecer(delta: float) -> void:
+	var u := avance()
+	t_aparecer -= delta
+	t_estrella -= delta
+	t_rayo -= delta
+	if t < 2.5:
+		return
+	if t_aparecer <= 0.0 and u < 0.95:
+		# cada vez salen más seguido
+		t_aparecer = lerp(1.5, 0.75, u) * rng.randf_range(0.8, 1.2)
+		var tipo := "pajaro" if u < 0.55 or rng.randf() < 0.4 else "roca"
+		var y := rng.randf_range(_arriba(), _abajo())
+		var vel := Vector2(-rng.randf_range(190, 260) - u * 80.0, 0)
+		objetos.append({"tipo": tipo, "pos": Vector2(size.x + 30, y), "vel": vel, "t": 0.0, "vivo": true, "base": y, "fase": rng.randf() * TAU})
+	if t_estrella <= 0.0 and u < 0.97:
+		t_estrella = rng.randf_range(0.55, 0.9)
+		var y2 := rng.randf_range(_arriba() + 10, _abajo() - 10)
+		# a veces salen en fila, como un caminito de luz
+		var fila := 3 if rng.randf() < 0.3 else 1
+		for k in fila:
+			objetos.append({"tipo": "estrella", "pos": Vector2(size.x + 30 + k * 34, y2), "vel": Vector2(-200, 0), "t": 0.0, "vivo": true, "base": y2, "fase": k * 0.6})
+	# en la última parte, el castillo se defiende con rayos morados
+	if u > 0.62 and u < 0.95 and t_rayo <= 0.0:
+		t_rayo = rng.randf_range(2.6, 3.8)
+		var yr := rng.randf_range(_arriba() + 20, _abajo() - 20)
+		objetos.append({"tipo": "rayo", "pos": Vector2(size.x * 0.5, yr), "vel": Vector2.ZERO, "t": -1.0, "vivo": true, "base": yr, "fase": 0.0})
+		Sonido.tocar("alarma", 1.6)
+
+func _mover_cosas(delta: float) -> void:
+	for o in objetos:
+		o["t"] += delta
+		o["pos"] += o["vel"] * delta
+		match o["tipo"]:
+			"pajaro":
+				o["pos"].y = o["base"] + sin(o["t"] * 3.0 + o["fase"]) * 22.0
+			"estrella":
+				o["pos"].y = o["base"] + sin(o["t"] * 4.0 + o["fase"]) * 5.0
+			"rayo":
+				if o["t"] > 0.6:
+					o["vivo"] = false
+		if o["pos"].x < -60:
+			o["vivo"] = false
+	objetos = objetos.filter(func(o): return o["vivo"])
+	for p in particulas:
+		p["t"] += delta
+		p["pos"] += p["vel"] * delta
+		p["vel"].y += 260.0 * delta
+	particulas = particulas.filter(func(p): return p["t"] < 0.9)
+
+func _choques() -> void:
+	var yo := Vector2(_x_heroe(), y_heroe)
+	for o in objetos:
+		match o["tipo"]:
+			"estrella":
+				if o["pos"].distance_to(yo) < 26:
+					o["vivo"] = false
+					estrellas += 1
+					Sonido.tocar("moneda", 1.0 + min(estrellas, 30) * 0.01)
+					_chispas(o["pos"], ORO_LUZ, 6)
+			"pajaro", "roca":
+				if invulnerable <= 0.0 and o["pos"].distance_to(yo) < (26 if o["tipo"] == "pajaro" else 28):
+					_golpe(o)
+			"rayo":
+				# el rayo solo hace daño cuando ya disparó (sus primeros 0.8 s son el aviso)
+				if o["t"] >= 0.0 and invulnerable <= 0.0 and abs(o["pos"].y - yo.y) < 16:
+					_golpe(o)
+
+## Te golpean: se te caen estrellas, la escoba se sacude y un momento no te pasa nada
+func _golpe(o: Dictionary) -> void:
+	if o["tipo"] != "rayo":
+		o["vivo"] = false
+	golpes += 1
+	invulnerable = 1.4
+	sacudida = 0.35
+	Sonido.tocar("golpe_fuerte" if o["tipo"] != "pajaro" else "golpe", 1.0)
+	var caen: int = min(estrellas, 3)
+	estrellas -= caen
+	for k in caen:
+		particulas.append({"pos": Vector2(_x_heroe(), y_heroe), "vel": Vector2(rng.randf_range(-120, 40), rng.randf_range(-160, -60)), "t": 0.0, "col": ORO_LUZ, "estrella": true})
+	_chispas(Vector2(_x_heroe(), y_heroe), Color.WHITE, 5)
+
+func _chispas(c: Vector2, col: Color, cant: int) -> void:
+	for k in cant:
+		particulas.append({"pos": c, "vel": Vector2(rng.randf_range(-90, 90), rng.randf_range(-120, 20)), "t": 0.0, "col": col, "estrella": false})
+
+func _terminar_vuelo() -> void:
+	if terminado:
+		return
+	terminado = true
+	t_fin = 0.0
+	aviso.text = "¡Llegaste al castillo del cielo!" if destino == "castillo" else "¡Llegaste!"
+	aviso.modulate.a = 1.0
+	if estrellas >= META_ESTRELLAS:
+		aviso.text += "\n%d estrellas: el viento te llena de fuerza." % estrellas
+		Juego.partida["viento"] = true
+		Juego.logro("viento")
+	else:
+		aviso.text += "\n%d estrellas." % estrellas
+	if golpes == 0:
+		Juego.logro("intacto")
+	Juego.partida["vuelo_estrellas"] = estrellas
+	Juego.partida["vuelos"] = int(Juego.partida.get("vuelos", 0)) + 1
+	Sonido.tocar("logro", 1.0)
+
+func _cerrar() -> void:
+	if is_queued_for_deletion():
+		return
+	set_process(false)
+	termino.emit()
+	queue_free()
+
+func _gui_input(ev: InputEvent) -> void:
+	# tocar o arrastrar: la escoba va a la altura de tu dedo
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		arrastrando = ev.pressed
+		if ev.pressed:
+			y_objetivo = clamp(ev.position.y, _arriba(), _abajo())
+		accept_event()
+	elif ev is InputEventMouseMotion and arrastrando:
+		y_objetivo = clamp(ev.position.y, _arriba(), _abajo())
+		accept_event()
+	elif ev is InputEventScreenDrag or ev is InputEventScreenTouch:
+		y_objetivo = clamp(ev.position.y, _arriba(), _abajo())
+		accept_event()
+
+# ---------------------------------------------------------
+# Dibujo
+# ---------------------------------------------------------
+func _draw() -> void:
+	var w := size.x
+	var hh := size.y
+	var u := avance()
+	var off := Vector2(randf_range(-3, 3), randf_range(-3, 3)) * (sacudida / 0.35) if sacudida > 0 else Vector2.ZERO
+	draw_set_transform(off)
+	# el cielo cambia: atardecer, cielo alto y la noche morada del castillo
+	var arriba: Color = Color("#f08060").lerp(Color("#2a4a9a"), clamp(u * 2.2, 0.0, 1.0)).lerp(Color("#0e0824"), clamp((u - 0.55) * 2.4, 0.0, 1.0))
+	var abajo: Color = Color("#ffe0a0").lerp(Color("#c0d8ff"), clamp(u * 2.2, 0.0, 1.0)).lerp(Color("#6a3a8a"), clamp((u - 0.55) * 2.4, 0.0, 1.0))
+	for k in 24:
+		draw_rect(Rect2(-10, hh * k / 24.0 - 1, w + 20, hh / 24.0 + 2), arriba.lerp(abajo, k / 23.0))
+	if u > 0.5:
+		_estrellas(w, hh * 0.5, 30, 3)
+	# el suelo se ve al principio y luego se pierde bajo las nubes
+	if u < 0.35:
+		var bajo: float = hh * 0.86 + u * 260.0
+		for k in 8:
+			var x := fposmod(k * 130 - total * 60.0, w + 160) - 80
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 90, bajo + 40), Vector2(x, bajo - 30 - (k % 3) * 14), Vector2(x + 90, bajo + 40)]), Color("#4a5a3a").darkened(0.2 * (k % 2)))
+		draw_rect(Rect2(-10, bajo + 20, w + 20, hh), Color("#3a4a2a"))
+	# el castillo aparece al fondo y se acerca
+	if u > 0.55:
+		_castillo_lejos(w, hh, clamp((u - 0.55) / 0.45, 0.0, 1.0))
+	# nubes de fondo (lentas) y de abajo (rápidas)
+	for k in 6:
+		var x := fposmod(k * 150 - total * 40.0, w + 200) - 100
+		_nube(Vector2(x, 60 + (k % 3) * 40), 70 + (k % 2) * 30, Color(1, 1, 1, 0.25 if u < 0.6 else 0.12))
+	if u > 0.2:
+		for k in 9:
+			var x2 := fposmod(k * 110 - total * 220.0, w + 200) - 100
+			_nube(Vector2(x2, hh - 10 + (k % 3) * 10), 100 + (k % 4) * 20, Color(1, 1, 1, 0.85).lerp(Color("#8a6aa8"), clamp((u - 0.55) * 2.0, 0.0, 1.0)))
+	# líneas de velocidad
+	for k in 10:
+		var y := 30.0 + k * 31
+		var x3 := fposmod(k * 83 - total * 520.0, w + 100) - 50
+		draw_line(Vector2(x3, y), Vector2(x3 + 36, y), Color(1, 1, 1, 0.35), 2)
+	# los compañeros vuelan detrás de ti
+	var comp := [["mentor", Vector2(w * 0.1, hh * 0.22), MORADO], ["rival", Vector2(w * 0.08, hh * 0.66), Color("#c03040")], ["defensor", Vector2(w * 0.16, hh * 0.84), ORO_LUZ]]
+	for c in comp:
+		if not Juego.heroe.get(c[0], {}).is_empty() or c[0] == "mentor":
+			_escoba(c[1] + Vector2(0, sin(total * 1.3 + c[1].y) * 8), 1.2, c[0] if not Juego.heroe.get(c[0], {}).is_empty() else "", c[2])
+	# las cosas del cielo
+	for o in objetos:
+		match o["tipo"]:
+			"estrella": _estrella(o["pos"], 9.0, o["t"] * 3.0)
+			"pajaro": _pajaro(o["pos"], o["t"])
+			"roca": _roca(o["pos"], o["t"])
+			"rayo": _rayo(o, w)
+	# tú, que parpadeas si acabas de recibir un golpe
+	if invulnerable <= 0.0 or fmod(total, 0.16) < 0.09:
+		_escoba(Vector2(_x_heroe() + (t_fin * t_fin * 60.0 if terminado else 0.0), y_heroe), 1.8, "heroe", ropa)
+	for p in particulas:
+		var a: float = 1.0 - p["t"] / 0.9
+		if p["estrella"]:
+			_estrella(p["pos"], 6.0, p["t"] * 8.0, a)
+		else:
+			draw_rect(Rect2(p["pos"] - Vector2(2, 2), Vector2(4, 4)), Color(p["col"], a))
+	draw_set_transform(Vector2.ZERO)
+	# la barra del viaje, arriba: una escobita que avanza hacia el castillo
+	var bx := 110.0
+	var bw := w - 230.0
+	draw_rect(Rect2(bx, 14, bw, 8), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(bx, 14, bw * u, 8), Color(ropa, 0.9))
+	draw_rect(Rect2(bx + bw - 6, 8, 12, 20), Color("#1a1224"))
+	draw_circle(Vector2(bx + bw, 8), 4, MORADO)
+	draw_circle(Vector2(bx + bw * u, 18), 5, Color.WHITE)
+	# la meta de estrellas
+	var lleno: float = clamp(float(estrellas) / META_ESTRELLAS, 0.0, 1.0)
+	draw_rect(Rect2(12, 42, 80, 5), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(12, 42, 80 * lleno, 5), ORO_LUZ if lleno < 1.0 else Color("#ffffff"))
+	if terminado:
+		draw_rect(Rect2(0, 0, w, hh), Color(0, 0, 0, clamp((t_fin - 1.8) / 0.8, 0.0, 1.0)))
+	else:
+		draw_rect(Rect2(0, 0, w, hh), Color(0, 0, 0, clamp(1.0 - t / 0.6, 0.0, 1.0)))
+
+func _estrella(c: Vector2, r: float, giro: float, a: float = 1.0) -> void:
+	var pts := PackedVector2Array()
+	for k in 10:
+		var ang := giro + TAU * k / 10.0 - PI / 2
+		var rr := r if k % 2 == 0 else r * 0.45
+		pts.append(c + Vector2(cos(ang), sin(ang)) * rr)
+	draw_circle(c, r * 1.4, Color(ORO_LUZ, 0.18 * a))
+	draw_colored_polygon(pts, Color(ORO_LUZ, a))
+	draw_circle(c, r * 0.25, Color(1, 1, 1, a))
+
+## Un pájaro oscuro que bate las alas
+func _pajaro(c: Vector2, tt: float) -> void:
+	var ala := sin(tt * 14.0) * 10.0
+	var cuerpo := Color("#2a2030")
+	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, 0), c + 1.7 * Vector2(6, -4), c + 1.7 * Vector2(12, 0), c + 1.7 * Vector2(6, 4)]), cuerpo)
+	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-4, -1), c + 1.7 * Vector2(2, -1), c + 1.7 * Vector2(-2, -4 - ala)]), cuerpo.lightened(0.15))
+	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-4, 1), c + 1.7 * Vector2(2, 1), c + 1.7 * Vector2(-6, 4 + ala * 0.6)]), cuerpo)
+	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, 0), c + 1.7 * Vector2(-18, -4), c + 1.7 * Vector2(-17, 3)]), cuerpo)
+	draw_rect(Rect2(c + 1.7 * Vector2(-11, -2), Vector2(3, 3)), Color("#ff5040"))   # ojo rojo: es un pájaro del villano
+	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, -1), c + 1.7 * Vector2(-16, 0), c + 1.7 * Vector2(-12, 1)]), Color("#e0a020"))
+
+## Un pedazo de roca negra que se desprendió del castillo
+func _roca(c: Vector2, tt: float) -> void:
+	var pts := PackedVector2Array()
+	for k in 7:
+		var ang := tt * 2.0 + TAU * k / 7.0
+		pts.append(c + Vector2(cos(ang), sin(ang)) * (14.0 + (k % 3) * 4.0))
+	draw_colored_polygon(pts, Color("#2a1e34"))
+	draw_polyline(pts, Color("#4a3a5a"), 2.0)
+	draw_circle(c + Vector2(3, -2), 3, Color(MORADO, 0.6 + 0.4 * sin(tt * 6)))
+
+## Un rayo morado del castillo: primero una línea que avisa y luego dispara
+func _rayo(o: Dictionary, w: float) -> void:
+	var y: float = o["pos"].y
+	if o["t"] < 0.0:
+		# el aviso: una línea fina que parpadea
+		var a: float = 0.35 + 0.35 * sin(o["t"] * 30.0)
+		for x in range(0, int(w), 24):
+			draw_line(Vector2(x, y), Vector2(x + 12, y), Color(MORADO, a), 2)
+		draw_string(ThemeDB.fallback_font, Vector2(w - 30, y - 6), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.4, 0.6, a + 0.3))
+	else:
+		var grosor: float = 14.0 * (1.0 - o["t"] / 0.6)
+		draw_rect(Rect2(0, y - grosor, w, grosor * 2), Color(MORADO, 0.55))
+		draw_rect(Rect2(0, y - grosor * 0.35, w, grosor * 0.7), Color(1, 0.9, 1, 0.9))
+		for k in 6:
+			var x := fposmod(k * 120 + o["t"] * 900.0, w)
+			draw_line(Vector2(x, y), Vector2(x + 20, y + (k % 2 * 2 - 1) * grosor), Color.WHITE, 2)
+
+## El castillo flotante al fondo, que crece mientras te acercas
+func _castillo_lejos(w: float, hh: float, cerca: float) -> void:
+	var esc: float = 0.35 + cerca * 0.65
+	var c := Vector2(w * (0.95 - cerca * 0.2), hh * 0.38 + sin(total * 0.8) * 3)
+	var a: float = clamp(cerca * 3.0, 0.0, 1.0)
+	var roca := PackedVector2Array([c + Vector2(-130, 18) * esc, c + Vector2(130, 18) * esc, c + Vector2(50, 80) * esc, c + Vector2(8, 130) * esc, c + Vector2(-34, 88) * esc])
+	draw_colored_polygon(roca, Color("#2a1e34", a))
+	for tw in [[-95, 60, 26], [-42, 104, 30], [8, 150, 38], [60, 96, 30], [104, 70, 22]]:
+		var x: float = c.x + tw[0] * esc
+		var alto: float = tw[1] * esc
+		var ancho: float = tw[2] * esc
+		draw_rect(Rect2(x - ancho / 2, c.y + 18 * esc - alto, ancho, alto), Color("#1a1224", a))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - ancho / 2 - 3, c.y + 18 * esc - alto), Vector2(x, c.y + 18 * esc - alto - 26 * esc), Vector2(x + ancho / 2 + 3, c.y + 18 * esc - alto)]), Color("#120a1a", a))
+		draw_rect(Rect2(x - 2, c.y + 18 * esc - alto + 12 * esc, 4, 7 * esc), Color(MORADO, a * (0.6 + 0.4 * sin(total * 3 + x))))
+	draw_circle(Vector2(c.x + 8 * esc, c.y + 18 * esc - 176 * esc), (10 + 3 * sin(total * 4)) * esc, Color(MORADO, 0.5 * a))

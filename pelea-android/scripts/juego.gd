@@ -90,6 +90,8 @@ const LOGROS := [
 	["juntos", "Nadie se queda atrás", "Salva a tus compañeros en el castillo antes de subir a la cima.", false],
 	["libre", "La vara elige", "Tu Magic Cane rompe el hechizo del villano y vuelve a tu mano.", false],
 	["volar", "Sobre las nubes", "Llega en escoba al castillo del cielo.", false],
+	["viento", "Cazaestrellas", "Recoge 30 estrellas o más en un vuelo en escoba.", false],
+	["intacto", "Ni una pluma", "Termina un vuelo en escoba sin que nada te golpee.", false],
 	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
 	["maldita", "El precio de una vara", "Toma una vara maldita.", true],
 	["sellada", "Mejor dormida", "Deja sellada la vara maldita que te llama.", false],

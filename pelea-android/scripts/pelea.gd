@@ -97,6 +97,12 @@ func _ready() -> void:
 	heroe.vida = heroe.vida_max
 	if mini.get("cansado", false):
 		heroe.vida = heroe.vida_max * 0.8
+	# 0.8.0 · si recogiste muchas estrellas volando, el viento te da fuerza para la primera pelea
+	if Juego.partida.get("viento", false):
+		Juego.partida.erase("viento")
+		heroe.vida_max *= 1.15
+		heroe.vida = heroe.vida_max
+		heroe.mana = 100.0
 	if mini.is_empty() and pa.get("enfermo", false):
 		pa["enfermo"] = false
 		heroe.vida = heroe.vida_max * 0.7
