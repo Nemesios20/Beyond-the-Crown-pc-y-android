@@ -88,7 +88,11 @@ func meta() -> int:
 func cielo_llegada() -> Array:
 	match destino:
 		"frontera": return [Color("#1a2238"), Color("#7a8aa8")]
-		"ruinas": return [Color("#1a0812"), Color("#8a3a30")]
+		"ruinas":
+			# v0.8.2 · en Aurenmark llegas con el cielo dorado de la tarde
+			if Juego.heroe.get("villano", {}).get("reino", "") == "Aurenmark":
+				return [Color("#2a5ab8"), Color("#f6c27a")]
+			return [Color("#1a0812"), Color("#8a3a30")]
 	return [Color("#0e0824"), Color("#6a3a8a")]
 
 func _process(delta: float) -> void:

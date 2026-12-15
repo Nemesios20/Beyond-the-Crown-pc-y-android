@@ -16,6 +16,7 @@ const MODOS = {
   armonico:[0, 2, 3, 5, 7, 8, 11],  // menor con una nota más tensa (para el jefe)
   dorico:  [0, 2, 3, 5, 7, 9, 10],  // menor con un toque de mercado
   lidio:   [0, 2, 4, 6, 7, 9, 11],  // mágico, flotante
+  frigio:  [0, 1, 4, 5, 7, 8, 10],  // con sabor andaluz (Aurenmark, v0.8.2)
 };
 
 // Ritmos de batería: [paso, sonido, volumen]. Sonidos: 2 = bombo, 7 = caja, 11 = platillo
@@ -28,6 +29,7 @@ const BATERIAS = {
   mercado: [[0, 2, 60], [3, 11, 30], [6, 7, 45], [8, 11, 25], [10, 2, 50], [13, 11, 30]],
   reloj: [[0, 11, 40], [4, 11, 22], [8, 11, 40], [12, 11, 22]],          // tic-tac
   martillo: [[0, 2, 80], [4, 7, 60], [6, 7, 35], [8, 2, 80], [12, 7, 60]], // golpes de yunque
+  palmas: [[0, 2, 65], [3, 7, 45], [6, 7, 50], [8, 2, 55], [10, 7, 45], [12, 7, 55], [14, 11, 30]], // como palmas y castañuelas
 };
 
 const CANCIONES = {
@@ -269,6 +271,13 @@ const CANCIONES = {
 // ---------------------------------------------------------
 // De aquí en adelante: convertir la descripción en una canción de BeepBox
 // ---------------------------------------------------------
+// v0.8.2 · los reinos (sus cinemáticas de llegada)
+CANCIONES.aurenmark = { // Aurenmark: campos dorados, molinos y palacios; con aire andaluz
+  clave: "E", modo: "frigio", bpm: 126, bat: "palmas", bajo: "caminata", acomp: "arpegio", lider: "square",
+  acordes: [0, 6, 5, 4, 0, 6, 5, 4],
+  mel: "7:2 8:2 7:2 6:2 5:4 4:4|6:4 5:2 4:2 3:4 2:4|3:2 4:2 5:2 6:2 5:4 4:4|4:12 r:4|7:2 8:2 9:2 8:2 7:4 6:4|8:4 7:2 6:2 5:4 4:4|5:2 4:2 3:2 2:2 1:4 2:4|0:12 r:4",
+};
+
 const pat = (lista) => ({notes: lista.map(([t, d, p, v = 80]) => ({pitches: Array.isArray(p) ? p : [p],
   points: [{tick: t, pitchBend: 0, volume: v}, {tick: t + d, pitchBend: 0, volume: Math.max(0, v - 30)}]}))});
 const uniq = (arr) => { const pats = [], seq = []; for (const p of arr) { const k = JSON.stringify(p); let i = pats.findIndex(q => JSON.stringify(q) === k); if (i < 0) { pats.push(p); i = pats.length - 1; } seq.push(i + 1); } return {pats, seq}; };

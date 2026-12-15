@@ -1104,6 +1104,81 @@ func mascota(fase: int, ataque: bool) -> ImageTexture:
 	return t
 
 ## Goblin: pequeño, verde, orejas puntiagudas y una daga. pose: "quieto", "camina" o "ataque"
+## v0.8.2 · Los soldados de Aurenmark: casco de acero con cresta (morrión), jubón rojo
+## con una franja de oro y calzas oscuras. El lancero lleva una pica larga;
+## el ballestero, una ballesta que dispara virotes.
+func soldado(tipo: String, pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "soldado|%s|%s|%d" % [tipo, pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(34, 30)
+	var acero := Color("#c8ccd8")
+	var acero_o := Color("#7a8090")
+	var piel := Color("#e0a878")
+	var rojo := Color("#b02a2a")
+	var rojo_o := Color("#7a1a1e")
+	var oro := Color("#e0b030")
+	var calza := Color("#2a2a3a")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var bx := 11   # donde empieza el cuerpo
+	# piernas y botas
+	_r(img, bx + 2 - paso, 22, 3, 6, calza)
+	_r(img, bx + 7 + paso, 22, 3, 6, calza)
+	_r(img, bx + 1 - paso, 27, 4, 2, Color("#4a2e1e"))
+	_r(img, bx + 6 + paso, 27, 4, 2, Color("#4a2e1e"))
+	# jubón rojo con la franja de oro y el cinturón
+	_r(img, bx + 1, 13, 10, 10, rojo)
+	_r(img, bx + 1, 13, 2, 10, rojo_o)
+	_r(img, bx + 5, 13, 2, 9, oro)
+	_r(img, bx + 1, 20, 10, 1, Color("#3a2418"))
+	_r(img, bx, 21, 12, 2, rojo_o)
+	# gorguera blanca al cuello
+	_r(img, bx + 2, 12, 8, 1, Color("#f4efe4"))
+	# cara
+	_r(img, bx + 3, 7, 7, 5, piel)
+	_p(img, bx + 8, 9, BORDE)
+	_r(img, bx + 6, 11, 3, 1, Color("#6a3a2a"))
+	# morrión: casco con ala curva y cresta
+	_r(img, bx + 2, 4, 9, 3, acero)
+	_r(img, bx, 7, 13, 1, acero)
+	_p(img, bx - 1, 6, acero)
+	_p(img, bx + 13, 6, acero)
+	_r(img, bx + 4, 1, 5, 3, acero)
+	_r(img, bx + 5, 0, 3, 1, acero_o)
+	_r(img, bx + 2, 6, 9, 1, acero_o)
+	if tipo == "lancero":
+		if pose == "ataque":
+			# estocada: la pica sale hacia delante
+			_r(img, bx + 9, 15, 4, 2, piel)
+			_r(img, bx - 4, 15, 36, 1, Color("#7a5230"))
+			_r(img, 31, 14, 3, 3, acero)
+			_p(img, 33, 15, Color.WHITE)
+		else:
+			# la pica en alto, apoyada en el suelo
+			_r(img, bx + 10, 14, 2, 4, piel)
+			_r(img, bx + 12, 2, 1, 27, Color("#7a5230"))
+			_r(img, bx + 11, 0, 3, 3, acero)
+			_r(img, bx + 11, 3, 3, 1, rojo)
+	else:
+		# ballestero: la ballesta a la altura del pecho
+		var adelante := 2 if pose in ["ataque", "magia"] else 0
+		_r(img, bx + 8, 15, 4, 2, piel)
+		_r(img, bx + 10 + adelante, 15, 9, 2, Color("#6a4226"))
+		_r(img, bx + 17 + adelante, 11, 1, 10, Color("#4a3020"))
+		_r(img, bx + 16 + adelante, 11, 1, 2, Color("#4a3020"))
+		_r(img, bx + 16 + adelante, 19, 1, 2, Color("#4a3020"))
+		if pose != "magia":
+			_r(img, bx + 12 + adelante, 14, 6, 1, acero)
+		# aljaba con virotes a la espalda
+		_r(img, bx - 1, 12, 2, 8, Color("#5a3a22"))
+		_p(img, bx - 1, 11, Color("#e8e0c8"))
+		_p(img, bx, 10, Color("#e8e0c8"))
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 func goblin(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
 	var clave := "goblin|%s|%d" % [pose, fase]
@@ -1964,6 +2039,101 @@ func _medio_mansion(medio: Image, r: RandomNumberGenerator) -> void:
 		_r(medio, b, 106, 2, 24, Color("#1a1a22"))
 		_p(medio, b, 105, Color("#c0a040"))
 
+## v0.8.2 · Aurenmark al fondo: colinas de trigo, molinos de viento blancos y,
+## muy lejos, la capital con sus torres de pizarra en punta
+func _lejos_aurenmark(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
+	# colinas más bajas y suaves que las montañas normales
+	for i in 320:
+		for j in 110:
+			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	for i in 320:
+		var hh := 34.0 + sin(i * 0.02) * 8.0 + sin(i * 0.051) * 5.0
+		_r(lejos, i, int(110 - hh), 1, int(hh), col)
+		_r(lejos, i, int(110 - hh * 0.55), 1, int(hh * 0.55), col.darkened(0.08))
+		_p(lejos, i, int(110 - hh), col.lightened(0.2))
+	# la capital a lo lejos: tejados rojos y torres de pizarra con chapitel
+	for k in 9:
+		var cx := 196 + k * 11
+		var alto := 10 + (k * 7) % 9
+		_r(lejos, cx, 74 - alto, 10, alto, Color("#c8b8a0"))
+		_r(lejos, cx, 74 - alto, 10, 2, Color("#b05a3a"))
+		_p(lejos, cx + 3, 74 - alto + 5, Color("#6a5040"))
+		_p(lejos, cx + 6, 74 - alto + 5, Color("#6a5040"))
+	for tx in [200, 236, 270]:
+		_r(lejos, tx, 46, 6, 28, Color("#d8c8b0"))
+		for j in 12:
+			_r(lejos, tx + 3 - j / 4, 34 + j, 1 + (j / 4) * 2, 1, Color("#3a4250"))
+		_p(lejos, tx + 3, 32, Color("#e0c050"))
+	# molinos de viento sobre las colinas
+	for mx in [30, 92, 150]:
+		var my := 110 - int(34.0 + sin(mx * 0.02) * 8.0 + sin(mx * 0.051) * 5.0)
+		_r(lejos, mx - 3, my - 16, 7, 16, Color("#f4efe4"))
+		_r(lejos, mx - 4, my - 19, 9, 3, Color("#4a3a3a"))
+		for k in 4:
+			var ang := k * PI / 2 + 0.4
+			_linea(lejos, Vector2(mx, my - 15), Vector2(mx, my - 15) + Vector2(cos(ang), sin(ang)) * 11, Color("#5a4a3a"))
+	# un sol grande de tarde
+	_elipse(lejos, 120, 18, 10, 10, Color("#fff2c0"))
+
+## v0.8.2 · Las ruinas en Aurenmark: un castillo castellano caído, con almenas,
+## una gran torre rota, arcos de ladrillo y trigo que crece entre las piedras
+func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
+	var piedra := Color("#c8b490")
+	var sombra := Color("#9a8464")
+	var ladrillo := Color("#a85a3a")
+	# muralla baja con almenas, rota a trozos
+	for x in range(0, 320, 2):
+		var alto := 40 + int(sin(x * 0.05) * 4.0)
+		if (x > 110 and x < 140) or (x > 250 and x < 268):
+			alto = 14 + (x % 6)   # trozos caídos
+		_r(medio, x, 130 - alto, 2, alto, piedra)
+		_p(medio, x, 130 - alto + 6, sombra)
+	for k in 32:
+		var ax := k * 10
+		if not ((ax > 110 and ax < 140) or (ax > 250 and ax < 268)):
+			_r(medio, ax, 130 - 46 - int(sin(ax * 0.05) * 4.0), 6, 6, piedra)
+	# la torre del homenaje, con la esquina de arriba rota
+	_r(medio, 40, 18, 46, 112, piedra)
+	_r(medio, 40, 18, 8, 112, sombra)
+	for j in 10:
+		_r(medio, 74 + j, 18, 12 - j, 1, Color(0, 0, 0, 0))
+		_r(medio, 74 + j * 1, 18 + j, 1, 1, sombra)
+	for k in 3:
+		_r(medio, 44 + k * 10, 12, 6, 6, piedra)
+	_r(medio, 58, 40, 8, 14, Color("#3a2a22"))
+	_elipse(medio, 62, 40, 4, 4, Color("#3a2a22"))
+	_r(medio, 58, 76, 8, 14, Color("#3a2a22"))
+	_elipse(medio, 62, 76, 4, 4, Color("#3a2a22"))
+	# una arcada de ladrillo rojo que sigue en pie sobre la muralla (el último arco, roto)
+	for k in 3:
+		var bx := 156 + k * 32
+		var cx := bx + 16
+		_elipse(medio, cx, 66, 16, 14, ladrillo)
+		_r(medio, bx, 66, 32, 26, ladrillo)
+		# el hueco del arco deja ver el cielo
+		_elipse(medio, cx, 68, 10, 10, Color(0, 0, 0, 0))
+		_r(medio, cx - 10, 68, 20, 22, Color(0, 0, 0, 0))
+		for j in 5:
+			_r(medio, bx, 70 + j * 5, 6, 1, ladrillo.darkened(0.25))
+			_r(medio, bx + 26, 70 + j * 5, 6, 1, ladrillo.darkened(0.25))
+		_r(medio, bx, 52, 32, 2, ladrillo.lightened(0.15))
+	# el último arco se partió: le falta la mitad de arriba
+	_r(medio, 214, 48, 24, 16, Color(0, 0, 0, 0))
+	# estandarte rasgado del reino: rojo y oro
+	_r(medio, 270, 30, 2, 60, Color("#4a3a2a"))
+	_r(medio, 272, 32, 18, 26, Color("#b02a2a"))
+	_r(medio, 272, 40, 18, 4, Color("#e0b030"))
+	_p(medio, 289, 57, Color(0, 0, 0, 0))
+	_p(medio, 288, 57, Color(0, 0, 0, 0))
+	_p(medio, 289, 56, Color(0, 0, 0, 0))
+	# trigo dorado delante de todo
+	for k in 70:
+		var tx := r.randi() % 320
+		var th := 6 + r.randi() % 8
+		_r(medio, tx, 130 - th, 1, th, Color("#d8b050"))
+		_p(medio, tx, 130 - th, Color("#fff0a0"))
+		_p(medio, tx + 1, 130 - th + 1, Color("#e8c060"))
+
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
@@ -1974,6 +2144,11 @@ func fondo(etapa: int) -> Dictionary:
 	var clase: String = str(Juego.heroe.get("clase", "Pueblerino"))
 	if etapa == 3:
 		clave += clase
+	# v0.8.2 · las ruinas están en el reino del villano: cada reino tiene su propio paisaje
+	var reino: String = str(Juego.heroe.get("villano", {}).get("reino", "")) if etapa == 2 else ""
+	if etapa == 2:
+		clave += reino
+	var aurenmark: bool = reino == "Aurenmark"
 	var ciudad: bool = etapa == 3 and clase == "Clase normal"
 	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
@@ -2024,6 +2199,10 @@ func fondo(etapa: int) -> Dictionary:
 		_:
 			cielo_a = Color("#1a0a1a"); cielo_b = Color("#c0402a")
 			lejos_c = Color("#40202a"); suelo_a = Color("#3a2a2a"); suelo_b = Color("#5a3a30")
+			if aurenmark:
+				# Aurenmark: cielo de tarde muy azul que se vuelve dorado, colinas de trigo y tierra ocre
+				cielo_a = Color("#2a5ab8"); cielo_b = Color("#f6c27a")
+				lejos_c = Color("#b0904e"); suelo_a = Color("#a8824a"); suelo_b = Color("#c8a464")
 	# cielo
 	var cielo := _img(1, 120)
 	for j in 120:
@@ -2087,6 +2266,8 @@ func fondo(etapa: int) -> Dictionary:
 					if lejos.get_pixel(i, max(j - 6, 0)).a < 0.5:
 						lejos.set_pixel(i, j, Color("#e8e4f4"))
 					break
+	if aurenmark:
+		_lejos_aurenmark(lejos, r, lejos_c)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -2277,7 +2458,9 @@ func fondo(etapa: int) -> Dictionary:
 			for k in 14:
 				_p(medio, 140 + r.randi() % 22, 30 + r.randi() % 40, Color("#d8a0ff"))
 		_:
-			for k in 7:
+			if aurenmark:
+				_medio_aurenmark(medio, r)
+			for k in (0 if aurenmark else 7):
 				var x := k * 46 + r.randi() % 14
 				var alto := r.randi_range(50, 100)
 				var roto := r.randi_range(0, 12)
@@ -2328,6 +2511,15 @@ func fondo(etapa: int) -> Dictionary:
 			_p(suelo, i, 44, suelo_a.darkened(0.3))
 		_r(suelo, 14, 28, 4, 2, Color("#8030c0"))
 		_r(suelo, 15, 27, 2, 4, Color("#a050e0"))
+	if aurenmark:
+		# espigas de trigo y piedras del castillo caído
+		for k in 12:
+			var px := r.randi() % 31
+			var py := 4 + r.randi() % 62
+			_r(suelo, px, py, 1, 3, Color("#e8c060"))
+			_p(suelo, px, py, Color("#fff0a0"))
+		for k in 5:
+			_r(suelo, r.randi() % 29, 6 + r.randi() % 58, 3, 2, Color("#9a8a78"))
 	if etapa in [0, 3]:
 		_r(suelo, 0, 26, 32, 18, suelo_b)
 		for k in 10:

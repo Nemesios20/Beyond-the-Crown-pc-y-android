@@ -15,6 +15,9 @@ const TIPOS := {
 	"diablillo": {"vida": 22, "vel": 55, "dano": 6, "alcance": 12, "cd": 1.1},
 	"goblin": {"vida": 26, "vel": 60, "dano": 7, "alcance": 14, "cd": 1.0},
 	"orco": {"vida": 78, "vel": 30, "dano": 15, "alcance": 22, "cd": 1.8},
+	# v0.8.2 · soldados de Aurenmark: la pica llega lejos; la ballesta dispara de lejos
+	"lancero": {"vida": 46, "vel": 36, "dano": 11, "alcance": 26, "cd": 1.5},
+	"ballestero": {"vida": 30, "vel": 34, "dano": 8, "alcance": 15, "cd": 1.6},
 	"caudillo": {"vida": 270, "vel": 34, "dano": 16, "alcance": 26, "cd": 1.6},
 	"mano1": {"vida": 300, "vel": 40, "dano": 16, "alcance": 26, "cd": 1.4},
 	"mano1b": {"vida": 340, "vel": 46, "dano": 20, "alcance": 30, "cd": 1.15},
@@ -281,6 +284,12 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			nombre = "Garran, la Mano Derecha"
 		"mano1b":
 			nombre = "Garran, el Brazo del Abismo"
+		"lancero":
+			nombre = "Lancero de Aurenmark"
+		"ballestero":
+			nombre = "Ballestero de Aurenmark"
+			magia_info = Mundo.magia("Metal").duplicate()
+			magia_info[3] = "#d8c090"   # virotes de madera y hierro
 		"carterista":
 			# ladrones rápidos del mercado de noche
 			ap = Juego.apariencia_al_azar()
@@ -997,7 +1006,7 @@ func _ia(delta: float) -> void:
 		invoco += 1
 		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro", "caudillo": "goblin"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01 and pelea.magia_libre(self):
+	if (tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and randf() < 0.01 or tipo == "ballestero" and randf() < 0.03) and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
@@ -1238,6 +1247,15 @@ func _textura() -> Texture2D:
 			elif estado in ["magia", "carga"]:
 				pose_s = "magia"
 			return Arte.sorel(pose_s, int(anim_t * (6 if estado == "camina" else 3)), tipo == "mano2b")
+		"lancero", "ballestero":
+			var pose_l := "quieto"
+			if estado == "camina":
+				pose_l = "camina"
+			elif estado == "magia":
+				pose_l = "magia"
+			elif estado == "ataque" and t_estado > 0.25:
+				pose_l = "ataque"
+			return Arte.soldado(tipo, pose_l, int(anim_t * 6))
 		"goblin", "orco", "lobo", "caudillo", "mano1", "mano1b":
 			var pose_m := "quieto"
 			if estado == "camina":
