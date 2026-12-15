@@ -256,7 +256,7 @@ func _terminar_vuelo() -> void:
 		return
 	terminado = true
 	t_fin = 0.0
-	aviso.text = {"castillo": "¡Llegaste al castillo del cielo!", "frontera": "¡Llegaste al Gran Muro!", "ruinas": Historia.f("¡Llegaste a las ruinas de {REINO}!")}.get(destino, "¡Llegaste!")
+	aviso.text = {"castillo": "¡Llegaste al castillo del cielo!", "frontera": "¡Llegaste al Gran Muro!", "ruinas": Historia.f("¡Llegaste al muro de {REINO}! Ahora, a pie y de incógnito.")}.get(destino, "¡Llegaste!")
 	aviso.modulate.a = 1.0
 	if estrellas >= meta():
 		aviso.text += "\n%d estrellas: el viento te llena de fuerza." % estrellas
@@ -273,7 +273,8 @@ func _terminar_vuelo() -> void:
 	Juego.partida["vuelos_dest"] = dests
 	# 0.8.1 · sin cortes: en la pelea que viene llegas volando y te bajas de la escoba
 	# (en el castillo ya aterrizaste en la cinemática, y Garran te espera en la terraza)
-	if destino != "castillo":
+	# 0.8.5 · a las ruinas no: aterrizáis antes del muro y entráis caminando, de incógnito
+	if destino == "frontera":
 		Juego.partida["entrada"] = "escoba"
 	Sonido.tocar("logro", 1.0)
 
@@ -327,7 +328,8 @@ func _draw() -> void:
 		var cerca: float = clamp((u - 0.55) / 0.45, 0.0, 1.0)
 		match destino:
 			"frontera": _muro_lejos(w, hh, cerca)
-			"ruinas": _ruinas_lejos(w, hh, cerca)
+			# 0.8.5 · a las ruinas también se llega antes del muro: luego se cruza a pie, de incógnito
+			"ruinas": _muro_lejos(w, hh, cerca)
 			_: _castillo_lejos(w, hh, cerca)
 	# nubes de fondo (lentas) y de abajo (rápidas)
 	for k in 6:
@@ -404,7 +406,7 @@ func _pajaro(c: Vector2, tt: float) -> void:
 	var panza := Color("#6a5a74")
 	var P := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * e
 	# ala de atrás (más oscura)
-	draw_colored_polygon(PackedVector2Array([P.call(-3, -2), P.call(4, -2), P.call(8, -3 - 11 * f), P.call(1, -4 - 13 * f), P.call(-4, -3 - 8 * f)]), oscuro)
+	_ala(PackedVector2Array([P.call(-3, -2), P.call(4, -2), P.call(8, -3 - 11 * f), P.call(1, -4 - 13 * f), P.call(-4, -3 - 8 * f)]), oscuro)
 	# cola en abanico
 	draw_colored_polygon(PackedVector2Array([P.call(6, -1), P.call(14, -5), P.call(15, 0), P.call(14, 5), P.call(6, 2)]), oscuro)
 	draw_line(P.call(7, 0), P.call(14, -3), plumas, 1.0)
@@ -422,7 +424,7 @@ func _pajaro(c: Vector2, tt: float) -> void:
 	draw_circle(P.call(-10, -3), 1.2 * e, Color("#ff5040"))
 	# ala de delante, con las puntas de las plumas
 	var punta: Vector2 = P.call(6, -4 - 14 * f)
-	draw_colored_polygon(PackedVector2Array([P.call(-4, -1), P.call(3, -1), punta, P.call(-1, -4 - 11 * f), P.call(-6, -3 - 7 * f)]), plumas.lightened(0.12))
+	_ala(PackedVector2Array([P.call(-4, -1), P.call(3, -1), punta, P.call(-1, -4 - 11 * f), P.call(-6, -3 - 7 * f)]), plumas.lightened(0.12))
 	for k in 3:
 		draw_line(punta, punta + Vector2(-3 - k * 2, (2 + k) * (1.0 if f > 0 else -1.0)) * e, oscuro, 1.5)
 
@@ -468,6 +470,14 @@ func _castillo_lejos(w: float, hh: float, cerca: float) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - ancho / 2 - 3, c.y + 18 * esc - alto), Vector2(x, c.y + 18 * esc - alto - 26 * esc), Vector2(x + ancho / 2 + 3, c.y + 18 * esc - alto)]), Color("#120a1a", a))
 		draw_rect(Rect2(x - 2, c.y + 18 * esc - alto + 12 * esc, 4, 7 * esc), Color(MORADO, a * (0.6 + 0.4 * sin(total * 3 + x))))
 	draw_circle(Vector2(c.x + 8 * esc, c.y + 18 * esc - 176 * esc), (10 + 3 * sin(total * 4)) * esc, Color(MORADO, 0.5 * a))
+
+## 0.8.5 · Un ala del pájaro: cuando se cruza consigo misma a mitad del aleteo,
+## se dibuja como una línea en vez de fallar
+func _ala(pts: PackedVector2Array, col: Color) -> void:
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		draw_polyline(pts, col, 1.5)
+	else:
+		draw_colored_polygon(pts, col)
 
 ## 0.8.1 · El Gran Muro de la frontera al fondo, que crece mientras te acercas
 func _muro_lejos(w: float, hh: float, cerca: float) -> void:

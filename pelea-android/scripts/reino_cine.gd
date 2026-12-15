@@ -8,6 +8,8 @@ extends "res://scripts/epilogo.gd"
 var reino := "Aurenmark"
 
 ## Los reinos que ya tienen su cinemática (los demás llegan en las próximas versiones)
+## 0.8.5 · vas de incógnito: capa de viaje marrón y la vara escondida
+const VIAJERO := {"capa": Color("#5a4a3a")}
 const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa"]
 const LEMAS := {
 	"Aurenmark": "El reino de los campos dorados",
@@ -128,7 +130,7 @@ func _aur_campos(w: float, hh: float) -> void:
 			draw_circle(Vector2(x + mece, y - 3 - j * 0.5), 1.5 + j * 0.12, Color("#ffe9a0"))
 	# el camino de tierra que cruza el campo, y tú en él
 	draw_colored_polygon(PackedVector2Array([Vector2(w * 0.4, hh * 0.6), Vector2(w * 0.46, hh * 0.6), Vector2(w * 0.62, hh), Vector2(w * 0.3, hh)]), Color("#b89060"))
-	_persona("heroe", Vector2(w * 0.47, hh * 0.86), 2.6, "quieto", 1)
+	_persona("heroe", Vector2(w * 0.47, hh * 0.86), 2.6, "quieto", 1, VIAJERO)
 
 func _aur_capital(w: float, hh: float) -> void:
 	_cielo_aur(w, hh)
@@ -201,7 +203,7 @@ func _aur_ruinas(w: float, hh: float) -> void:
 		var x := i * w / 59.0
 		var mece := sin(total * 2.0 + i) * 2.0
 		draw_line(Vector2(x, hh), Vector2(x + mece, hh - 22 - (i % 3) * 5), Color("#d8b050"), 2)
-	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)
 
 # ---------------------------------------------------------
 # Valderach
@@ -269,7 +271,7 @@ func _val_valle(w: float, hh: float) -> void:
 		var px := fposmod(k * 150.0 + 40 - pan * 1.5, w + 120) - 60
 		_pino(Vector2(px, hh * 0.78 + (k % 2) * 10), 1.6 + (k % 3) * 0.3, false)
 	# tú en el camino, mirando el valle
-	_persona("heroe", Vector2(w * 0.5, hh * 0.92), 2.6, "quieto", 1)
+	_persona("heroe", Vector2(w * 0.5, hh * 0.92), 2.6, "quieto", 1, VIAJERO)
 
 func _val_capital(w: float, hh: float) -> void:
 	_cielo_val(w, hh)
@@ -331,7 +333,7 @@ func _val_ruinas(w: float, hh: float) -> void:
 		var x := fposmod(k * 37.0 + total * (140.0 + (k % 5) * 30.0), w + 40) - 20
 		var y := fposmod(k * 53.0 + total * (40.0 + (k % 3) * 20.0), hh)
 		draw_circle(Vector2(x, y), 1.0 + (k % 3) * 0.7, Color(1, 1, 1, 0.75))
-	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)
 
 # ---------------------------------------------------------
 # Isla Brumosa
@@ -386,7 +388,7 @@ func _isla_costa(w: float, hh: float) -> void:
 		_gaviota(Vector2(px, hh * 0.18 + k * 10.0 + sin(total * 2 + k) * 4), sin(total * 9 + k) * 4)
 	_niebla(w, hh * 0.55, 40, 0.3)
 	# tú en lo alto del acantilado, mirando el mar
-	_persona("heroe", Vector2(cx + 70, hh * 0.47), 2.4, "quieto", -1)
+	_persona("heroe", Vector2(cx + 70, hh * 0.47), 2.4, "quieto", -1, VIAJERO)
 
 func _isla_capital(w: float, hh: float) -> void:
 	_cielo_isla(w, hh)
@@ -450,4 +452,4 @@ func _isla_ruinas(w: float, hh: float) -> void:
 		draw_rect(Rect2(c + Vector2(38 + k * 20, -30) * acerca, Vector2(8, 16) * acerca), Color("#2a3440"))
 	_niebla(w, hh * 0.62, 50, 0.45)
 	_niebla(w, hh * 0.86, 36, 0.35)
-	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1)
+	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)

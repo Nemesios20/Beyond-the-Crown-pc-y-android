@@ -195,6 +195,10 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 			var ex := {}
 			if h.get("vara", -1) >= 0:
 				ex["insignia"] = Color(Mundo.VARAS[h["vara"]][6])
+			# 0.8.5 · de incógnito: capa de viaje y sin la insignia de la vara
+			if Juego.partida.get("incognito", false):
+				ex.erase("insignia")
+				ex["capa"] = Color("#5a4a3a")
 			ex.merge(cara, true)
 			return [h["nombre"], e["claro"], Arte.retrato(h, e["color"], e["claro"], ex), false]
 		"villano":
@@ -210,6 +214,13 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 			# el villano verdadero, ya sin capucha
 			var tf: Dictionary = h.get("traidor", {})
 			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.villano_final("quieto", 0, Juego.partida.get("final_1", false)), true]
+		"guardia":
+			# 0.8.5 · el guardia del paso de la frontera, con el color de la bandera de su reino
+			var rg: String = h.get("villano", {}).get("reino", "")
+			var bc: Array = Mundo.INFO_REINOS.get(rg, {}).get("bandera", ["#3a3a44", "#c8c8d0", "#888888"])
+			if not Juego.partida.has("guardia_ap"):
+				Juego.partida["guardia_ap"] = Juego.apariencia_al_azar()
+			return ["Guardia de " + rg, Color(bc[1]), Arte.retrato(Juego.partida["guardia_ap"], Color(bc[0]), Color(bc[1]), cara), true]
 		"traidor":
 			# el villano verdadero: capucha y ojos rojos; nadie le ve la cara hasta el final
 			var tr: Dictionary = h.get("traidor", {})
@@ -221,6 +232,9 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 		ex2["enfadado"] = true
 	if q in ["mentor", "defensor", "visitante"]:
 		ex2["insignia"] = Color("#ffd700")
+	if Juego.partida.get("incognito", false) and q in ["mentor", "amigo2", "rival"]:
+		ex2.erase("insignia")
+		ex2["capa"] = Color("#4a3e34")
 	ex2.merge(cara, true)
 	var titulo: String = p.get("nombre", "?")
 	if q == "mentor":

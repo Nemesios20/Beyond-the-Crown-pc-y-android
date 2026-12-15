@@ -524,17 +524,34 @@ static func rel(quien: String, d: int) -> String:
 	return f(" (%s confía más en ti.)" % n) if d > 0 else f(" (%s recordará esto.)" % n)
 
 ## v0.8.3 · Por qué vas al reino del villano: el rastro, la fortaleza de la guerra y el tratado
+## 0.8.5 · El tratado deja cruzar a quien va en paz, pero nadie puede entrar a pelear: vais de incógnito
 static func rumbo_reino() -> Array:
 	var reino: String = Juego.heroe["villano"]["reino"]
 	var info: Dictionary = Mundo.INFO_REINOS.get(reino, {})
 	var r := [L("mentor", "Seguí el rastro de su magia toda la noche. Se llevó a {F} a {REINO}."),
 		L("mentor", "A las ruinas de la Fortaleza Vieja: cayó en la guerra, antes del tratado, y nadie la volvió a levantar."),
-		L("mentor", "{REINO} es uno de los reinos donde la marca de aquella guerra nunca se borró. La gente de allí no se acerca a esas ruinas."),
-		L("heroe", "¿Y por qué no mandan a un ejército?"),
-		L("mentor", "Porque el tratado no deja entrar a ningún ejército en otro reino. Solo podemos ir unos pocos... y deprisa. Iremos en escoba.")]
+		L("mentor", "{REINO} es uno de los reinos donde la marca de aquella guerra nunca se borró. La gente de allí no se acerca a esas ruinas.")]
 	if str(info.get("rumbo", "")) != "":
 		r.append(L("narrador", "{REINO}. " + str(info["rumbo"])))
+	r.append_array([L("heroe", "Entonces vamos ya. ¿Qué esperamos?"),
+		L("mentor", "Escucha bien. El tratado deja cruzar a cualquiera que vaya en paz: a visitar a alguien, a comerciar, a vivir allí."),
+		L("mentor", "Pero nadie puede entrar en otro reino a pelear. Si nos ven llegar con las varas en alto, {REINO} lo tomará como un ataque... y eso puede empezar otra guerra."),
+		L("mentor", "Así que iremos de incógnito: como viajeros, sin los escudos de la academia y con las varas escondidas bajo la capa."),
+		L("heroe", "¿Y si en las ruinas nos atacan?"),
+		L("mentor", "Defenderse no rompe el tratado. Atacar, sí. Que ellos den el primer golpe."),
+		L("mentor", "La escoba nos dejará en el bosque, antes del muro. Volar por encima de la frontera llamaría demasiado la atención.")])
 	return r
+
+## 0.8.5 · El paso de la frontera: vais de incógnito y un guardia hace preguntas. Siempre conseguís pasar.
+static func paso_frontera() -> Array:
+	return [L("narrador", "Al amanecer llegáis a pie al paso del muro. Hay una fila de carretas, mercaderes con sacos y una familia con un burro."),
+		L("narrador", "Os ponéis la capucha de viaje. Debajo, la vara pesa más que nunca."),
+		L("guardia", "¡Los siguientes! ¿De dónde venís y a qué entráis en {REINO}?"),
+		L("heroe", "(¿Qué le dices?)", [["Vamos a visitar a un familiar.", "paso_familia"], ["Somos comerciantes: vendemos tinta y pergamino.", "paso_comercio"], ["No decir nada y mirar al suelo.", "paso_callar"]])]
+
+static func tras_paso() -> Array:
+	return [L("guardia", "Bienvenidos a {REINO}. Y un consejo: no os acerquéis a la Fortaleza Vieja. Allí ya no vive nadie... o eso dicen."),
+		L("mentor", "(en voz baja) Ya estamos dentro. A partir de aquí, ni una palabra de la academia.")]
 
 static func escena3() -> Array:
 	# Escena animada: la llegada del villano al estadio del torneo
@@ -752,6 +769,8 @@ static func semana_fin() -> Array:
 	return [L("narrador", "— Día 7 —\nAl anochecer, {DEF} vuelve con los ojos cansados."),
 		L("defensor", "Lo encontramos. El rastro de las varas termina en el cielo, sobre las montañas del norte. Hay un castillo flotando entre las nubes."),
 		L("mentor", "Iremos ocho: cuatro Visionarios Divinos y los cuatro alumnos más fuertes de las academias. Tú eres uno de ellos, {H}."),
+		L("heroe", "¿Y el tratado? Antes tuvimos que entrar de incógnito."),
+		L("defensor", "Esto ya no es un asunto de un solo reino. Con las quince varas puede amenazar a todos los reinos a la vez. El tratado le da al Consejo el derecho de detenerlo. Esta vez iremos a la vista de todos."),
 		L("heroe", "Entonces vamos a buscarlas."),
 		L("mentor", "Partimos pasado mañana, al amanecer. Usa el día de mañana para despedirte de quien tengas que despedirte.")]
 
@@ -1172,6 +1191,16 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			p["aliado"] = ""
 			return f("Miras a {F2}. Te mira un momento... y se da la vuelta. Nadie viene contigo. (Irás sol{O} a las ruinas.)")
 		"rechazar_sombra": return f("\"Sal de mi cabeza.\" La voz se ríe y se apaga. Entras en las ruinas.")
+		# 0.8.5 · lo que contestas al guardia de la frontera (siempre pasáis)
+		"paso_familia":
+			p["paso"] = "familia"
+			return f("El guardia te mira de arriba abajo... y asiente. \"Que tengas buena visita.\" Abre la barrera sin más preguntas.")
+		"paso_comercio":
+			p["paso"] = "comercio"
+			return f("\"¿Tinta y pergamino? Mi hija aprende a escribir.\" El guardia te compra un frasco de tinta, sonriendo, y os deja pasar.")
+		"paso_callar":
+			p["paso"] = "callar"
+			return f("El guardia frunce el ceño y da un paso hacia ti. Entonces {M} se adelanta: \"Perdone a mi aprendiz, es muy tímido con los uniformes.\" El guardia se ríe y os deja pasar.")
 		"unirse_sombra":
 			p["camino"] = "sombra"
 			Juego.logro("traidor")
