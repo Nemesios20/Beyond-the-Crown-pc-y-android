@@ -296,6 +296,12 @@ CANCIONES.cenizal = { // Cenizal (0.8.6): un volcán, una bahía y una danza rá
   mel: "4:2 4:2 5:2 4:2 3:2 2:2 1:2 0:2|3:4 2:2 3:2 5:4 3:4|4:2 4:2 6:2 4:2 3:2 2:2 3:2 4:2|6:8 4:4 r:4|7:2 6:2 7:2 8:2 9:4 7:4|8:2 7:2 5:2 3:2 5:4 r:4|4:2 6:2 4:2 3:2 2:2 1:2 2:2 3:2|0:12 r:4",
 };
 
+CANCIONES.mareluz = { // Mareluz (0.8.7): puerto caribeño, calles de piedra y música en cada esquina; alegre y saltarina
+  clave: "C", modo: "mayor", bpm: 138, bat: "marcha", bajo: "pulso", acomp: "arpegio", lider: "square",
+  acordes: [0, 4, 3, 4, 0, 4, 3, 0],
+  mel: "4:2 r:1 4:1 5:2 4:2 2:3 0:1 2:2 4:2|6:3 5:1 4:2 2:2 4:4 r:4|5:2 r:1 5:1 6:2 5:2 3:3 1:1 3:2 5:2|4:3 3:1 2:2 1:2 2:4 r:4|7:2 r:1 7:1 8:2 7:2 6:3 4:1 6:2 7:2|8:3 7:1 6:2 4:2 6:4 r:4|5:2 6:2 5:2 3:2 4:2 5:2 4:2 2:2|0:12 r:4",
+};
+
 const pat = (lista) => ({notes: lista.map(([t, d, p, v = 80]) => ({pitches: Array.isArray(p) ? p : [p],
   points: [{tick: t, pitchBend: 0, volume: v}, {tick: t + d, pitchBend: 0, volume: Math.max(0, v - 30)}]}))});
 const uniq = (arr) => { const pats = [], seq = []; for (const p of arr) { const k = JSON.stringify(p); let i = pats.findIndex(q => JSON.stringify(q) === k); if (i < 0) { pats.push(p); i = pats.length - 1; } seq.push(i + 1); } return {pats, seq}; };

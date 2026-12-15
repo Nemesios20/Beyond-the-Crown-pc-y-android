@@ -275,6 +275,17 @@ func _olas(e: int) -> Array:
 			{"x": 980, "e": ["forjador", "lanzaascuas", "forjador", "lanzaascuas", "lanzaascuas"]},
 			{"x": 1280, "e": ["villano"], "jefe": "villano"},
 		]
+	# 0.8.7 · en Mareluz, corsarios y lanzadagas del puerto
+	if Juego.heroe.get("villano", {}).get("reino", "") == "Mareluz":
+		if Juego.prueba:
+			Juego.partida["soldados_reino"] = int(Juego.partida.get("soldados_reino", 0)) + 15
+		return [
+			{"x": 100, "e": ["corsario", "lanzadagas", "maton"]},
+			{"x": 380, "e": ["corsario", "corsario", "lanzadagas", "maton"]},
+			{"x": 680, "e": ["lanzadagas", "corsario", "lanzadagas", "orco"]},
+			{"x": 980, "e": ["corsario", "lanzadagas", "corsario", "corsario", "lanzadagas"]},
+			{"x": 1280, "e": ["villano"], "jefe": "villano"},
+		]
 	return [
 		{"x": 100, "e": ["maton", "maton", "maton"]},
 		{"x": 380, "e": ["maton", "goblin", "maton", "goblin"]},

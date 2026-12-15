@@ -101,6 +101,9 @@ func cielo_llegada() -> Array:
 			# 0.8.6 · en Cenizal, el cielo naranja y humeante del volcán
 			if Juego.heroe.get("villano", {}).get("reino", "") == "Cenizal":
 				return [Color("#3a2030"), Color("#f0905a")]
+			# 0.8.7 · en Mareluz, el cielo azul tropical que se vuelve dorado
+			if Juego.heroe.get("villano", {}).get("reino", "") == "Mareluz":
+				return [Color("#1a6ac0"), Color("#ffd8a0")]
 			return [Color("#1a0812"), Color("#8a3a30")]
 	return [Color("#0e0824"), Color("#6a3a8a")]
 

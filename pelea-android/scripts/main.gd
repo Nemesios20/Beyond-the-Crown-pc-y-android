@@ -345,8 +345,8 @@ func _captura(que: String) -> void:
 			pelear(8)
 		"entrada_camina":
 			pelear(0)
-		"reino_aurenmark", "reino_valderach", "reino_isla", "reino_cenizal":
-			var nom_r: String = {"reino_aurenmark": "Aurenmark", "reino_valderach": "Valderach", "reino_isla": "Isla Brumosa", "reino_cenizal": "Cenizal"}[que]
+		"reino_aurenmark", "reino_valderach", "reino_isla", "reino_cenizal", "reino_mareluz":
+			var nom_r: String = {"reino_aurenmark": "Aurenmark", "reino_valderach": "Valderach", "reino_isla": "Isla Brumosa", "reino_cenizal": "Cenizal", "reino_mareluz": "Mareluz"}[que]
 			Juego.heroe["villano"]["reino"] = nom_r
 			var rc = ReinoCine.new()
 			rc.reino = nom_r
@@ -389,6 +389,18 @@ func _captura(que: String) -> void:
 		"ruinas_cenizal":
 			Juego.heroe["villano"]["reino"] = "Cenizal"
 			pelear(2)
+		"marenos":
+			var pmz = Pelea.new()
+			pmz.mini = {"olas": [{"x": 0, "e": ["corsario", "lanzadagas", "corsario", "lanzadagas"]}], "fondo": 2, "titulo": "Gente de Mareluz", "vida": 1.0}
+			Juego.heroe["villano"]["reino"] = "Mareluz"
+			_cambiar(pmz)
+		"ruinas_mareluz":
+			Juego.heroe["villano"]["reino"] = "Mareluz"
+			pelear(2)
+		"paso_mareluz":
+			Juego.heroe["villano"]["reino"] = "Mareluz"
+			Juego.partida["incognito"] = true
+			dialogo(Historia.paso_frontera().slice(2), 11, titulo)
 		"paso_cenizal":
 			Juego.heroe["villano"]["reino"] = "Cenizal"
 			Juego.partida["incognito"] = true
@@ -1170,6 +1182,7 @@ func _escenas_galeria() -> Array:
 			["Llegada a Valderach", func(): _cine_reino("Valderach", galeria)],
 			["Llegada a Isla Brumosa", func(): _cine_reino("Isla Brumosa", galeria)],
 			["Llegada a Cenizal", func(): _cine_reino("Cenizal", galeria)],
+			["Llegada a Mareluz", func(): _cine_reino("Mareluz", galeria)],
 			["Rumbo al reino del villano", func(): dialogo(Historia.rumbo_reino(), 4, galeria)],
 			["El paso de la frontera (de incógnito)", func():
 				Juego.partida["incognito"] = true

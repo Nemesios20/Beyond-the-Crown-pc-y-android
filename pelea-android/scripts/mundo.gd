@@ -140,7 +140,8 @@ const INFO_REINOS := {
 		"rumbo": "Allí la niebla nunca se levanta del todo. Los pescadores dicen que en las noches más cerradas se oyen voces entre las piedras de las colinas."},
 	"Cenizal": {"capital": "Ascuaria", "bandera": ["#2a1a22", "#ff8040", "#e8c8a0"],
 		"rumbo": "Viven a los pies del Monte Brasa, un volcán que nunca duerme del todo. La tierra es tan rica que todo crece... y tiembla casi cada semana."},
-	"Mareluz": {"capital": "", "bandera": ["#1a5a7a", "#f0d060", "#f4efe4"], "rumbo": ""},
+	"Mareluz": {"capital": "Puerto Coral", "bandera": ["#1a5a7a", "#f0d060", "#f4efe4"],
+		"rumbo": "Es el puerto más antiguo de los cinco reinos: barcos de todas partes, calles de piedra de coral y música hasta tarde. Dicen que su vieja fortaleza nunca cayó... hasta la guerra."},
 }
 const MOTIVOS := ["recuperar una reliquia que le robaron a su reino", "vengar una invasión de hace cien años",
 	"cobrar la deuda de los magos que murieron alzando los muros", "llevarse las Magic Canes a su propio reino",

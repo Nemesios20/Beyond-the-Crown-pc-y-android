@@ -5,18 +5,20 @@ extends "res://scripts/epilogo.gd"
 ##   Valderach  (inspirado en los Alpes suizos): picos nevados, lagos, chozas de madera y minas
 ##   Isla Brumosa (inspirado en Irlanda): acantilados, colinas verdes, puertos de colores y niebla
 ##   Cenizal    (inspirado en Nápoles y el Vesubio): un volcán, una bahía y casas de colores apiñadas
+##   Mareluz    (inspirado en la Zona Colonial de Santo Domingo): puerto, calles de piedra y una fortaleza
 
 var reino := "Aurenmark"
 
 ## Los reinos que ya tienen su cinemática (los demás llegan en las próximas versiones)
 ## 0.8.5 · vas de incógnito: capa de viaje marrón y la vara escondida
 const VIAJERO := {"viajero": true}
-const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal"]
+const LISTOS := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal", "Mareluz"]
 const LEMAS := {
 	"Aurenmark": "El reino de los campos dorados",
 	"Valderach": "El reino de las cumbres de cristal",
 	"Isla Brumosa": "El reino que la niebla esconde",
 	"Cenizal": "El reino a los pies del fuego",
+	"Mareluz": "El reino del puerto más antiguo",
 }
 
 func _ready() -> void:
@@ -42,6 +44,10 @@ func _planos() -> Array:
 			r = [["cen_bahia", 4.5, "Siguiendo el rastro de {V}, llegas a Cenizal: una bahía azul, y detrás, enorme, el Monte Brasa echando humo."],
 				["cen_capital", 4.0, "Ascuaria, la capital, sube por la ladera: callejones estrechos, ropa tendida de balcón a balcón, cúpulas y olor a pan recién hecho."],
 				["cen_ruinas", 3.5, "Y bajo el volcán, la ciudad antigua que la ceniza enterró. Allí tiene {V} a {F}."]]
+		"Mareluz":
+			r = [["mar_puerto", 4.5, "Siguiendo el rastro de {V}, llegas a Mareluz: un mar turquesa, palmeras y barcos de vela de todos los reinos en el puerto."],
+				["mar_capital", 4.0, "Puerto Coral, la capital: calles de piedra, casas de colores con balcones de madera, una catedral dorada y música en cada esquina."],
+				["mar_ruinas", 3.5, "Y junto a la desembocadura del río, la vieja fortaleza de coral, en ruinas. Allí tiene {V} a {F}."]]
 	for k in r.size():
 		r[k][2] = Historia.f(r[k][2])
 	return r
@@ -74,6 +80,9 @@ func _draw() -> void:
 		"cen_bahia": _cen_bahia(w, hh)
 		"cen_capital": _cen_capital(w, hh)
 		"cen_ruinas": _cen_ruinas(w, hh)
+		"mar_puerto": _mar_puerto(w, hh)
+		"mar_capital": _mar_capital(w, hh)
+		"mar_ruinas": _mar_ruinas(w, hh)
 	# el nombre del reino, grande, en el primer plano
 	if n == 0:
 		var a: float = clamp((t - 0.4) / 0.6, 0.0, 1.0)
@@ -558,3 +567,112 @@ func _cen_ruinas(w: float, hh: float) -> void:
 		var y := hh - fposmod(total * (30.0 + (k % 4) * 10.0) + k * 23.0, hh)
 		draw_circle(Vector2(x, y), 1.5, Color(1.0, 0.6 + (k % 3) * 0.1, 0.2, 0.8))
 	_persona("heroe", Vector2(w * 0.2, hh * 0.98), 3.2, "quieto", 1, VIAJERO)
+
+# ---------------------------------------------------------
+# Mareluz
+# ---------------------------------------------------------
+func _palmera(base: Vector2, e: float, mece: float) -> void:
+	var top := base + Vector2(10 * e + mece, -60 * e)
+	draw_line(base, top, Color("#8a6a42"), 4 * e)
+	for k in 7:
+		var ang := -PI + k * PI / 6 + mece * 0.02
+		var punta := top + Vector2(cos(ang) * 30 * e, sin(ang) * 10 * e + 14 * e)
+		draw_line(top, top + (punta - top) * 0.5 + Vector2(0, -6 * e), Color("#2a8a3a"), 3 * e)
+		draw_line(top + (punta - top) * 0.5 + Vector2(0, -6 * e), punta, Color("#2a8a3a"), 3 * e)
+	draw_circle(top + Vector2(2, 4) * e, 3 * e, Color("#6a4a2a"))
+
+func _velero(c: Vector2, e: float, vela: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-30, 0) * e, c + Vector2(30, 0) * e, c + Vector2(22, 10) * e, c + Vector2(-22, 10) * e]), Color("#6a4226"))
+	draw_line(c + Vector2(0, 0) * e, c + Vector2(0, -50) * e, Color("#4a2e1a"), 2 * e)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-2, -46) * e, c + Vector2(-22, -8) * e, c + Vector2(-2, -8) * e]), vela)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(2, -46) * e, c + Vector2(20, -12) * e, c + Vector2(2, -12) * e]), vela.darkened(0.08))
+	draw_rect(Rect2(c + Vector2(0, -52) * e, Vector2(8, 4) * e), Color("#1a5a7a"))
+
+func _mar_puerto(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#1a6ac0"), Color("#ffd8a0"))
+	var pan := t * 16.0
+	draw_circle(Vector2(w * 0.8, hh * 0.25), 22, Color("#fff4c0"))
+	# el mar turquesa con olas brillantes
+	draw_rect(Rect2(0, hh * 0.52, w, hh * 0.48), Color("#2aa8b8"))
+	for k in 16:
+		var y := hh * 0.54 + k * 9.0
+		var x := fposmod(k * 77.0 - total * 18.0, w + 60) - 30
+		draw_line(Vector2(x, y), Vector2(x + 36, y), Color("#c8f8f8", 0.7), 1.5)
+	for k in 3:
+		var bx := fposmod(k * 230.0 + 80 - pan, w + 120) - 60
+		_velero(Vector2(bx, hh * 0.62 + k * 10 + sin(total * 1.4 + k) * 2), 1.0 + k * 0.25, [Color("#f4efe4"), Color("#f0e0c0"), Color("#ffffff")][k])
+	# la playa y las palmeras
+	draw_colored_polygon(PackedVector2Array([Vector2(0, hh), Vector2(0, hh * 0.84), Vector2(w * 0.45, hh * 0.9), Vector2(w, hh * 0.86), Vector2(w, hh)]), Color("#f0dca8"))
+	for k in 3:
+		_palmera(Vector2(w * (0.08 + k * 0.4), hh * 0.92), 1.3, sin(total * 1.2 + k) * 3.0)
+	_persona("heroe", Vector2(w * 0.32, hh * 0.98), 2.6, "quieto", 1)
+
+func _mar_capital(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#3a8ad8"), Color("#fff0c8"))
+	var zoom: float = 1.0 + t * 0.03
+	var c := Vector2(w / 2, hh * 0.86)
+	# la catedral de piedra dorada al fondo
+	var cat := Rect2(c.x - 70 * zoom, c.y - 190 * zoom, 140 * zoom, 190 * zoom)
+	draw_rect(cat, Color("#e0c088"))
+	draw_rect(Rect2(c.x - 26 * zoom, c.y - 230 * zoom, 52 * zoom, 44 * zoom), Color("#e0c088"))
+	draw_circle(Vector2(c.x, c.y - 120 * zoom), 18 * zoom, Color("#b89058"))
+	draw_circle(Vector2(c.x, c.y - 120 * zoom), 12 * zoom, Color("#4a3a2a"))
+	draw_rect(Rect2(c.x - 18 * zoom, c.y - 70 * zoom, 36 * zoom, 70 * zoom), Color("#4a3a2a"))
+	draw_circle(Vector2(c.x, c.y - 70 * zoom), 18 * zoom, Color("#4a3a2a"))
+	# casas coloniales de colores a los lados, con balcones de madera y portones grandes
+	var colores := [Color("#f0d0a0"), Color("#e8a8a0"), Color("#a8d0c0"), Color("#f0e0b8"), Color("#d8b8e0"), Color("#f4c080")]
+	for lado in [-1, 1]:
+		for k in 3:
+			var bx: float = c.x + lado * (100 + k * 110) * zoom - (110 * zoom if lado < 0 else 0)
+			var col: Color = colores[(k * 2 + (1 if lado > 0 else 0)) % colores.size()]
+			draw_rect(Rect2(bx, c.y - 150 * zoom, 110 * zoom, 150 * zoom), col)
+			draw_rect(Rect2(bx, c.y - 150 * zoom, 110 * zoom, 8 * zoom), col.darkened(0.25))
+			# balcón de madera con ventanas altas
+			draw_rect(Rect2(bx + 10 * zoom, c.y - 112 * zoom, 90 * zoom, 6 * zoom), Color("#6a4226"))
+			for v in 3:
+				draw_rect(Rect2(bx + (16 + v * 30) * zoom, c.y - 138 * zoom, 18 * zoom, 26 * zoom), Color("#3a6a5a"))
+				draw_line(Vector2(bx + (16 + v * 30) * zoom, c.y - 106 * zoom), Vector2(bx + (16 + v * 30) * zoom, c.y - 112 * zoom), Color("#6a4226"), 2)
+			# el portón grande
+			draw_rect(Rect2(bx + 38 * zoom, c.y - 70 * zoom, 34 * zoom, 70 * zoom), Color("#5a3418"))
+			draw_circle(Vector2(bx + 55 * zoom, c.y - 70 * zoom), 17 * zoom, Color("#5a3418"))
+			# buganvillas
+			for f in 8:
+				draw_circle(Vector2(bx + (6 + f * 13) * zoom, c.y - (100 - (f % 3) * 4) * zoom), 3 * zoom, Color("#e040a0"))
+	# la calle de adoquines
+	draw_rect(Rect2(0, c.y, w, hh - c.y), Color("#b8a888"))
+	for k in 30:
+		draw_rect(Rect2(fposmod(k * 47.0, w), c.y + 4 + (k % 4) * 8, 14, 5), Color("#a89878"))
+	# notas de música que flotan desde una ventana
+	for k in 5:
+		var y := fposmod(total * 30.0 + k * 22.0, 110.0)
+		var x := c.x + 150 * zoom + sin(total * 2 + k) * 12
+		draw_circle(Vector2(x, c.y - 140 * zoom - y), 3, Color(0.2, 0.15, 0.1, 1.0 - y / 110.0))
+		draw_line(Vector2(x + 3, c.y - 140 * zoom - y), Vector2(x + 3, c.y - 152 * zoom - y), Color(0.2, 0.15, 0.1, 1.0 - y / 110.0), 1.5)
+
+func _mar_ruinas(w: float, hh: float) -> void:
+	_cielo(w, hh, Color("#0e1a3a"), Color("#a04a5a"))
+	var acerca: float = 1.0 + t * 0.06
+	var c := Vector2(w * 0.55, hh * 0.68)
+	draw_circle(Vector2(w * 0.85, hh * 0.2), 16, Color("#f4ecc8"))
+	# el río y el mar de noche
+	draw_rect(Rect2(0, hh * 0.68, w, hh), Color("#1a3a4a"))
+	for k in 10:
+		draw_line(Vector2(fposmod(k * 90.0 + total * 8.0, w), hh * 0.72 + k * 8.0), Vector2(fposmod(k * 90.0 + total * 8.0, w) + 30, hh * 0.72 + k * 8.0), Color("#6a9ab8", 0.5), 1.5)
+	# la fortaleza de coral: muralla y torre cuadrada
+	var coral := Color("#8a7a5a")
+	draw_rect(Rect2(c + Vector2(-130, -40) * acerca, Vector2(240, 44) * acerca), coral)
+	for k in 12:
+		if k != 4 and k != 9:
+			draw_rect(Rect2(c + Vector2(-130 + k * 20, -48) * acerca, Vector2(12, 8) * acerca), coral)
+	draw_rect(Rect2(c + Vector2(-40, -120) * acerca, Vector2(56, 84) * acerca), coral.darkened(0.1))
+	for k in 4:
+		draw_rect(Rect2(c + Vector2(-40 + k * 15, -128) * acerca, Vector2(9, 8) * acerca), coral.darkened(0.1))
+	draw_rect(Rect2(c + Vector2(-18, -96) * acerca, Vector2(12, 16) * acerca), Color(1.0, 0.4, 0.3, 0.6 + 0.4 * sin(total * 3)))
+	# antorchas en la muralla
+	for k in 3:
+		var p := c + Vector2(-100 + k * 90, -34) * acerca
+		draw_circle(p, 3 + sin(total * 9 + k), Color(1.0, 0.7, 0.3, 0.9))
+	# palmeras negras delante
+	_palmera(Vector2(w * 0.08, hh * 0.98), 1.6, sin(total) * 3.0)
+	_palmera(Vector2(w * 0.9, hh * 0.98), 1.4, sin(total + 1) * 3.0)
+	_persona("heroe", Vector2(w * 0.22, hh * 0.98), 3.2, "quieto", 1, VIAJERO)

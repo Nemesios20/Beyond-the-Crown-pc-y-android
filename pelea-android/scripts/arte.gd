@@ -1533,6 +1533,67 @@ func cenizano(tipo: String, pose: String, fase: int) -> ImageTexture:
 	cache[clave] = t
 	return t
 
+## 0.8.7 · La gente de Mareluz que sirve al villano: corsarios y lanzadagas del puerto.
+## Camisa blanca suelta, fajín azul mar (el color de su bandera) y pañuelo en la cabeza.
+## El corsario: un sable curvo y rápido. El lanzadagas: un cinturón lleno de cuchillos que tira de lejos.
+func mareno(tipo: String, pose: String, fase: int) -> ImageTexture:
+	fase = posmod(fase, 2)
+	var clave := "mareno|%s|%s|%d" % [tipo, pose, fase]
+	if cache.has(clave):
+		return cache[clave]
+	var img := _img(34, 30)
+	var piel := Color("#a86a48") if tipo == "corsario" else Color("#7a4a32")
+	var camisa := Color("#f4efe4")
+	var azul := Color("#1a5a7a")
+	var oro := Color("#f0d060")
+	var paso := 1 if (pose == "camina" and fase == 1) else 0
+	var bx := 11
+	# pantalón remangado y pies descalzos o con sandalias
+	_r(img, bx + 2 - paso, 22, 3, 5, Color("#4a3a2a"))
+	_r(img, bx + 7 + paso, 22, 3, 5, Color("#4a3a2a"))
+	_r(img, bx + 2 - paso, 27, 3, 2, piel)
+	_r(img, bx + 7 + paso, 27, 3, 2, piel)
+	# camisa blanca suelta con el fajín azul
+	_r(img, bx + 1, 13, 10, 9, camisa)
+	_r(img, bx + 1, 13, 2, 9, Color("#c8c0b0"))
+	_r(img, bx + 5, 13, 2, 3, piel)
+	_r(img, bx, 19, 12, 3, azul)
+	_r(img, bx - 1, 20, 2, 5, azul)
+	# cara y pañuelo en la cabeza
+	_r(img, bx + 3, 7, 7, 5, piel)
+	_p(img, bx + 8, 9, BORDE)
+	_r(img, bx + 2, 4, 9, 3, Color("#c83a3a") if tipo == "corsario" else azul)
+	_r(img, bx + 1, 6, 2, 3, Color("#c83a3a") if tipo == "corsario" else azul)
+	if tipo == "corsario":
+		_p(img, bx + 9, 10, oro)          # un pendiente de oro
+		var hoja := Color("#d0d4dc")
+		if pose == "ataque":
+			# el sablazo hacia delante, en arco
+			_r(img, bx + 9, 15, 4, 2, piel)
+			_linea(img, Vector2(bx + 13, 15), Vector2(bx + 22, 11), hoja, 2)
+			_p(img, bx + 23, 10, Color.WHITE)
+			_r(img, bx + 12, 14, 2, 3, oro)
+		else:
+			# el sable en alto, listo
+			_r(img, bx + 10, 14, 2, 4, piel)
+			_r(img, bx + 10, 13, 3, 2, oro)
+			_linea(img, Vector2(bx + 12, 12), Vector2(bx + 16, 3), hoja, 2)
+			_p(img, bx + 17, 2, hoja)
+	else:
+		# cinturón de cuchillos cruzado en el pecho
+		_linea(img, Vector2(bx + 2, 13), Vector2(bx + 10, 20), Color("#5a3a22"))
+		for k in 3:
+			_p(img, bx + 4 + k * 2, 15 + k * 2, Color("#d0d4dc"))
+		if pose in ["magia", "ataque"]:
+			_r(img, bx + 9, 13, 5, 2, piel)
+			_linea(img, Vector2(bx + 14, 13), Vector2(bx + 19, 12), Color("#d0d4dc"))
+		else:
+			_r(img, bx + 10, 15, 2, 4, piel)
+	_contorno(img)
+	var t := _tex(img)
+	cache[clave] = t
+	return t
+
 func goblin(pose: String, fase: int) -> ImageTexture:
 	fase = posmod(fase, 2)
 	var clave := "goblin|%s|%d" % [pose, fase]
@@ -2494,6 +2555,7 @@ func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
 ##   Valderach: verde pino, una montaña blanca de tres picos y una estrella de plata
 ##   Isla Brumosa: verde mar oscuro, una torre redonda blanca y tres olas debajo
 ##   Cenizal: granate casi negro, un volcán naranja con una chispa dorada encima
+##   Mareluz: azul mar, una rosa de los vientos dorada y borde blanco
 func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 	var cs: Array = Mundo.INFO_REINOS.get(reino, {}).get("bandera", ["#444444", "#dddddd", "#888888"])
 	var fondo_c := Color(cs[0])
@@ -2521,6 +2583,15 @@ func bandera(img: Image, x: int, y: int, w: int, h: int, reino: String) -> void:
 			_p(img, cx, cy - 6, borde.lightened(0.3))
 			_r(img, cx - 1, cy - 6, 3, 1, borde.lightened(0.3))
 			_r(img, cx, cy - 7, 1, 3, borde.lightened(0.3))
+		"Mareluz":
+			# la rosa de los vientos: cuatro puntas largas y cuatro cortas
+			for k in 5:
+				_p(img, cx, cy - 1 - k, dib); _p(img, cx, cy + 1 + k, dib)
+				_p(img, cx - 1 - k, cy, dib); _p(img, cx + 1 + k, cy, dib)
+			for k in 3:
+				_p(img, cx - 1 - k, cy - 1 - k, dib); _p(img, cx + 1 + k, cy + 1 + k, dib)
+				_p(img, cx + 1 + k, cy - 1 - k, dib); _p(img, cx - 1 - k, cy + 1 + k, dib)
+			_p(img, cx, cy, borde)
 		"Cenizal":
 			# el volcán con su cráter y una chispa que sale
 			for j in 8:
@@ -2879,6 +2950,97 @@ func _medio_cenizal(medio: Image, r: RandomNumberGenerator) -> void:
 	for k in 30:
 		_p(medio, r.randi() % 320, r.randi() % 110, Color("#ff9040") if k % 2 == 0 else Color("#ffd080"))
 
+## 0.8.7 · Mareluz al fondo: el mar Caribe turquesa, un puerto con barcos de vela,
+## palmeras y la ciudad colonial con su catedral de piedra dorada
+func _lejos_mareluz(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
+	for i in 320:
+		for j in 110:
+			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	# el mar turquesa
+	_r(lejos, 0, 74, 320, 36, Color("#2aa8b8"))
+	_r(lejos, 0, 74, 320, 6, Color("#7ad8d8"))
+	for k in 18:
+		_r(lejos, r.randi() % 300, 80 + r.randi() % 28, 9, 1, Color("#b8f0f0"))
+	# barcos de vela en el puerto
+	for bx in [30, 120, 268]:
+		_r(lejos, bx, 80, 26, 5, Color("#6a4226"))
+		_r(lejos, bx + 3, 79, 20, 1, Color("#8a5a32"))
+		_r(lejos, bx + 12, 54, 1, 26, Color("#4a2e1a"))
+		_r(lejos, bx + 5, 58, 7, 12, Color("#f4efe4"))
+		_r(lejos, bx + 14, 60, 7, 12, Color("#f4efe4"))
+		_r(lejos, bx + 12, 52, 5, 3, Color("#1a5a7a"))
+	# la ciudad colonial al otro lado de la bahía: casas bajas de colores y la catedral
+	var colores := [Color("#f0d0a0"), Color("#e8a8a0"), Color("#a8d0c0"), Color("#f0e0b8"), Color("#d8b8e0")]
+	for k in 20:
+		var cx := 150 + k * 6
+		var alto := 8 + (k * 5) % 7
+		_r(lejos, cx, 74 - alto, 6, alto, colores[k % colores.size()])
+		_r(lejos, cx, 74 - alto, 6, 1, Color("#b06a4a"))
+	_r(lejos, 196, 44, 22, 30, Color("#e0c088"))
+	_r(lejos, 200, 36, 6, 8, Color("#e0c088"))
+	_elipse(lejos, 207, 52, 4, 5, Color("#4a3a2a"))
+	# palmeras
+	for px in [12, 96, 240, 304]:
+		for j in 26:
+			_p(lejos, px + j / 6, 100 - j, Color("#7a5a3a"))
+		var top := Vector2(px + 4, 74)
+		for k in 6:
+			var ang := -PI + k * PI / 5
+			_linea(lejos, top, top + Vector2(cos(ang) * 10, sin(ang) * 4 + 4), Color("#2a8a3a"))
+
+## 0.8.7 · Las ruinas en Mareluz: una fortaleza colonial de piedra de coral junto al mar,
+## con su torre cuadrada, cañones viejos, arcos de un convento caído y buganvillas
+func _medio_mareluz(medio: Image, r: RandomNumberGenerator) -> void:
+	var coral := Color("#d8c098")
+	var coral_o := Color("#a89068")
+	# la muralla gruesa de la fortaleza, inclinada, con troneras
+	for x in range(0, 200):
+		var alto := 64 + int(sin(x * 0.04) * 3.0)
+		if x > 120 and x < 146:
+			alto = 22 + (x % 5)
+		_r(medio, x, 130 - alto, 1, alto, coral)
+		if (x / 3) % 9 == 0:
+			_r(medio, x, 130 - alto + 4, 1, alto - 4, coral_o)
+	for k in 5:
+		_r(medio, 10 + k * 22, 84, 8, 5, Color("#3a2a22"))
+	# cañones viejos asomando por las troneras
+	for k in 3:
+		_r(medio, 18 + k * 44, 85, 10, 3, Color("#3a3a40"))
+		_p(medio, 28 + k * 44, 86, Color("#1a1a20"))
+	# la torre del homenaje, cuadrada y maciza
+	_r(medio, 40, 8, 48, 66, coral.lightened(0.05))
+	_r(medio, 40, 8, 8, 66, coral_o)
+	for m in 6:
+		_r(medio, 40 + m * 9, 2, 6, 6, coral.lightened(0.05))
+	_r(medio, 58, 30, 10, 16, Color("#3a2a22"))
+	_elipse(medio, 63, 30, 5, 5, Color("#3a2a22"))
+	# los arcos del convento en ruinas, a la derecha
+	for k in 3:
+		var ax := 210 + k * 34
+		_r(medio, ax, 52, 34, 78, coral_o.lightened(0.1))
+		_elipse(medio, ax + 17, 72, 11, 11, Color(0, 0, 0, 0))
+		_r(medio, ax + 6, 72, 22, 58, Color(0, 0, 0, 0))
+	_r(medio, 278, 40, 30, 14, Color(0, 0, 0, 0))
+	# buganvillas fucsia trepando por los muros
+	for k in 60:
+		var bx2 := r.randi() % 320
+		var by := 40 + r.randi() % 70
+		if medio.get_pixel(bx2, by).a > 0.5:
+			_p(medio, bx2, by, Color("#e040a0") if k % 3 else Color("#ff70c0"))
+	# palmeras delante
+	for px in [180, 300]:
+		for j in 70:
+			_r(medio, px + j / 12, 130 - j, 3, 1, Color("#8a6a42"))
+		var top := Vector2(px + 6, 60)
+		for k in 7:
+			var ang := -PI + k * PI / 6
+			_linea(medio, top, top + Vector2(cos(ang) * 22, sin(ang) * 8 + 10), Color("#2a8a3a"), 2)
+	# estandarte rasgado del reino, con su bandera inventada
+	_r(medio, 150, 40, 2, 76, Color("#4a3a2a"))
+	bandera(medio, 152, 42, 18, 26, "Mareluz")
+	_p(medio, 169, 67, Color(0, 0, 0, 0))
+	_p(medio, 168, 67, Color(0, 0, 0, 0))
+
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
@@ -2898,6 +3060,7 @@ func fondo(etapa: int) -> Dictionary:
 	var valderach: bool = reino == "Valderach" and etapa == 2
 	var isla: bool = reino == "Isla Brumosa" and etapa == 2
 	var cenizal: bool = reino == "Cenizal" and etapa == 2
+	var mareluz: bool = reino == "Mareluz" and etapa == 2
 	var ciudad: bool = etapa == 3 and clase == "Clase normal"
 	var mansion: bool = etapa == 3 and clase == "Noble"
 	if cache.has(clave):
@@ -2968,6 +3131,10 @@ func fondo(etapa: int) -> Dictionary:
 				# Cenizal: atardecer naranja con humo, el volcán oscuro y el suelo de ceniza
 				cielo_a = Color("#3a2030"); cielo_b = Color("#f0905a")
 				lejos_c = Color("#4a3438"); suelo_a = Color("#5a5250"); suelo_b = Color("#7a6e6a")
+			elif mareluz:
+				# Mareluz: cielo tropical muy azul que se vuelve dorado, y suelo de adoquines de piedra
+				cielo_a = Color("#1a6ac0"); cielo_b = Color("#ffd8a0")
+				lejos_c = Color("#2a8a5a"); suelo_a = Color("#9a8a72"); suelo_b = Color("#b8a888")
 	# cielo
 	var cielo := _img(1, 120)
 	for j in 120:
@@ -3039,6 +3206,8 @@ func fondo(etapa: int) -> Dictionary:
 		_lejos_isla(lejos, r, lejos_c)
 	if cenizal:
 		_lejos_cenizal(lejos, r, lejos_c)
+	if mareluz:
+		_lejos_mareluz(lejos, r, lejos_c)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -3239,7 +3408,9 @@ func fondo(etapa: int) -> Dictionary:
 				_medio_isla(medio, r)
 			if cenizal:
 				_medio_cenizal(medio, r)
-			for k in (0 if aurenmark or valderach or isla or cenizal else 7):
+			if mareluz:
+				_medio_mareluz(medio, r)
+			for k in (0 if aurenmark or valderach or isla or cenizal or mareluz else 7):
 				var x := k * 46 + r.randi() % 14
 				var alto := r.randi_range(50, 100)
 				var roto := r.randi_range(0, 12)
@@ -3319,6 +3490,14 @@ func fondo(etapa: int) -> Dictionary:
 			_p(suelo, tx, ty + 1, Color("#8ac870"))
 		for k in 3:
 			_r(suelo, r.randi() % 28, 8 + r.randi() % 56, 4, 2, Color("#9a9a90"))
+	if mareluz:
+		# adoquines viejos de piedra, con arena y alguna flor caída
+		for j in range(0, 70, 7):
+			for i in range(-3 + (j / 7 % 2) * 5, 32, 10):
+				_r(suelo, i, j, 9, 6, suelo_b)
+				_r(suelo, i, j + 6, 9, 1, suelo_a.darkened(0.15))
+		for k in 3:
+			_p(suelo, r.randi() % 32, 4 + r.randi() % 64, Color("#e040a0"))
 	if cenizal:
 		# ceniza gris con piedrecitas de lava y algún trozo de mosaico
 		for k in 14:
