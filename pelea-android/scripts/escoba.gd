@@ -5,8 +5,8 @@ extends "res://scripts/partida_cine.gd"
 ## Esquiva pájaros, rocas y los rayos del castillo, y recoge estrellas.
 ## No se puede perder: si algo te golpea, se te caen estrellas.
 
-const DURA := 45.0            # segundos que dura el vuelo
-const META_ESTRELLAS := 30    # con estas estrellas, el viento te bendice
+const DURA := 45.0            # segundos que dura el vuelo al castillo (los otros viajes duran 30)
+const META_ESTRELLAS := 30    # con estas estrellas, el viento te bendice (20 en los viajes cortos)
 const VEL_SUBIR := 260.0      # lo rápido que sube y baja tu escoba
 
 var destino := "castillo"     # a dónde vas (para el texto del final)
@@ -36,7 +36,7 @@ func _ready() -> void:
 	var e: Dictionary = Mundo.ESCUELAS[h["escuela"]]
 	ropa = e["color"]
 	adorno = e["claro"]
-	planos = [["juego", DURA, ""]]
+	planos = [["juego", dura(), ""]]
 	rng.seed = 7 if Juego.prueba else int(Time.get_ticks_msec())
 	y_heroe = size.y * 0.45
 	y_objetivo = y_heroe
@@ -75,7 +75,21 @@ func _ready() -> void:
 
 ## Cuánto del viaje llevas, de 0 a 1
 func avance() -> float:
-	return clamp(t / DURA, 0.0, 1.0)
+	return clamp(t / dura(), 0.0, 1.0)
+
+## 0.8.1 · El viaje al castillo es el más largo; a las ruinas y a la frontera se llega antes
+func dura() -> float:
+	return DURA if destino == "castillo" else 30.0
+
+func meta() -> int:
+	return META_ESTRELLAS if destino == "castillo" else 20
+
+## Los colores del cielo: [arriba al salir, abajo al salir, arriba al llegar, abajo al llegar]
+func cielo_llegada() -> Array:
+	match destino:
+		"frontera": return [Color("#1a2238"), Color("#7a8aa8")]
+		"ruinas": return [Color("#1a0812"), Color("#8a3a30")]
+	return [Color("#0e0824"), Color("#6a3a8a")]
 
 func _process(delta: float) -> void:
 	total += delta
@@ -98,7 +112,7 @@ func _process(delta: float) -> void:
 	_mover_cosas(delta)
 	_choques()
 	contador.text = "★ %d" % estrellas
-	if t >= DURA:
+	if t >= dura():
 		_terminar_vuelo()
 	queue_redraw()
 
@@ -152,7 +166,7 @@ func _aparecer(delta: float) -> void:
 	if t_aparecer <= 0.0 and u < 0.95:
 		# cada vez salen más seguido
 		t_aparecer = lerp(1.5, 0.75, u) * rng.randf_range(0.8, 1.2)
-		var tipo := "pajaro" if u < 0.55 or rng.randf() < 0.4 else "roca"
+		var tipo := "pajaro" if u < 0.55 or rng.randf() < 0.4 or destino != "castillo" else "roca"
 		var y := rng.randf_range(_arriba(), _abajo())
 		var vel := Vector2(-rng.randf_range(190, 260) - u * 80.0, 0)
 		objetos.append({"tipo": tipo, "pos": Vector2(size.x + 30, y), "vel": vel, "t": 0.0, "vivo": true, "base": y, "fase": rng.randf() * TAU})
@@ -164,7 +178,7 @@ func _aparecer(delta: float) -> void:
 		for k in fila:
 			objetos.append({"tipo": "estrella", "pos": Vector2(size.x + 30 + k * 34, y2), "vel": Vector2(-200, 0), "t": 0.0, "vivo": true, "base": y2, "fase": k * 0.6})
 	# en la última parte, el castillo se defiende con rayos morados
-	if u > 0.62 and u < 0.95 and t_rayo <= 0.0:
+	if destino == "castillo" and u > 0.62 and u < 0.95 and t_rayo <= 0.0:
 		t_rayo = rng.randf_range(2.6, 3.8)
 		var yr := rng.randf_range(_arriba() + 20, _abajo() - 20)
 		objetos.append({"tipo": "rayo", "pos": Vector2(size.x * 0.5, yr), "vel": Vector2.ZERO, "t": -1.0, "vivo": true, "base": yr, "fase": 0.0})
@@ -232,9 +246,9 @@ func _terminar_vuelo() -> void:
 		return
 	terminado = true
 	t_fin = 0.0
-	aviso.text = "¡Llegaste al castillo del cielo!" if destino == "castillo" else "¡Llegaste!"
+	aviso.text = {"castillo": "¡Llegaste al castillo del cielo!", "frontera": "¡Llegaste al Gran Muro!", "ruinas": Historia.f("¡Llegaste a las ruinas de {REINO}!")}.get(destino, "¡Llegaste!")
 	aviso.modulate.a = 1.0
-	if estrellas >= META_ESTRELLAS:
+	if estrellas >= meta():
 		aviso.text += "\n%d estrellas: el viento te llena de fuerza." % estrellas
 		Juego.partida["viento"] = true
 		Juego.logro("viento")
@@ -244,6 +258,13 @@ func _terminar_vuelo() -> void:
 		Juego.logro("intacto")
 	Juego.partida["vuelo_estrellas"] = estrellas
 	Juego.partida["vuelos"] = int(Juego.partida.get("vuelos", 0)) + 1
+	var dests: Array = Juego.partida.get("vuelos_dest", [])
+	dests.append(destino)
+	Juego.partida["vuelos_dest"] = dests
+	# 0.8.1 · sin cortes: en la pelea que viene llegas volando y te bajas de la escoba
+	# (en el castillo ya aterrizaste en la cinemática, y Garran te espera en la terraza)
+	if destino != "castillo":
+		Juego.partida["entrada"] = "escoba"
 	Sonido.tocar("logro", 1.0)
 
 func _cerrar() -> void:
@@ -277,8 +298,9 @@ func _draw() -> void:
 	var off := Vector2(randf_range(-3, 3), randf_range(-3, 3)) * (sacudida / 0.35) if sacudida > 0 else Vector2.ZERO
 	draw_set_transform(off)
 	# el cielo cambia: atardecer, cielo alto y la noche morada del castillo
-	var arriba: Color = Color("#f08060").lerp(Color("#2a4a9a"), clamp(u * 2.2, 0.0, 1.0)).lerp(Color("#0e0824"), clamp((u - 0.55) * 2.4, 0.0, 1.0))
-	var abajo: Color = Color("#ffe0a0").lerp(Color("#c0d8ff"), clamp(u * 2.2, 0.0, 1.0)).lerp(Color("#6a3a8a"), clamp((u - 0.55) * 2.4, 0.0, 1.0))
+	var fin_c: Array = cielo_llegada()
+	var arriba: Color = Color("#f08060").lerp(Color("#2a4a9a"), clamp(u * 2.2, 0.0, 1.0)).lerp(fin_c[0], clamp((u - 0.55) * 2.4, 0.0, 1.0))
+	var abajo: Color = Color("#ffe0a0").lerp(Color("#c0d8ff"), clamp(u * 2.2, 0.0, 1.0)).lerp(fin_c[1], clamp((u - 0.55) * 2.4, 0.0, 1.0))
 	for k in 24:
 		draw_rect(Rect2(-10, hh * k / 24.0 - 1, w + 20, hh / 24.0 + 2), arriba.lerp(abajo, k / 23.0))
 	if u > 0.5:
@@ -292,7 +314,11 @@ func _draw() -> void:
 		draw_rect(Rect2(-10, bajo + 20, w + 20, hh), Color("#3a4a2a"))
 	# el castillo aparece al fondo y se acerca
 	if u > 0.55:
-		_castillo_lejos(w, hh, clamp((u - 0.55) / 0.45, 0.0, 1.0))
+		var cerca: float = clamp((u - 0.55) / 0.45, 0.0, 1.0)
+		match destino:
+			"frontera": _muro_lejos(w, hh, cerca)
+			"ruinas": _ruinas_lejos(w, hh, cerca)
+			_: _castillo_lejos(w, hh, cerca)
 	# nubes de fondo (lentas) y de abajo (rápidas)
 	for k in 6:
 		var x := fposmod(k * 150 - total * 40.0, w + 200) - 100
@@ -300,7 +326,7 @@ func _draw() -> void:
 	if u > 0.2:
 		for k in 9:
 			var x2 := fposmod(k * 110 - total * 220.0, w + 200) - 100
-			_nube(Vector2(x2, hh - 10 + (k % 3) * 10), 100 + (k % 4) * 20, Color(1, 1, 1, 0.85).lerp(Color("#8a6aa8"), clamp((u - 0.55) * 2.0, 0.0, 1.0)))
+			_nube(Vector2(x2, hh - 10 + (k % 3) * 10), 100 + (k % 4) * 20, Color(1, 1, 1, 0.85).lerp(Color(fin_c[1], 0.95).lightened(0.15), clamp((u - 0.55) * 2.0, 0.0, 1.0)))
 	# líneas de velocidad
 	for k in 10:
 		var y := 30.0 + k * 31
@@ -308,6 +334,10 @@ func _draw() -> void:
 		draw_line(Vector2(x3, y), Vector2(x3 + 36, y), Color(1, 1, 1, 0.35), 2)
 	# los compañeros vuelan detrás de ti
 	var comp := [["mentor", Vector2(w * 0.1, hh * 0.22), MORADO], ["rival", Vector2(w * 0.08, hh * 0.66), Color("#c03040")], ["defensor", Vector2(w * 0.16, hh * 0.84), ORO_LUZ]]
+	if destino == "frontera":
+		comp[2] = ["amigo", Vector2(w * 0.16, hh * 0.84), Color("#60c080")]
+	elif destino == "ruinas":
+		comp.resize(2)   # tu amigo es a quien vas a rescatar
 	for c in comp:
 		if not Juego.heroe.get(c[0], {}).is_empty() or c[0] == "mentor":
 			_escoba(c[1] + Vector2(0, sin(total * 1.3 + c[1].y) * 8), 1.2, c[0] if not Juego.heroe.get(c[0], {}).is_empty() else "", c[2])
@@ -337,7 +367,7 @@ func _draw() -> void:
 	draw_circle(Vector2(bx + bw, 8), 4, MORADO)
 	draw_circle(Vector2(bx + bw * u, 18), 5, Color.WHITE)
 	# la meta de estrellas
-	var lleno: float = clamp(float(estrellas) / META_ESTRELLAS, 0.0, 1.0)
+	var lleno: float = clamp(float(estrellas) / meta(), 0.0, 1.0)
 	draw_rect(Rect2(12, 42, 80, 5), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(12, 42, 80 * lleno, 5), ORO_LUZ if lleno < 1.0 else Color("#ffffff"))
 	if terminado:
@@ -355,16 +385,36 @@ func _estrella(c: Vector2, r: float, giro: float, a: float = 1.0) -> void:
 	draw_colored_polygon(pts, Color(ORO_LUZ, a))
 	draw_circle(c, r * 0.25, Color(1, 1, 1, a))
 
-## Un pájaro oscuro que bate las alas
+## Un pájaro del villano: cuerpo redondo, cabeza con pico, cola en abanico y alas grandes que baten
 func _pajaro(c: Vector2, tt: float) -> void:
-	var ala := sin(tt * 14.0) * 10.0
-	var cuerpo := Color("#2a2030")
-	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, 0), c + 1.7 * Vector2(6, -4), c + 1.7 * Vector2(12, 0), c + 1.7 * Vector2(6, 4)]), cuerpo)
-	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-4, -1), c + 1.7 * Vector2(2, -1), c + 1.7 * Vector2(-2, -4 - ala)]), cuerpo.lightened(0.15))
-	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-4, 1), c + 1.7 * Vector2(2, 1), c + 1.7 * Vector2(-6, 4 + ala * 0.6)]), cuerpo)
-	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, 0), c + 1.7 * Vector2(-18, -4), c + 1.7 * Vector2(-17, 3)]), cuerpo)
-	draw_rect(Rect2(c + 1.7 * Vector2(-11, -2), Vector2(3, 3)), Color("#ff5040"))   # ojo rojo: es un pájaro del villano
-	draw_colored_polygon(PackedVector2Array([c + 1.7 * Vector2(-12, -1), c + 1.7 * Vector2(-16, 0), c + 1.7 * Vector2(-12, 1)]), Color("#e0a020"))
+	var e := 1.6
+	var f := sin(tt * 11.0)            # 1 = alas arriba, -1 = alas abajo
+	var plumas := Color("#3a2c44")
+	var oscuro := Color("#221a2c")
+	var panza := Color("#6a5a74")
+	var P := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * e
+	# ala de atrás (más oscura)
+	draw_colored_polygon(PackedVector2Array([P.call(-3, -2), P.call(4, -2), P.call(8, -3 - 11 * f), P.call(1, -4 - 13 * f), P.call(-4, -3 - 8 * f)]), oscuro)
+	# cola en abanico
+	draw_colored_polygon(PackedVector2Array([P.call(6, -1), P.call(14, -5), P.call(15, 0), P.call(14, 5), P.call(6, 2)]), oscuro)
+	draw_line(P.call(7, 0), P.call(14, -3), plumas, 1.0)
+	draw_line(P.call(7, 1), P.call(14, 3), plumas, 1.0)
+	# cuerpo redondo con la panza más clara
+	var cuerpo := PackedVector2Array()
+	for k in 12:
+		var a := TAU * k / 12.0
+		cuerpo.append(P.call(cos(a) * 8.0, sin(a) * 4.5))
+	draw_colored_polygon(cuerpo, plumas)
+	draw_colored_polygon(PackedVector2Array([P.call(-6, 1), P.call(5, 1), P.call(3, 4), P.call(-4, 4)]), panza)
+	# cabeza, pico y ojo rojo (son los pájaros del villano)
+	draw_circle(P.call(-9, -2), 4.2 * e, plumas)
+	draw_colored_polygon(PackedVector2Array([P.call(-12, -3), P.call(-17, -1.5), P.call(-12, 0)]), Color("#e0a020"))
+	draw_circle(P.call(-10, -3), 1.2 * e, Color("#ff5040"))
+	# ala de delante, con las puntas de las plumas
+	var punta: Vector2 = P.call(6, -4 - 14 * f)
+	draw_colored_polygon(PackedVector2Array([P.call(-4, -1), P.call(3, -1), punta, P.call(-1, -4 - 11 * f), P.call(-6, -3 - 7 * f)]), plumas.lightened(0.12))
+	for k in 3:
+		draw_line(punta, punta + Vector2(-3 - k * 2, (2 + k) * (1.0 if f > 0 else -1.0)) * e, oscuro, 1.5)
 
 ## Un pedazo de roca negra que se desprendió del castillo
 func _roca(c: Vector2, tt: float) -> void:
@@ -408,3 +458,42 @@ func _castillo_lejos(w: float, hh: float, cerca: float) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - ancho / 2 - 3, c.y + 18 * esc - alto), Vector2(x, c.y + 18 * esc - alto - 26 * esc), Vector2(x + ancho / 2 + 3, c.y + 18 * esc - alto)]), Color("#120a1a", a))
 		draw_rect(Rect2(x - 2, c.y + 18 * esc - alto + 12 * esc, 4, 7 * esc), Color(MORADO, a * (0.6 + 0.4 * sin(total * 3 + x))))
 	draw_circle(Vector2(c.x + 8 * esc, c.y + 18 * esc - 176 * esc), (10 + 3 * sin(total * 4)) * esc, Color(MORADO, 0.5 * a))
+
+## 0.8.1 · El Gran Muro de la frontera al fondo, que crece mientras te acercas
+func _muro_lejos(w: float, hh: float, cerca: float) -> void:
+	var a: float = clamp(cerca * 3.0, 0.0, 1.0)
+	var base: float = hh * (0.9 - cerca * 0.12)
+	var alto: float = 26.0 + cerca * 44.0
+	var piedra := Color("#4a4a58", a)
+	draw_rect(Rect2(-10, base - alto, w + 20, alto + hh), piedra)
+	# almenas y torres
+	for k in 20:
+		draw_rect(Rect2(k * 34.0 - fposmod(total * 8.0, 34.0), base - alto - 8, 18, 8), piedra)
+	for k in 4:
+		var x := w * (0.2 + k * 0.25)
+		draw_rect(Rect2(x - 14, base - alto - 40, 28, 40), Color("#3a3a48", a))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 18, base - alto - 40), Vector2(x, base - alto - 62), Vector2(x + 18, base - alto - 40)]), Color("#2a2a38", a))
+		draw_rect(Rect2(x - 3, base - alto - 30, 6, 8), Color(ORO_LUZ, a * (0.6 + 0.4 * sin(total * 2 + k))))
+	# las grietas del otro lado, con luz verde
+	for k in 3:
+		var x2 := w * (0.3 + k * 0.22)
+		draw_line(Vector2(x2, base - alto), Vector2(x2 + 8, base - alto + 20), Color(0.4, 1.0, 0.6, a * 0.7), 2)
+		draw_line(Vector2(x2 + 8, base - alto + 20), Vector2(x2 + 2, base - alto + 38), Color(0.4, 1.0, 0.6, a * 0.7), 2)
+
+## 0.8.1 · Las ruinas del reino del villano: torres rotas sobre una colina, bajo un cielo rojo
+func _ruinas_lejos(w: float, hh: float, cerca: float) -> void:
+	var a: float = clamp(cerca * 3.0, 0.0, 1.0)
+	var esc: float = 0.5 + cerca * 0.6
+	var c := Vector2(w * (0.92 - cerca * 0.22), hh * 0.82)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-220, 60) * esc, c + Vector2(-90, -20) * esc, c + Vector2(90, -24) * esc, c + Vector2(220, 60) * esc]), Color("#2a1418", a))
+	for tw in [[-70, 90, 26, 0.0], [-20, 140, 32, 0.4], [40, 70, 24, -0.3], [85, 110, 22, 0.2]]:
+		var x: float = c.x + tw[0] * esc
+		var top: float = c.y - 20 * esc - tw[1] * esc
+		var ancho: float = tw[2] * esc
+		# la parte de arriba está rota, en diagonal
+		draw_colored_polygon(PackedVector2Array([Vector2(x - ancho / 2, c.y - 20 * esc), Vector2(x - ancho / 2, top + tw[3] * 20 * esc), Vector2(x, top - 8 * esc), Vector2(x + ancho / 2, top - tw[3] * 20 * esc), Vector2(x + ancho / 2, c.y - 20 * esc)]), Color("#1a0c10", a))
+		draw_rect(Rect2(x - 2, top + 14 * esc, 4, 6 * esc), Color("#ff6040", a * (0.5 + 0.5 * sin(total * 3 + x))))
+	# humo que sube
+	for k in 5:
+		var y := fposmod(-total * 20.0 + k * 30.0, 150.0)
+		draw_circle(Vector2(c.x - 20 * esc + sin(total + k) * 10, c.y - 160 * esc - y), 10 + y * 0.12, Color(0.2, 0.1, 0.12, a * 0.35 * (1.0 - y / 150.0)))

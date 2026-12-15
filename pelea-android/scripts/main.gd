@@ -333,6 +333,17 @@ func _captura(que: String) -> void:
 		"pelea_mascota":
 			Juego.partida["mascota"] = true
 			pelear(0)
+		"escoba_frontera", "escoba_ruinas":
+			Juego.asegurar_traidor()
+			var vf = Escoba.new()
+			vf.piloto = true
+			vf.destino = que.substr(7)
+			add_child(vf)
+		"entrada_escoba":
+			Juego.partida["entrada"] = "escoba"
+			pelear(8)
+		"entrada_camina":
+			pelear(0)
 		"jefe_golem", "jefe_examinador", "jefe_mercader", "jefe_guardian", "jefe_capitan", "jefe_caudillo", "jefe_prefecto":
 			# v0.7.10 · para ver los ataques propios de cada jefe
 			var tj: String = que.substr(5)
@@ -1091,6 +1102,8 @@ func _escenas_galeria() -> Array:
 			["Antes de partir: el juramento", func(): _cine_partida("juramento", galeria)],
 			["El vuelo al castillo", func(): _cine_partida("vuelo", galeria)],
 			["Vuelo en escoba (se juega)", func(): _vuelo_escoba("castillo", galeria)],
+			["Vuelo a la frontera (se juega)", func(): _vuelo_escoba("frontera", galeria)],
+			["Vuelo a las ruinas (se juega)", func(): _vuelo_escoba("ruinas", galeria)],
 			["Garran: antes de pelear", func(): dialogo(Historia.mano1_intro(), 10, galeria)],
 			["Garran cambia de forma", func(): _cine_partida("transforma", galeria)],
 			["Garran: al caer", func(): dialogo(Historia.mano1_fin(true), 10, galeria)],
@@ -2027,6 +2040,11 @@ func epilogo() -> void:
 
 ## Tercer año: la frontera. Allí la Magic Cane te habla y una vara maldita te tienta.
 func _tercer_ano() -> void:
+	# 0.8.1 · la frontera también está lejos: el viaje en escoba hasta el Gran Muro
+	if not modo_prueba and not Juego.partida.get("vuelo_frontera", false):
+		Juego.partida["vuelo_frontera"] = true
+		_vuelo_escoba("frontera", _tercer_ano)
+		return
 	dialogo(Historia.tercer_ano(), 8, func():
 		dialogo(Historia.vara_maldita(), 8, func(): pelear(8)))
 
@@ -2065,6 +2083,11 @@ func _prueba(n: int) -> void:
 
 ## Capítulo 6: antes de las ruinas, si nadie confía en ti, el villano te tienta
 func _antes_ruinas() -> void:
+	# 0.8.1 · las ruinas están lejos, en el reino del villano: se llega en escoba
+	if not modo_prueba and not Juego.partida.get("vuelo_ruinas", false):
+		Juego.partida["vuelo_ruinas"] = true
+		_vuelo_escoba("ruinas", _antes_ruinas)
+		return
 	var l := Historia.antes_ruinas()
 	if l.is_empty():
 		pelear(2)
@@ -2466,7 +2489,7 @@ func _nueva_historia_prueba() -> void:
 
 func _registrar_prueba(fin: Array) -> void:
 	var h: Dictionary = Juego.heroe
-	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false) and not Juego.partida.get("derrota_final", false), "derrota_final": Juego.partida.get("derrota_final", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "cine_villano": Juego.partida.get("cine_villano", 0), "cine_camara": Juego.partida.get("cine_camara", 0), "semana": Juego.partida.get("semana_hecha", false), "practica": Juego.partida.has("practica"), "mano1": Juego.partida.has("mano1_1") and Juego.partida.has("mano1_2"), "mano2": Juego.partida.has("mano2_1") and Juego.partida.has("mano2_2"), "vf": Juego.partida.has("final_1") and Juego.partida.has("final_2"), "cane_libre": Juego.partida.get("cane_libre", false), "cines_partida": Juego.partida.get("cines_partida", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", []), "maldita": Juego.partida.get("maldita", -1), "sucesos": Juego.partida.get("sucesos", []).size(), "frontera": Juego.ETAPA_FRONTERA in Juego.partida.get("orden", []), "rindio_en": Juego.partida.get("rindio_en", ""), "reintentos": Juego.partida.get("reintentos", 0), "visita": Juego.partida.get("visita_hecha", false), "sacrificio": Juego.partida.get("sacrificio", ""), "cine_malditas": Juego.partida.get("cine_malditas", 0), "mascota": Juego.partida.get("mascota", false), "mascota_ataques": Juego.partida.get("mascota_ataques", 0), "mascota_en_solo": Juego.partida.get("mascota_en_solo", 0), "vuelos": Juego.partida.get("vuelos", 0), "vuelo_estrellas": Juego.partida.get("vuelo_estrellas", 0)})
+	informe.append({"escuela": h["escuela"], "lineas": h["lineas"], "magia": h["magia"], "caidas": Juego.partida["caidas"], "kos": Juego.partida["kos"], "vida_min": snappedf(Juego.partida.get("vida_min", 1.0), 0.01), "final": fin[0], "logros": nuevos_logros.size(), "jefes": Juego.partida.get("jefes_revisados", 0), "fallos_jefe": Juego.partida.get("fallos_jefe", 0), "atascos": Juego.partida.get("atascos", 0), "aliado_dist_media": snappedf(Juego.partida.get("aliado_suma", 0.0) / max(1, Juego.partida.get("aliado_muestras", 0)), 0.1), "aliado_dist_max": snappedf(Juego.partida.get("aliado_max", 0.0), 0.1), "rotos": Juego.partida.get("rotos", 0), "recogidos": Juego.partida.get("recogidos", 0), "remates": Juego.partida.get("remates", 0), "rayo": Juego.partida.get("rayo_golpes", 0), "rayos": Juego.partida.get("rayos", 0), "rayo_vacio": Juego.partida.get("rayo_vacio", 0), "rayo_fallos": Juego.partida.get("rayo_fallos", 0), "duelos": Juego.partida.get("duelos", 0), "duelos_ganados": Juego.partida.get("duelos_ganados", 0), "camino": Juego.partida.get("camino", "normal"), "aliado": Juego.partida.get("aliado", "amigo2"), "pruebas": int(Juego.partida.get("prueba1", false)) + int(Juego.partida.get("prueba2", false)), "final_t": fin[0], "fallos_solo": Juego.partida.get("fallos_solo", 0), "campeones": Juego.partida.get("campeones_vistos", 0), "orden": Juego.partida.get("orden", []), "derrota": Juego.partida.get("derrota", false) and not Juego.partida.get("derrota_final", false), "derrota_final": Juego.partida.get("derrota_final", false), "torneo_perdido": Juego.partida.get("torneo_perdido", false), "fallos_color": Juego.partida.get("fallos_color", 0), "fallos_quema": Juego.partida.get("fallos_quema", 0), "muestras_color": Juego.partida.get("muestras_color", 0), "fallos_texto": Juego.partida.get("fallos_texto", 0), "cine_vara": Juego.partida.get("cine_vara", 0), "cine_villano": Juego.partida.get("cine_villano", 0), "cine_camara": Juego.partida.get("cine_camara", 0), "semana": Juego.partida.get("semana_hecha", false), "practica": Juego.partida.has("practica"), "mano1": Juego.partida.has("mano1_1") and Juego.partida.has("mano1_2"), "mano2": Juego.partida.has("mano2_1") and Juego.partida.has("mano2_2"), "vf": Juego.partida.has("final_1") and Juego.partida.has("final_2"), "cane_libre": Juego.partida.get("cane_libre", false), "cines_partida": Juego.partida.get("cines_partida", 0), "tres_desde_inicio": Juego.partida.get("tres_desde_inicio", false), "piel_ok": h.get("piel_ok", false), "invocar_ok": h.get("invocar_ok", false), "qte_piel": Juego.partida.get("qte_piel", false), "qte_invocar": Juego.partida.get("qte_invocar", false), "qte_rendido": Juego.partida.get("qte_rendido", 0), "qte_segunda": Juego.partida.get("qte_segunda", false), "desperto": h.get("desperto", false), "poder_antes": Juego.partida.get("poder_antes", 0), "llego_mercado": 5 in Juego.partida.get("orden", []), "maldita": Juego.partida.get("maldita", -1), "sucesos": Juego.partida.get("sucesos", []).size(), "frontera": Juego.ETAPA_FRONTERA in Juego.partida.get("orden", []), "rindio_en": Juego.partida.get("rindio_en", ""), "reintentos": Juego.partida.get("reintentos", 0), "visita": Juego.partida.get("visita_hecha", false), "sacrificio": Juego.partida.get("sacrificio", ""), "cine_malditas": Juego.partida.get("cine_malditas", 0), "mascota": Juego.partida.get("mascota", false), "mascota_ataques": Juego.partida.get("mascota_ataques", 0), "mascota_en_solo": Juego.partida.get("mascota_en_solo", 0), "vuelos": Juego.partida.get("vuelos", 0), "vuelo_estrellas": Juego.partida.get("vuelo_estrellas", 0), "vuelos_dest": Juego.partida.get("vuelos_dest", []), "entradas_escoba": Juego.partida.get("entradas_escoba", 0), "entradas_camina": Juego.partida.get("entradas_camina", 0)})
 	print("HISTORIA ", historias_prueba + 1, ": ", JSON.stringify(informe[-1]))
 	print("MEMORIA: estatica=%.1f MB objetos=%d recursos=%d nodos=%d texturas_video=%.1f MB cache_arte=%d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Arte.cache.size() if "cache" in Arte else -1])
 	historias_prueba += 1
@@ -2647,7 +2670,7 @@ func _registrar_prueba(fin: Array) -> void:
 			var ok_m1: bool = r_en == "garran" or x["mano1"] == debe4
 			var ok_m2: bool = (r_en == "garran" and not x["mano2"]) or r_en == "sorel" or x["mano2"] == debe4
 			var ok_vf: bool = (r_en in ["garran", "sorel"] and not x["vf"]) or r_en == "final" or x["vf"] == debe4
-			var cines_min := 7 + int(x["cane_libre"])
+			var cines_min := 8 + int(x["cane_libre"])  # v0.8.0: el vuelo son dos cinemáticas (despegue y llegada)
 			var llego: bool = debe4 and r_en == ""
 			if not (ok_m1 and ok_m2 and ok_vf) or (llego and (x["cines_partida"] < cines_min or (x["reintentos"] == 0 and x["cines_partida"] != cines_min))):
 				mano_ok = false
@@ -2675,9 +2698,16 @@ func _registrar_prueba(fin: Array) -> void:
 		print("PRUEBA VARAS MALDITAS Y ANIMAL: cinemática de las malditas bien en todas = %s; %d historias con animal mágico, %d ataques suyos, 0 en duelos uno contra uno -> %s" % [mal_ok, con_masc.size(), golpes_m, "OK" if mal_ok and masc_ok else "FALLO"])
 		# v0.8.0 · el vuelo en escoba se juega una vez en cada historia que llega al castillo
 		var con_vuelo := informe.filter(func(x): return x["vuelos"] > 0)
-		var vuelo_ok: bool = informe.all(func(x): return x["vuelos"] == (1 if (x["mano1"] or x["rindio_en"] == "garran") else 0))
-		var est_txt: Array = con_vuelo.map(func(x): return x["vuelo_estrellas"])
-		print("PRUEBA ESCOBA: %d vuelos jugados (uno por historia que llega al castillo); estrellas recogidas %s -> %s" % [con_vuelo.size(), est_txt, "OK" if vuelo_ok else "FALLO"])
+		# v0.8.1 · también se vuela a la frontera y a las ruinas, y tras esos vuelos se entra a la pelea en escoba
+		var vuelo_ok: bool = informe.all(func(x): return x["vuelos_dest"].count("castillo") == (1 if (x["mano1"] or x["rindio_en"] == "garran") else 0) and x["vuelos_dest"].count("frontera") == (1 if x["frontera"] else 0) and x["vuelos_dest"].count("ruinas") == (1 if 2 in x["orden"] else 0) and x["entradas_escoba"] == x["vuelos_dest"].size() - x["vuelos_dest"].count("castillo") and x["entradas_camina"] > 0)
+		var n_vuelos := 0
+		var n_esc := 0
+		var n_cam := 0
+		for x in informe:
+			n_vuelos += x["vuelos_dest"].size()
+			n_esc += x["entradas_escoba"]
+			n_cam += x["entradas_camina"]
+		print("PRUEBA ESCOBA: %d vuelos jugados (frontera, ruinas y castillo); %d peleas empezaron bajando de la escoba y %d entrando a pie -> %s" % [n_vuelos, n_esc, n_cam, "OK" if vuelo_ok else "FALLO"])
 		print("PRUEBA CASTILLO: %d historias llegaron al castillo (sus cinemáticas, las dos formas de Garran, las dos de Sorel y las dos del villano); %d veces se levantó para repetir un combate, %d se rindieron -> %s" % [con_mano, reint_total, rendidos_castillo, "OK" if mano_ok else "FALLO"])
 		print("PRUEBA SEMANA: %d historias pasaron la semana de entrenamiento (con su práctica), solo las del camino normal -> %s" % [con_sem, "OK" if sem_ok else "FALLO"])
 		print("PRUEBA CÁMARA DE LAS VARAS: %d cinemáticas del robo, solo tras vencer al subordinado por el camino normal -> %s" % [con_cam, "OK" if cam_ok else "FALLO"])

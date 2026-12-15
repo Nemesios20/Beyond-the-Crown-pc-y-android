@@ -66,6 +66,12 @@ var cine = null  # remate cinematográfico en curso (la pelea se detiene)
 ## Si caes no hay que reintentar: la historia sigue con el resultado malo.
 var mini: Dictionary = {}
 var aviso_despertar := false
+## 0.8.1 · Entrada sin cortes: el héroe (y quien venga con él) llega caminando o en escoba
+## hasta su sitio, y la pelea empieza ahí mismo.
+const ENTRADA_DUR := 1.7
+var entrada := ""            # "", "camina" o "escoba"
+var entrada_t := 0.0
+var entrantes: Array = []    # [actor, desde, hasta, escoba (Node2D o null)]
 
 func _ready() -> void:
 	etapa = Juego.etapa if mini.is_empty() else int(mini.get("fondo", 4))
@@ -122,6 +128,7 @@ func _ready() -> void:
 				if is_instance_valid(heroe) and heroe.vida > 0:
 					heroe.vida = 1
 					heroe.recibir(9999, 1, 50, true, null))
+	_preparar_entrada()
 	_crear_ui()
 	if not mini.is_empty():
 		# si la pelea empieza con un jefe cayendo del cielo, su llegada ya dice quién es
@@ -309,6 +316,9 @@ func _process(delta: float) -> void:
 	if cine != null:
 		if cine is Llegada:
 			_animar_llegada(delta)
+		return
+	if entrada_t > 0.0:
+		_animar_entrada(delta)
 		return
 	if Juego.prueba:
 		_bot()
@@ -694,6 +704,93 @@ func _animar_llegada(delta: float) -> void:
 			o.actualizar_sprite()
 	_actualizar_efectos(delta)
 	_camara(delta)
+
+## 0.8.1 · Prepara la entrada: los capítulos se entran caminando; tras un vuelo, en escoba
+func _preparar_entrada() -> void:
+	entrada = str(Juego.partida.get("entrada", ""))
+	Juego.partida.erase("entrada")
+	if entrada == "" and mini.is_empty():
+		entrada = "camina"
+	if entrada == "":
+		return
+	entrada_t = ENTRADA_DUR
+	var k := 0
+	for a in [heroe, aliado, mascota]:
+		if a == null or not is_instance_valid(a):
+			continue
+		var hasta: Vector2 = a.p
+		var desde := Vector2(hasta.x - 150.0 - k * 26.0, hasta.y)
+		var esc: Node2D = null
+		if entrada == "escoba" and a.tipo != "mascota":
+			esc = _dibujo_escoba(a)
+		entrantes.append([a, desde, hasta, esc])
+		a.p = desde
+		a.actualizar_sprite()
+		k += 1
+	if Juego.prueba:
+		Juego.partida["entradas_" + entrada] = int(Juego.partida.get("entradas_" + entrada, 0)) + 1
+
+## Una escoba sencilla debajo de los pies del personaje (palo y paja)
+func _dibujo_escoba(a) -> Node2D:
+	var n := Node2D.new()
+	var palo := Line2D.new()
+	palo.points = PackedVector2Array([Vector2(-11, 0), Vector2(11, -2)])
+	palo.width = 2.0
+	palo.default_color = Color("#8a5a30")
+	n.add_child(palo)
+	var paja := Polygon2D.new()
+	paja.polygon = PackedVector2Array([Vector2(-11, -3), Vector2(-19, -5), Vector2(-19, 4), Vector2(-11, 2)])
+	paja.color = Color("#d8b060")
+	n.add_child(paja)
+	a.add_child(n)
+	return n
+
+func _animar_entrada(delta: float) -> void:
+	entrada_t = max(0.0, entrada_t - delta)
+	var u: float = 1.0 - entrada_t / ENTRADA_DUR
+	for e in entrantes:
+		var a = e[0]
+		if not is_instance_valid(a):
+			continue
+		var anda: float = clamp(u / 0.8, 0.0, 1.0)
+		if entrada == "escoba":
+			# baja planeando y se posa: la escoba desaparece en chispas al tocar el suelo
+			var suave: float = 1.0 - pow(1.0 - anda, 2.0)
+			a.p = e[1].lerp(e[2], suave)
+			a.z = 70.0 * (1.0 - suave) + sin(u * 9.0) * 2.0 * (1.0 - anda)
+			if e[3] != null and is_instance_valid(e[3]):
+				e[3].position = Vector2(0, -round(a.z) * 1.0)
+				e[3].rotation = -0.12 * (1.0 - anda)
+				if anda >= 1.0:
+					a.z = 0.0
+					onda(a.p, Color("#ffe0a0"), 24.0, 0.35, 0.35)
+					for k in 6:
+						_chispa(a.p + Vector2(randf_range(-10, 10), -2), Color("#ffd65a"))
+					Sonido.tocar("aterriza", 1.0)
+					e[3].queue_free()
+					e[3] = null
+			if a.estado != "quieto":
+				a._estado("quieto")
+		else:
+			a.p = e[1].lerp(e[2], anda)
+			var quiere := "camina" if anda < 1.0 else "quieto"
+			if a.estado != quiere:
+				a._estado(quiere)
+		a.dir = 1
+		a.anim_t += delta
+		a.actualizar_sprite()
+	_actualizar_efectos(delta)
+	_camara(delta)
+	if entrada_t <= 0.0:
+		for e in entrantes:
+			if is_instance_valid(e[0]):
+				e[0].p = e[2]
+				e[0].z = 0.0
+				e[0]._estado("quieto")
+				e[0].actualizar_sprite()
+				if e[3] != null and is_instance_valid(e[3]):
+					e[3].queue_free()
+		entrantes.clear()
 
 ## En las peleas cortas los enemigos tienen menos vida
 func _ajustar_mini(a) -> void:
