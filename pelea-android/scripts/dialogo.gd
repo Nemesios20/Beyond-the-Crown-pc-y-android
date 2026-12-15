@@ -219,13 +219,13 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 	var ex2 := {}
 	if q == "rival":
 		ex2["enfadado"] = true
-	if q in ["mentor", "defensor"]:
+	if q in ["mentor", "defensor", "visitante"]:
 		ex2["insignia"] = Color("#ffd700")
 	ex2.merge(cara, true)
 	var titulo: String = p.get("nombre", "?")
 	if q == "mentor":
 		titulo += " · Visionario Divino"
-	elif q == "defensor":
+	elif q in ["defensor", "visitante"]:
 		titulo += " · " + str(p.get("puesto", "Visionario Divino"))
 	else:
 		titulo += " · " + esc["corto"]

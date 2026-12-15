@@ -29,11 +29,11 @@ static func f(t: String) -> String:
 	}
 	# dónde creciste: aldea, ciudad o mansión (según tu clase)
 	rep.merge(lugar(str(h.get("clase", ""))))
-	for k in ["amigo", "amigo2", "rival", "mentor", "villano", "defensor", "traidor"]:
+	for k in ["amigo", "amigo2", "rival", "mentor", "villano", "defensor", "traidor", "visitante"]:
 		var p: Dictionary = h.get(k, {})
 		if p.is_empty():
 			continue
-		var tag: String = {"amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}", "villano": "{V}", "defensor": "{DEF}", "traidor": "{T}"}[k]
+		var tag: String = {"amigo": "{F}", "amigo2": "{F2}", "rival": "{R}", "mentor": "{M}", "villano": "{V}", "defensor": "{DEF}", "traidor": "{T}", "visitante": "{VX}"}[k]
 		rep[tag] = p.get("nombre", "")
 		if p.has("escuela") and Mundo.ESCUELAS.has(p["escuela"]):
 			rep[tag.replace("}", "ESC}")] = Mundo.ESCUELAS[p["escuela"]]["corto"]
@@ -44,6 +44,9 @@ static func f(t: String) -> String:
 		rep["{TPUESTO}"] = h["traidor"]["puesto"]
 		rep["{ODEF}"] = "o" if h["defensor"].get("genero", "M") == "M" else "a"
 		rep["{OT}"] = "o" if h["traidor"].get("genero", "M") == "M" else "a"
+	if h.has("visitante"):
+		rep["{VXPUESTO}"] = h["visitante"].get("puesto", "")
+		rep["{OVX}"] = "o" if h["visitante"].get("genero", "M") == "M" else "a"
 	if h.has("villano"):
 		rep["{REINO}"] = h["villano"]["reino"]
 		rep["{MOTIVO}"] = h["villano"]["motivo"]
@@ -819,13 +822,17 @@ static func cima_intro() -> Array:
 		L("heroe", "Sorel me dijo que les mentiste toda la vida. ¿Quién eres?"),
 		L("narrador", "El encapuchado se ríe. Se baja la capucha y se quita la máscara negra."),
 		L("narrador", "Su cara ya no es del todo humana. La piel es gris como la ceniza y está llena de grietas, y por cada grieta sale una luz morada. El pelo se le ha vuelto blanco. Sobre su cabeza flotan esquirlas de cristal negro, como una corona rota."),
-		L("final", "Me conoces. Todo el reino me conoce. Soy {T}, {TPUESTO}. Uno de los ocho que juraron proteger la paz."),
+		L("final", "Me conoces. Todo el reino me conoce. Soy {T}, {TPUESTO}. Uno de los ocho que juraron proteger la paz.")]
+	if Juego.heroe.get("visitante", {}).get("es_traidor", false):
+		r.append(L("heroe", "Tú... Tú viniste a la academia. Me preguntaste si las Magic Canes eligen bien."))
+		r.append(L("final", "Y me dijiste «por algo». Esta noche vas a ver por qué."))
+	r.append_array([
 		L("narrador", "Unos pasos suben corriendo la última escalera. Es {M}, {PUESTO}, sin aliento. Se queda sin palabras al verle."),
 		L("mentor", "¿{T}? ...¿Qué te pasó? ¿Por qué te ves así?"),
 		L("final", "La magia prohibida no es gratis. Cada hechizo que aprendí me quemó un poco más por dentro. Esto es lo que queda."),
 		L("final", "Pero no me importa cómo me veo. Ahora tengo más poder que cualquiera de los ocho. Más que tú, {M}."),
 		L("narrador", "{T} cierra el puño. Unas cadenas rojas salen del suelo y atan a {M} contra una columna."),
-		L("final", "Tú mira. Esto es entre {H} y yo.")]
+		L("final", "Tú mira. Esto es entre {H} y yo.")])
 	if Juego.traidor_es_custodio():
 		r.append(L("final", "Me dieron las quince varas para cuidarlas. Durante treinta años las cuidé... y ninguna me eligió jamás."))
 	else:
@@ -845,6 +852,54 @@ static func cima_intro() -> Array:
 ## Las dos peleas contra el villano en la cima: uno contra uno
 const FINAL_A := {"olas": [{"x": 0, "e": ["final"], "jefe": "final"}], "fondo": 10, "titulo": "El último eco: la cima", "vida": 1.0, "cartel": "¡EL VILLANO!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
 const FINAL_B := {"olas": [{"x": 0, "e": ["final2"], "jefe": "final2"}], "fondo": 10, "titulo": "El último eco: la Línea Prohibida", "vida": 1.0, "cartel": "¡FORMA FINAL!", "solo": true, "musica": "cima", "musica_jefe": "cima"}
+
+## v0.7.11 · Un Visionario Divino visita la academia (segundo año). A veces, sin que lo sepas, es el traidor.
+static func visita() -> Array:
+	Juego.asegurar_visitante()
+	var r := [L("narrador", "Una mañana suenan las trompetas del patio. Un carruaje blanco cruza la puerta de la academia: viene un Visionario Divino."),
+		L("narrador", "Es {VX}, {VXPUESTO}. Recorre el patio despacio, mirando a cada alumno. Se para delante de ti."),
+		L("visitante", "Tú eres {H}, ¿verdad? Me han hablado de ti.")]
+	if Juego.heroe["visitante"].get("es_traidor", false):
+		r.append(L("visitante", "Dime una cosa. ¿Crees que las Magic Canes eligen bien a quién darle su poder?"))
+		r.append(L("heroe", "...Supongo que sí. Por algo son las Magic Canes."))
+		r.append(L("visitante", "«Por algo.» Ya. Eso dicen todos."))
+	else:
+		r.append(L("visitante", "Cada año visito las tres academias. Busco a los que algún día podrían sentarse en el Consejo."))
+	r.append(L("visitante", "Tienes un momento. ¿Qué quieres hacer con él?", [["Pedirle un consejo", "visita_consejo"], ["Mostrarle lo que sabes (duelo)", "visita_duelo"]]))
+	return r
+
+## v0.7.11 · Noticias del reino entre capítulos: lo que pasa en el mundo mientras tú creces
+static func noticia(etapa: int) -> Array:
+	var t := ""
+	match etapa:
+		5:
+			t = "NOTICIAS DEL REINO · Se ven luces rojas por la noche sobre las Ruinas de {REINO}. El Consejo de los Ocho dice que no hay nada que temer."
+		6:
+			t = "NOTICIAS DEL REINO · Roban varios libros de la sección prohibida de una biblioteca de Aurenmark. Todos tratan de sellos antiguos. Nadie vio al ladrón."
+		8:
+			t = "NOTICIAS DEL REINO · Los goblins cruzan la Grieta del Norte por primera vez en cien años. El Vigía de Fronteras pide alumnos voluntarios de las tres academias."
+		1:
+			t = "NOTICIAS DEL REINO · Vuelve el Torneo de las Tres Escuelas. Todos hablan de {R}, de {RESC}. Y de ti."
+		9:
+			t = "NOTICIAS DEL REINO · ¡Las quince Magic Canes han desaparecido! El Consejo pide calma. Se busca a un encapuchado con los ojos rojos."
+		_:
+			return []
+	return [L("narrador", t)]
+
+## v0.7.11 · El sacrificio: antes de la cima, el villano te obliga a elegir
+static func sacrificio() -> Array:
+	return [L("narrador", "Subes al salón del medio del castillo. {R} y los Visionarios que entraron contigo ya están ahí, peleando contra las sombras que salen de las paredes."),
+		L("traidor", "{H}. Te estoy esperando arriba. Pero el hechizo está casi terminado."),
+		L("narrador", "El techo cruje. Las columnas empiezan a romperse, y las sombras rodean a {R} y a los Visionarios. Si se cae el techo, quedarán atrapados."),
+		L("traidor", "Puedes salvarlos... o puedes subir antes de que termine. No te da tiempo para las dos cosas."),
+		L("heroe", "...", [["Proteger a tus compañeros", "sacrificio_amigos"], ["Ir directo contra el hechizo", "sacrificio_directo"]])]
+
+static func sacrificio_fin() -> Array:
+	if Juego.partida.get("sacrificio", "") == "directo":
+		return [L("narrador", "Llegas arriba con todas tus fuerzas. Pero no puedes dejar de pensar en el ruido de las piedras."),
+			L("heroe", "Aguanta, {R}. Esto lo termino por los dos.")]
+	return [L("narrador", "Mientras peleabas, el hechizo avanzó. Subes la última escalera agotad{O}, con menos vida que nunca."),
+		L("rival", "¡Sube, {H}! Ahora te toca a ti. ¡Y no te atrevas a perder!")]
 
 ## v0.7.10 · Si caes en el castillo nadie viene a salvarte: te levantas y vuelves a empezar ese combate,
 ## o te rindes (y entonces el hechizo se completa)
@@ -893,7 +948,12 @@ static func final_ganado() -> Array:
 	match int(Juego.heroe.get("hijo_villano", 0)):
 		1: r.append(L("final", "Y lo eras tú, {H}. Lo fuiste siempre. Perdóname."))
 		2: r.append(L("final", "Te dejé en una puerta... y mira en quién te convertiste. Sin mí."))
-	r.append(L("narrador", "Llegan los Visionarios que entraron contigo. Le ponen cadenas de luz a {T}, y esta vez no se resiste."))
+	if Juego.partida.get("sacrificio", "") == "directo":
+		r.append(L("narrador", "Llegan los Visionarios que entraron contigo, cubiertos de polvo. Traen a {R} en brazos: está viv{OR}, pero no podrá volver a pelear en mucho tiempo."))
+		r.append(L("rival", "...Te dije que las aguantaba. ¿Ganaste? Bien. Entonces valió la pena."))
+		r.append(L("narrador", "Los Visionarios le ponen cadenas de luz a {T}, y esta vez no se resiste."))
+	else:
+		r.append(L("narrador", "Llegan los Visionarios que entraron contigo, y {R} con ellos. Le ponen cadenas de luz a {T}, y esta vez no se resiste."))
 	r.append(L("defensor", "Se acabó. Las quince vuelven a casa, y tú vas a responder ante el Consejo."))
 	r.append(L("narrador", "Al amanecer, el castillo baja despacio del cielo, como una hoja. Y en la academia, alguien ya está preparando la arena para tu segunda prueba."))
 	return r
@@ -933,7 +993,11 @@ const PELEA_MONSTRUO := {"titulo": "Una criatura en la práctica", "e": ["goblin
 const PELEA_GRIETA := {"titulo": "La anomalía de la frontera", "e": ["diablillo", "goblin", "diablillo"], "vida": 1.0, "fondo": 8}
 const PELEA_RESCATE := {"titulo": "Rescate en la montaña", "e": ["lobo", "lobo", "goblin"], "vida": 1.0, "fondo": 8}
 const PELEA_VARA := {"titulo": "La sombra de la vara maldita", "e": ["tinta", "diablillo", "tinta"], "vida": 1.3, "fondo": 8}
+const PELEA_VISITA := {"e": ["visionario"], "jefe": "visionario", "fondo": 4, "titulo": "Duelo con un Visionario", "vida": 0.8}
+const PELEA_SACRIFICIO := {"e": ["lobo", "lobo", "diablillo", "orco"], "fondo": 10, "titulo": "Salvar a tus compañeros", "vida": 1.0}
 const PELEAS := {
+	"visita_duelo": PELEA_VISITA,
+	"sacrificio_amigos": PELEA_SACRIFICIO,
 	"Entrar a la pelea": PELEA_CALLE,
 	"Enfrentarla con tu magia": PELEA_MONSTRUO,
 	"Competir con ellos": PELEA_CLASE,
@@ -1013,6 +1077,27 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 		"final_razon":
 			Juego.partida["final_razon"] = true
 			return f("Por un momento, la mano de {T} se detiene. «...Demasiado tarde para eso.»") + rel("mentor", 1)
+		"visita_consejo":
+			if Juego.heroe["visitante"].get("es_traidor", false):
+				Juego.partida["visita_pista"] = true
+				return f("{VX} se queda callad{OVX} un momento. «Un consejo: nunca dejes que nadie decida si eres digno. Ni el Consejo... ni una vara.» Te da la espalda y se va. Hay algo en su voz que no te gusta.")
+			return f("{VX} se agacha a tu altura. «La magia no se fuerza. Respira antes de cada golpe, y nunca pelees solo si puedes evitarlo.» Te sirve más de lo que esperabas.") + rel("mentor", 1)
+		"visita_duelo":
+			if gano == 1 or (gano < 0 and randf() < 0.5):
+				Juego.logro("aliado")
+				Juego.partida["visita_gano"] = true
+				return f("{VX} baja la varita y sonríe. «Hacía años que un alumno no me tocaba. Me acordaré de tu nombre, {H}.» Todo el patio te mira.") + rel("mentor", 1)
+			return f("{VX} te ayuda a levantarte. «Bien. Eres valiente. Ahora te falta paciencia.» No ganaste, pero aprendiste algo.")
+		"sacrificio_amigos":
+			Juego.partida["sacrificio"] = "amigos"
+			if gano == 1 or (gano < 0 and randf() < 0.6):
+				Juego.logro("juntos")
+				return f("La última sombra se deshace. {R} y los Visionarios salen de entre las piedras, llenos de polvo pero vivos. Te has cansado mucho... pero nadie se ha quedado atrás.") + rel("rival", 2)
+			Juego.partida["sacrificio_herido"] = true
+			return f("Las sombras te tiran al suelo, pero les das el tiempo justo: {R} y los Visionarios logran salir. Subes la escalera cojeando.") + rel("rival", 1)
+		"sacrificio_directo":
+			Juego.partida["sacrificio"] = "directo"
+			return f("Das la espalda al salón y corres escaleras arriba. Detrás de ti, {R} grita: «¡Vete! ¡Yo las aguanto!». Luego, un estruendo de piedras. Y después, silencio.") + rel("rival", -1)
 		"reintentar":
 			return f("Te limpias la sangre del labio, respiras hondo y te pones en guardia otra vez.")
 		"rendirse":

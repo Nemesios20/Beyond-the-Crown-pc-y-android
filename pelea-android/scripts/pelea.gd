@@ -91,6 +91,8 @@ func _ready() -> void:
 		heroe.dano *= 1.3
 		heroe.vida_max *= 0.8
 	heroe.vida = heroe.vida_max
+	if mini.get("cansado", false):
+		heroe.vida = heroe.vida_max * 0.8
 	if mini.is_empty() and pa.get("enfermo", false):
 		pa["enfermo"] = false
 		heroe.vida = heroe.vida_max * 0.7

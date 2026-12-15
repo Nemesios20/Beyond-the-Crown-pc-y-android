@@ -86,6 +86,8 @@ const LOGROS := [
 	["mano1", "El brazo roto", "Vence a la primera mano del villano en sus dos formas.", false],
 	["mano2", "El velo rasgado", "Vence a la segunda mano del villano en sus dos formas.", false],
 	["final", "Más allá de la Corona", "Vence al villano verdadero en la cima del castillo.", false],
+	["aliado", "Aliado de Visionarios", "Gana el duelo contra el Visionario que visita tu academia.", false],
+	["juntos", "Nadie se queda atrás", "Salva a tus compañeros en el castillo antes de subir a la cima.", false],
 	["libre", "La vara elige", "Tu Magic Cane rompe el hechizo del villano y vuelve a tu mano.", false],
 	["volar", "Sobre las nubes", "Llega en escoba al castillo del cielo.", false],
 	["tercero", "Tercer año", "Termina el capítulo de la frontera.", false],
@@ -435,6 +437,25 @@ func asegurar_traidor() -> void:
 		if heroe["mentor"].get("puesto", "") == Mundo.PUESTOS[0]:
 			heroe["mentor"]["puesto"] = Mundo.PUESTOS[1]
 		_crear_traidor([heroe.get("nombre", "")])
+
+## v0.7.11 · El Visionario que visita la academia. Una de cada tres veces es el traidor (sin capucha, nadie lo sabe aún)
+func asegurar_visitante() -> void:
+	if heroe.has("visitante"):
+		return
+	asegurar_traidor()
+	if rng.randf() < 0.35:
+		var v: Dictionary = heroe["traidor"].duplicate(true)
+		v["es_traidor"] = true
+		heroe["visitante"] = v
+		return
+	var ocupados := [heroe["mentor"].get("puesto", ""), heroe["traidor"]["puesto"], heroe["defensor"]["puesto"]]
+	var libres: Array = Mundo.PUESTOS.filter(func(x): return not x in ocupados)
+	var usados := [heroe.get("nombre", ""), heroe["traidor"]["nombre"], heroe["defensor"]["nombre"], heroe["mentor"].get("nombre", "")]
+	var v2 := npc(["E", "W", "S"][rng.randi() % 3], usados)
+	v2["adulto"] = true
+	v2["lineas"] = 2 + rng.randi() % 2
+	v2["puesto"] = libres[rng.randi() % libres.size()]
+	heroe["visitante"] = v2
 
 ## ¿El traidor es el Gran Custodio?
 func traidor_es_custodio() -> bool:

@@ -8,7 +8,7 @@ const Y_MAX := 172.0
 const ESCALA := 1.5
 
 ## Los jefes y minijefes (tienen barra de vida y escena de remate)
-const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b", "mano2", "mano2b", "final", "final2"]
+const JEFES := ["golem", "rival", "villano", "capitan", "prefecto", "examinador", "campeon", "mercader", "guardian", "caudillo", "traidor", "mano1", "mano1b", "mano2", "mano2b", "final", "final2", "visionario"]
 
 const TIPOS := {
 	"gelatina": {"vida": 30, "vel": 28, "dano": 7, "alcance": 14, "cd": 1.5},
@@ -42,6 +42,7 @@ const TIPOS := {
 	"traidor": {"vida": 400, "vel": 48, "dano": 13, "alcance": 18, "cd": 0.95},
 	# el villano verdadero, sin capucha: primera forma y la forma de la línea prohibida
 	"final": {"vida": 300, "vel": 56, "dano": 12, "alcance": 20, "cd": 0.9},
+	"visionario": {"vida": 170, "vel": 50, "dano": 9, "alcance": 18, "cd": 1.0},
 	"final2": {"vida": 330, "vel": 62, "dano": 13, "alcance": 22, "cd": 0.8},
 	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
 	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
@@ -214,6 +215,15 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 			extra = {"capucha": Color("#4a3020")} if t == "saqueador" else {"capa": Color("#3a1a14"), "enfadado": true}
 			if t == "capitan":
 				nombre = "Capitán de los Saqueadores"
+		"visionario":
+			# v0.7.11 · el Visionario Divino que visita la academia (un duelo de práctica)
+			Juego.asegurar_visitante()
+			ap = Juego.heroe["visitante"]
+			var ev: Dictionary = Mundo.ESCUELAS.get(ap.get("escuela", "E"), Mundo.ESCUELAS["E"])
+			ropa = Color("#ece6da")
+			adorno = ev["claro"]
+			extra = {"capa": ev["color"], "varita": ev["claro"], "insignia": Color("#ffd700")}
+			nombre = "%s, %s" % [ap.get("nombre", ""), ap.get("puesto", "")]
 		"examinador":
 			# el Examinador de los Visionarios: túnica blanca y dorada
 			ap = Juego.apariencia_al_azar()
@@ -308,7 +318,7 @@ func _poner_vara() -> void:
 		extra["varita"] = Color(magia_info[3]) if not magia_info.is_empty() else adorno
 
 func humano() -> bool:
-	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "final", "final2", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
+	return tipo in ["heroe", "aliado", "rival", "villano", "traidor", "final", "final2", "visionario", "maton", "alumno", "examinador", "campeon", "prefecto", "saqueador", "capitan", "carterista", "contrabandista", "mercader"]
 
 func vivo() -> bool:
 	return not muerto and vida > 0
@@ -895,6 +905,17 @@ func _ia(delta: float) -> void:
 				if abs(dy) < 14:
 					_estado("magia")
 					return
+			"visionario":
+				# un Visionario no se esfuerza contigo: aparece a tu lado con un destello, o lanza su magia
+				if rj < 0.4:
+					p.x = obj.p.x - obj.dir * 30
+					p.y = obj.p.y
+					invuln = 0.3
+					pelea.destello(self, Color(adorno))
+					return
+				if abs(dy) < 14:
+					_estado("magia")
+					return
 			"rival", "campeon":
 				# tu rival y los campeones: una carrera rápida con el puño, o su magia
 				if rj < 0.4 and abs(dy) < 10:
@@ -970,7 +991,7 @@ func _ia(delta: float) -> void:
 		invoco += 1
 		pelea.invocar_secuaces(self, {"capitan": "saqueador", "prefecto": "muneco", "mercader": "carterista", "guardian": "libro", "caudillo": "goblin"}[tipo])
 	# Disparos a distancia de alumnos y del rival
-	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01 and pelea.magia_libre(self):
+	if tipo in ["alumno", "rival", "prefecto", "examinador", "campeon", "mercader", "visionario"] and abs(dy) < 6 and abs(dx) > 60 and cd <= 0 and randf() < 0.01 and pelea.magia_libre(self):
 		cd = cd_max * 1.5
 		_estado("magia")
 		return
