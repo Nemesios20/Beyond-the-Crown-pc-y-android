@@ -403,6 +403,31 @@ func _captura(que: String) -> void:
 			pp.mini = Historia.PELEA_CLASE.duplicate(true)
 			pp.mini["olas"] = [{"x": 0, "e": ["alumno", "alumno"]}]
 			_cambiar(pp)
+		"hoja_ropa":
+			# 0.8.9 · hoja de personajes ampliados para revisar la ropa
+			var cont := Control.new()
+			cont.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var fondo_h := ColorRect.new()
+			fondo_h.color = Color("#7a9a7a")
+			fondo_h.set_anchors_preset(Control.PRESET_FULL_RECT)
+			cont.add_child(fondo_h)
+			var k := 0
+			for esc in ["E", "W", "S"]:
+				for gen in ["M", "F"]:
+					for est in 4:
+						var ap := Juego.apariencia_al_azar()
+						ap["genero"] = gen
+						ap["estilo"] = est
+						var col: Color = Mundo.ESCUELAS[esc]["color"]
+						var tr := TextureRect.new()
+						tr.texture = Arte.personaje(ap, col, Mundo.ESCUELAS[esc]["claro"], "quieto", 0, {})
+						tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+						tr.position = Vector2((k % 12) * 52 + 6, (k / 12) * 72 + 6)
+						tr.size = Vector2(48, 64)
+						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						cont.add_child(tr)
+						k += 1
+			_cambiar(cont)
 		"consejo":
 			var pc = Pelea.new()
 			pc.mini = Historia.PRUEBA1.duplicate(true)
@@ -853,6 +878,24 @@ func _cambiar(n: Node) -> void:
 		pantalla.queue_free()
 	pantalla = n
 	add_child(n)
+	_fundido()
+
+## 0.8.9 · Al cambiar de pantalla, la nueva aparece desde negro en un instante (sin cortes bruscos)
+var _velo_fundido: ColorRect = null
+func _fundido() -> void:
+	if Juego.prueba:
+		return
+	if _velo_fundido == null or not is_instance_valid(_velo_fundido):
+		var capa := CanvasLayer.new()
+		capa.layer = 120
+		add_child(capa)
+		_velo_fundido = ColorRect.new()
+		_velo_fundido.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_velo_fundido.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		capa.add_child(_velo_fundido)
+	_velo_fundido.color = Color(0.03, 0.02, 0.06, 1.0)
+	var tw := create_tween()
+	tw.tween_property(_velo_fundido, "color:a", 0.0, 0.28)
 
 func _pantalla_base(etapa_fondo: int = 0, oscuro: float = 0.45) -> Control:
 	var c := Control.new()

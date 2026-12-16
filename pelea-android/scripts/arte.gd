@@ -270,7 +270,7 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	var estilo: int = ap.get("estilo", 0)
 	var oscuro := ropa.darkened(0.3)
 	var bota := Color("#3a2a2a")
-	var pantalon := ropa.darkened(0.55)
+	var pantalon := Color("#262634").lerp(ropa, 0.22)
 	# las chicas llevan medias oscuras y botas altas; los chicos, pantalón
 	if fem:
 		pantalon = Color("#2a2230")
@@ -293,18 +293,22 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	if extra.has("capa"):
 		var cc: Color = extra["capa"]
 		_r(img, 6 + dx, 12 + dy, 5, 16, cc)
-		_r(img, 5 + dx, 20 + dy, 4, 9, cc.darkened(0.2))
+		_r(img, 5 + dx - (fase % 2), 20 + dy, 4, 9, cc.darkened(0.2))
+		_p(img, 4 + dx - (fase % 2), 27 + dy, cc.darkened(0.2))
 
 	# Capa corta del uniforme (estilo 1)
 	if estilo == 1 and not extra.has("capa"):
 		_r(img, 6 + dx, 12 + dy, 4, 9, ropa.darkened(0.45))
-		_r(img, 5 + dx, 15 + dy, 3, 6 + (fase % 2), ropa.darkened(0.55))
+		_r(img, 5 + dx - (fase % 2), 15 + dy, 3, 6 + (fase % 2), ropa.darkened(0.55))
+		_p(img, 4 + dx - (fase % 2), 20 + dy, ropa.darkened(0.55) if pose == "camina" else Color(0, 0, 0, 0))
 	# Pelo largo / coleta / trenza por detrás
 	if not extra.has("capucha"):
 		var pd := pelo.darkened(0.15)
 		match peinado:
 			1:
 				_r(img, 6 + dx, 4 + dy, 4, 11, pd)
+				# 0.8.9 · la punta del pelo se mece
+				_r(img, 5 + dx - (fase % 2), 13 + dy, 2, 2 + (fase % 2), pd.darkened(0.1))
 			2, 6:
 				_r(img, 5 + dx, 4 + dy, 3, 3, pd)
 				_r(img, 4 + dx, 6 + dy, 3, 7 + (fase % 2), pd)
@@ -401,13 +405,27 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 		_r(img, 7 + dx, 19 + dy, 10, 5, ropa)
 		_r(img, 7 + dx, 19 + dy, 2, 5, oscuro)
 		_r(img, 7 + dx, 23 + dy, 10, 1, ropa.darkened(0.15))
-		_r(img, 9 + dx, 18 + dy, 6, 1, adorno)       # cinturón fino
+		# 0.8.9 · la falda con pliegues y un ribete del color de la escuela
+		for k in range(10 + dx, 17 + dx, 2):
+			_r(img, k, 20 + dy, 1, 3, ropa.darkened(0.18))
+		_r(img, 8 + dx, 23 + dy, 9, 1, adorno.darkened(0.1))
+		_r(img, 9 + dx, 18 + dy, 6, 1, ropa.darkened(0.5))   # cinturón
+		_p(img, 12 + dx, 18 + dy, adorno)                   # hebilla
 	else:
 		_r(img, 8 + dx, 12 + dy, 8, 11, ropa)
 		_r(img, 7 + dx, 12 + dy, 10, 3, ropa)        # hombros anchos
 		_r(img, 7 + dx, 12 + dy, 3, 3, oscuro)
 		_r(img, 8 + dx, 15 + dy, 2, 8, oscuro)
-		_r(img, 8 + dx, 18 + dy, 8, 1, adorno)       # cinturón
+		_r(img, 8 + dx, 18 + dy, 8, 1, ropa.darkened(0.5))   # cinturón
+		_p(img, 12 + dx, 18 + dy, adorno)                   # hebilla
+		_r(img, 10 + dx, 22 + dy, 6, 1, ropa.darkened(0.15))  # el bajo de la túnica
+	# 0.8.9 · el uniforme con volumen: luz en el pecho, una solapa clara en el cuello y dos botones
+	if not ap.get("adulto", false):
+		_r(img, 15 + dx, 13 + dy, 1, 5, ropa.lightened(0.14))
+		_p(img, 10 + dx, 13 + dy, Color("#ece4d4"))
+		_p(img, 11 + dx, 14 + dy, ropa.darkened(0.3))
+		_p(img, 11 + dx, 15 + dy, adorno)
+		_p(img, 11 + dx, 17 + dy, adorno)
 	match estilo:
 		2:
 			# chaleco sobre una camisa clara
@@ -539,48 +557,52 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 		_p(img, hx + 4, hy - 3, co)
 		_p(img, hx + 7, hy - 3, co)
 
-	# Brazo de delante
+	# Brazo de delante (0.8.9: la manga, un poco más clara que el pecho)
+	var manga := ropa.lightened(0.06)
 	match pose:
 		"golpe1":
-			_r(img, 14 + dx, 14 + dy, 7, 2, ropa.lightened(0.1))
+			_r(img, 14 + dx, 14 + dy, 7, 2, manga)
 			_r(img, 21 + dx, 13 + dy, 3, 3, piel)
 		"golpe2":
-			_r(img, 13 + dx, 13 + dy, 2, 5, ropa.lightened(0.1))
+			_r(img, 13 + dx, 13 + dy, 2, 5, manga)
 			_r(img, 13 + dx, 18 + dy, 2, 2, piel)
 		"golpe3", "patada", "frontal", "giro", "rodilla":
-			_r(img, 12, 13, 2, 4, ropa.lightened(0.1))
+			_r(img, 12, 13, 2, 4, manga)
 			_r(img, 10, 15, 3, 2, piel)
 		"alta":
-			_r(img, 11 + dx, 13 + dy, 2, 3, ropa.lightened(0.1))
-			_r(img, 8 + dx, 14 + dy, 4, 2, ropa.lightened(0.1))
+			_r(img, 11 + dx, 13 + dy, 2, 3, manga)
+			_r(img, 8 + dx, 14 + dy, 4, 2, manga)
 			_r(img, 6 + dx, 14 + dy, 2, 2, piel)
 		"gancho":
-			_r(img, 15 + dx, 9 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 15 + dx, 9 + dy, 2, 6, manga)
 			_r(img, 15 + dx, 6 + dy, 3, 3, piel)
 		"embestida":
-			_r(img, 14 + dx, 13 + dy, 3, 5, ropa.lightened(0.1))
+			_r(img, 14 + dx, 13 + dy, 3, 5, manga)
 			_r(img, 16 + dx, 15 + dy, 2, 2, piel)
 		"pisoton":
-			_r(img, 15 + dx, 7 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 15 + dx, 7 + dy, 2, 6, manga)
 			_r(img, 15 + dx, 5 + dy, 2, 2, piel)
 		"magia":
-			_r(img, 14 + dx, 14 + dy, 6, 2, ropa.lightened(0.1))
+			_r(img, 14 + dx, 14 + dy, 6, 2, manga)
 			_r(img, 20 + dx, 13 + dy, 2, 3, piel)
 		"dolor":
-			_r(img, 14 + dx, 9 + dy, 2, 5, ropa.lightened(0.1))
+			_r(img, 14 + dx, 9 + dy, 2, 5, manga)
 			_r(img, 14 + dx, 8 + dy, 2, 2, piel)
 		"victoria":
-			_r(img, 14 + dx, 5 + dy, 2, 8, ropa.lightened(0.1))
+			_r(img, 14 + dx, 5 + dy, 2, 8, manga)
 			_r(img, 14 + dx, 3 + dy, 2, 2, piel)
 		"salto":
-			_r(img, 14, 12 + dy, 4, 2, ropa.lightened(0.1))
+			_r(img, 14, 12 + dy, 4, 2, manga)
 			_r(img, 17, 10 + dy, 2, 2, piel)
 		_:
 			var sw2 := 0
 			if pose == "camina":
 				sw2 = [-1, 0, 1, 0][fase % 4]
-			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, ropa.lightened(0.1))
+			_r(img, 13 + dx + sw2, 13 + dy, 2, 6, manga)
+			_r(img, 12 + dx + sw2, 14 + dy, 1, 5, ropa.darkened(0.35))   # la sombra que separa el brazo del pecho
+			_r(img, 13 + dx + sw2, 18 + dy, 2, 1, adorno)                 # el puño
 			_r(img, 13 + dx + sw2, 19 + dy, 2, 2, piel)
+			_p(img, 13 + dx + sw2, 20 + dy, piel.darkened(0.15))
 	# 0.8.6 · Capa de viaje (de incógnito): un manto marrón con capucha caída a la espalda,
 	# que tapa el uniforme y los brazos, con el borde gastado y un broche de latón
 	if extra.has("viajero"):
