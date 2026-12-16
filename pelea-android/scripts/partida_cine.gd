@@ -122,15 +122,18 @@ func _empezar_plano() -> void:
 		"devora":
 			Sonido.tocar("sello", 0.9)
 		"abismo", "tejedora":
-			sacudida = 0.6
-			Sonido.tocar("retumbo", 0.8)
+			sacudida = 1.0
+			Sonido.tocar("golpe_fuerte", 0.6)
+			Sonido.repetir("retumbo", 2, 0.9, 0.8)
+			Sonido.tocar("poder", 0.7)
 		"grieta": Sonido.tocar("golpe_fuerte", 1.1)
 		"cae": Sonido.tocar("golpe_fuerte", 0.7)
 		"linea":
 			sacudida = 0.4
 			Sonido.tocar("sello", 0.6)
 		"cane":
-			sacudida = 0.5
+			sacudida = 1.0
+			Sonido.tocar("golpe_fuerte", 0.5)
 			Sonido.tocar("poder", 0.5)
 			Sonido.repetir("retumbo", 2, 1.2, 0.8)
 		"tiron": Sonido.repetir("cadenas", 3, 0.8, 1.0)
@@ -189,6 +192,16 @@ func _draw() -> void:
 		"precio": _malditas(w, hh, 2)
 		"sellan": _malditas(w, hh, 3)
 		"esperan": _malditas(w, hh, 4)
+	# 0.9.3 · el momento de la transformación: destello, líneas de velocidad y su nombre nuevo en grande
+	match planos[n][0]:
+		"abismo": _estallido(w, hh, MORADO, "EL BRAZO DEL ABISMO")
+		"tejedora": _estallido(w, hh, ROSA, "LA TEJEDORA DEL VELO")
+		"cane": _estallido(w, hh, ROJO_H, "LA FORMA PROHIBIDA")
+		"devora", "hilos", "linea":
+			# la carga: el aire tiembla cada vez más y los bordes se oscurecen
+			sacudida = max(sacudida, 0.06 + 0.2 * clamp(t / dur_plano(), 0.0, 1.0))
+			for k in 6:
+				draw_rect(Rect2(-10, -10 + k * 6, w + 20, 6), Color(0, 0, 0, 0.12 * (6 - k) * clamp(t / 3.0, 0.0, 1.0)))
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, 0, w, 14), Color.BLACK)
 	draw_rect(Rect2(0, hh - 84, w, 84), Color(0, 0, 0, 0.6))
@@ -622,16 +635,21 @@ func _cima(w: float, hh: float, fase: int) -> void:
 	var c := Vector2(w * 0.5, suelo)
 	# el anillo de las quince varas, atadas con cadenas rojas
 	var falta: int = int(Juego.heroe.get("vara", -1)) if fase == 2 else -1
-	_varas_anillo(c + Vector2(0, -110), 150.0, 46.0, falta, fase == 1)
+	# 0.9.3 · él flota en el centro del anillo: las varas de detrás, él, y luego las de delante
+	var flota: float = 0.0 if fase == 0 else 18.0 + sin(total * 2.0) * 4.0
+	var centro_anillo := c + Vector2(0, -96 - flota)
+	_varas_anillo(centro_anillo, 140.0, 34.0, falta, fase == 1, 1)
+	draw_circle(centro_anillo + Vector2(0, 10), 70, Color(ROJO_H if fase == 1 else MORADO, 0.12))
 	var pose := "dolor" if fase == 0 else "magia"
 	var ex := {"capa": Color("#1a0c24"), "enfadado": true, "forma_final": 1 if fase == 0 else 2}
 	if fase >= 1:
 		ex["varita"] = ROJO_H
 		ex["estilo_vara"] = "maldita1"
-	_persona("traidor", c + Vector2(0, 4), 3.0 if fase == 0 else 3.2, pose, -1, ex)
+	_persona("traidor", c + Vector2(0, 4 - flota), 3.0 if fase == 0 else 3.2, pose, -1, ex)
+	_varas_anillo(centro_anillo, 140.0, 34.0, falta, fase == 1, 2)
 	if fase == 1:
 		# la Magic Cane maldita: un relámpago rojo hacia arriba y espinas de luz
-		var punta := c + Vector2(-28, -120)
+		var punta := c + Vector2(-28, -120 - flota)
 		for k in 6:
 			var ang := -PI / 2 + (k - 2.5) * 0.3
 			draw_line(punta, punta + Vector2.from_angle(ang) * (30 + 20 * sin(total * 8 + k)), Color(ROJO_H, 0.7), 2)
@@ -649,9 +667,12 @@ func _cima(w: float, hh: float, fase: int) -> void:
 	_persona("heroe", Vector2(w * 0.14, suelo + 4), 2.6, "quieto", 1)
 
 ## Las quince Magic Canes en un anillo (con su color); "falta" deja un hueco; "rojas" las tiñe
-func _varas_anillo(c: Vector2, rx: float, ry: float, falta: int, rojas: bool) -> void:
+func _varas_anillo(c: Vector2, rx: float, ry: float, falta: int, rojas: bool, mitad := 0) -> void:
 	for i in 15:
 		var ang: float = TAU * i / 15.0 + total * 0.25
+		# 0.9.3 · mitad 1: solo las de detrás; mitad 2: solo las de delante (para que él quede en medio)
+		if (mitad == 1 and sin(ang) > 0) or (mitad == 2 and sin(ang) <= 0):
+			continue
 		var p := c + Vector2(cos(ang) * rx, sin(ang) * ry)
 		if i == falta:
 			draw_circle(p, 4, Color(1, 1, 1, 0.15))
@@ -683,8 +704,9 @@ func _cara_linea(w: float, hh: float) -> void:
 	var p0 := pos + Vector2(tw * 0.6, th * 0.48)
 	var pts := PackedVector2Array([p0])
 	var p := p0
-	for k in int(8 * u) + 1:
-		p += Vector2((6 if k % 2 == 0 else -4) * esc * 0.5, 5 * esc * 0.5)
+	# 0.9.3 · seis tramos que terminan en la barbilla (antes seguía bajando por el cuerpo)
+	for k in int(6 * u):
+		p += Vector2((tw * 0.035) * (1 if k % 2 == 0 else -1), th * 0.055)
 		pts.append(p)
 	if pts.size() > 1:
 		draw_polyline(pts, Color(MORADO, 0.5), 6)
@@ -842,3 +864,33 @@ func _malditas(w: float, hh: float, fase: int) -> void:
 			var ul := 0.5 + 0.5 * sin(total * 3.0)
 			draw_circle(cs2 + Vector2(-77 + llama * 22, -44), 16 * ul + 8, Color(COLORES_MALDITAS[llama], 0.14))
 			_santuario(cs2, func(i): return 1.0 if i == llama else 0.25, 1.0, Color("#8a8478"))
+
+## 0.9.3 · Golpe de efecto al transformarse: destello blanco, rayos que salen del centro,
+## un anillo que se expande y el nombre de la forma nueva que cae en grande
+func _estallido(w: float, hh: float, col: Color, titulo: String) -> void:
+	var c := Vector2(w * 0.55, hh * 0.42)
+	# rayos de velocidad girando
+	for k in 28:
+		var ang := TAU * k / 28.0 + total * 0.6
+		var largo: float = w * (0.35 + 0.15 * sin(total * 9.0 + k))
+		var a: float = 0.35 if k % 2 == 0 else 0.18
+		draw_line(c + Vector2.from_angle(ang) * 60, c + Vector2.from_angle(ang) * largo, Color(col.lightened(0.3), a), 2 if k % 3 == 0 else 1)
+	# onda de choque al empezar
+	if t < 1.2:
+		var u := t / 1.2
+		draw_arc(c, 20 + u * w * 0.7, 0, TAU, 64, Color(Color.WHITE, 0.8 * (1.0 - u)), 6)
+		draw_arc(c, 10 + u * w * 0.5, 0, TAU, 64, Color(col, 0.7 * (1.0 - u)), 10)
+	# destello blanco del principio
+	if t < 0.45:
+		draw_rect(Rect2(-10, -10, w + 20, hh + 20), Color(1, 1, 1, 0.9 * (1.0 - t / 0.45)))
+	# el nombre nuevo: entra grande y se asienta
+	if t > 0.5 and t < 3.4:
+		var f: Font = ThemeDB.fallback_font
+		# entra grande, se asienta y se va antes de tapar al personaje mucho rato
+		var u2: float = clamp((t - 0.5) / 0.35, 0.0, 1.0) * clamp((3.4 - t) / 0.5, 0.0, 1.0)
+		var tam: int = int(lerp(64.0, 30.0, ease(u2, 0.4)))
+		var ancho: float = f.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		var pos := Vector2(w / 2 - ancho / 2, hh * 0.17 + tam * 0.5)
+		for d in [Vector2(-3, 0), Vector2(3, 0), Vector2(0, -3), Vector2(0, 3), Vector2(3, 3)]:
+			draw_string(f, pos + d, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0, 0, 0, u2))
+		draw_string(f, pos, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(col.lightened(0.55), u2))

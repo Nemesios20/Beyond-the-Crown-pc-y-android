@@ -295,10 +295,19 @@ func _plano_choque(W: float, H: float, k: float) -> void:
 	var avance: float = clamp(k / 0.45, 0.0, 1.0)
 	var izq: Vector2 = Vector2(-40, H / 2).lerp(c, avance)
 	var der: Vector2 = Vector2(W + 40, H / 2).lerp(c, avance)
+	# 0.9.3 · los dos, a cada lado, lanzan su magia desde la mano: se ve que es un choque entre ellos
+	var suelo := H / 2 + 66
+	draw_rect(Rect2(0, suelo, W, H - suelo), Color("#1a1430"))
+	_figura(tex_golpe if tex_golpe else tex_heroe, Vector2(W * 0.09, suelo), 3.4, false, Color.WHITE)
+	_figura(tex_rival if tex_rival else tex_heroe, Vector2(W * 0.91, suelo), 3.4, true, Color.WHITE)
+	var mano_i := Vector2(W * 0.09 + 34, H / 2)
+	var mano_d := Vector2(W * 0.91 - 34, H / 2)
+	izq = mano_i.lerp(c, avance)
+	der = mano_d.lerp(c, avance)
 	# estelas
 	if avance > 0.05:
-		Rayo.dibujar(self, Vector2(-20, H / 2), izq, 18.0, color, t, 1.0)
-		Rayo.dibujar(self, Vector2(W + 20, H / 2), der, 18.0, color_rival, t + 0.5, 1.0)
+		Rayo.dibujar(self, mano_i, izq, 18.0, color, t, 1.0)
+		Rayo.dibujar(self, mano_d, der, 18.0, color_rival, t + 0.5, 1.0)
 	_bola(izq, 26, color)
 	_bola(der, 26, color_rival)
 	if k > 0.45:
@@ -333,10 +342,17 @@ func _figura(tex: Texture2D, pie: Vector2, esc: float, voltear: bool, mod: Color
 	var pos := Vector2(pie.x - s.x / 2, pie.y - s.y)
 	if voltear:
 		draw_set_transform(Vector2(pie.x * 2, 0) + _off(), 0, Vector2(-1, 1))
-		draw_texture_rect(tex, Rect2(pos, s), false, mod)
+	# 0.9.3 · una silueta ya no es una mancha negra: lleva un borde de luz de tu magia
+	# y por dentro se adivinan la ropa y la cara, en sombra
+	if mod.get_luminance() < 0.15:
+		var borde := Color(color.lightened(0.45), 0.95)
+		var d: float = max(2.0, esc * 0.6)
+		for o in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d)]:
+			draw_texture_rect(tex, Rect2(pos + o, s), false, borde)
+		mod = Color(0.32, 0.26, 0.42)
+	draw_texture_rect(tex, Rect2(pos, s), false, mod)
+	if voltear:
 		draw_set_transform(_off())
-	else:
-		draw_texture_rect(tex, Rect2(pos, s), false, mod)
 
 func _off() -> Vector2:
 	return off_actual
@@ -873,7 +889,9 @@ func _plano_silueta(W: float, H: float, k: float) -> void:
 	var caida: float = clamp(k / 0.5, 0.0, 1.0)
 	var s := tex.get_size() * 2.5
 	draw_set_transform(off_actual + Vector2(W * 0.74, suelo), caida * PI * 0.45, Vector2.ONE)
-	draw_texture_rect(tex, Rect2(-s.x / 2, -s.y, s.x, s.y), false, Color(0.05, 0.03, 0.08))
+	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2)]:
+		draw_texture_rect(tex, Rect2(Vector2(-s.x / 2, -s.y) + o, s), false, Color(color_rival.lightened(0.3), 0.8))
+	draw_texture_rect(tex, Rect2(-s.x / 2, -s.y, s.x, s.y), false, Color(0.3, 0.24, 0.38))
 	draw_set_transform(off_actual)
 	# tú, de espaldas y en sombra, con la capa al viento
 	_figura(tex_golpe if tex_golpe else tex_heroe, Vector2(W * 0.36, suelo + 4), 5.0, true, Color(0.04, 0.02, 0.06))
