@@ -206,14 +206,14 @@ func _hablante(q: String, cara: Dictionary = {}) -> Array:
 			return [v["nombre"], Color("#ff6080"), Arte.retrato(v, Color("#2a2030"), Color("#c02848"), {"capa": Color("#4a1030"), "enfadado": true}.merged(cara, true)), true]
 		"garran":
 			# la primera mano del villano
-			return ["Garran · La Mano Derecha", Color("#c080ff"), Arte.mano1("quieto", 0, Juego.partida.get("garran_abismo", false)), true]
+			return ["Garran · La Mano Derecha", Color("#c080ff"), Arte.primer_plano(Arte.mano1("quieto", 0, Juego.partida.get("garran_abismo", false)), 30), true]
 		"sorel":
 			# la segunda mano del villano, con su propio dibujo; con la máscara rota cuando ya la venciste
-			return ["Sorel · La Mano Izquierda", Color("#d0a0ff"), Arte.sorel("quieto", 0, Juego.partida.get("sorel_sin_velo", false)), true]
+			return ["Sorel · La Mano Izquierda", Color("#d0a0ff"), Arte.primer_plano(Arte.sorel("quieto", 0, false, Juego.partida.get("sorel_sin_velo", false)), 26), true]
 		"final":
 			# el villano verdadero, ya sin capucha
 			var tf: Dictionary = h.get("traidor", {})
-			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.villano_final("quieto", 0, Juego.partida.get("final_1", false)), true]
+			return ["%s · %s" % [tf.get("nombre", ""), tf.get("puesto", "")], Color("#d080ff"), Arte.primer_plano(Arte.villano_final("quieto", 0, Juego.partida.get("final_1", false)), 30), true]
 		"guardia":
 			# 0.8.5 · el guardia del paso de la frontera, con el color de la bandera de su reino
 			var rg: String = h.get("villano", {}).get("reino", "")

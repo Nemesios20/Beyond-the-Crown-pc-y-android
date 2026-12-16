@@ -493,9 +493,19 @@ func _cuerpo(ap: Dictionary, ropa: Color, adorno: Color, pose: String, fase: int
 	# Pelo / capucha
 	if extra.has("capucha"):
 		var cap: Color = extra["capucha"]
-		_r(img, hx - 1, hy - 1, 10, 3, cap)
-		_r(img, hx - 1, hy, 3, 10, cap)
-		_r(img, hx + 7, hy, 2, 3, cap)
+		if extra.has("mascara"):
+			# 0.9.2 · capucha cerrada: la cabeza entera se ve, con la cara en sombra y los ojos rojos
+			var borde_c: Color = cap.lightened(0.35)
+			_r(img, hx - 2, hy - 2, 12, 12, borde_c)
+			_r(img, hx - 1, hy - 1, 10, 11, cap)
+			_r(img, hx + 1, hy + 2, 7, 7, extra["mascara"])
+			_p(img, hx + 3, hy + 5, Color("#ff3050"))
+			_p(img, hx + 6, hy + 5, Color("#ff3050"))
+			_p(img, hx + 4, hy - 3, borde_c)
+		else:
+			_r(img, hx - 1, hy - 1, 10, 3, cap)
+			_r(img, hx - 1, hy, 3, 10, cap)
+			_r(img, hx + 7, hy, 2, 3, cap)
 	elif peinado == 7:
 		# rapado: solo una capa fina de pelo
 		_r(img, hx, hy - 1, 8, 2, pelo.darkened(0.1))
@@ -958,12 +968,30 @@ func retrato(ap: Dictionary, ropa: Color, adorno: Color, extra: Dictionary = {})
 			7: # pecas
 				for q in [[17, 26], [19, 27], [28, 26], [30, 27], [18, 28], [29, 28]]:
 					_p(img, q[0], q[1], piel.darkened(0.3))
+	# 0.9.2 · los adultos con barba también la llevan en el retrato (igual que en el muñeco)
+	if ap.get("adulto", false) and not extra.has("mascara") and not fem and int(ap.get("pelo", 0)) % 2 == 0:
+		var barba: Color = pelo.darkened(0.15)
+		_r(img, 16, 28, 16, 4, barba)
+		_r(img, 18, 32, 12, 3, barba)
+		_r(img, 21, 35, 6, 2, barba)
+		_r(img, 22, 30, 4, 1, piel.darkened(0.35))
 	# pelo / capucha
 	if extra.has("capucha"):
 		var cap: Color = extra["capucha"]
+		# 0.9.2 · un borde más claro para que se vea la forma de la cabeza
+		_elipse(img, 24, 16, 15, 11, cap.lightened(0.35))
+		_r(img, 9, 17, 7, 23, cap.lightened(0.35))
+		_r(img, 32, 17, 7, 23, cap.lightened(0.35))
 		_elipse(img, 24, 17, 14, 10, cap)
 		_r(img, 10, 17, 5, 22, cap)
 		_r(img, 33, 17, 5, 22, cap)
+		if extra.has("mascara"):
+			# la cara en sombra dentro de la capucha, con los ojos rojos encendidos
+			_elipse(img, 24, 25, 9, 10, extra["mascara"])
+			_r(img, 18, 23, 4, 2, Color("#ff3050"))
+			_r(img, 27, 23, 4, 2, Color("#ff3050"))
+			_p(img, 19, 23, Color("#ffc0c8"))
+			_p(img, 28, 23, Color("#ffc0c8"))
 	elif peinado == 7:
 		_elipse(img, 24, 14, 11, 5, pelo.darkened(0.1))
 		_r(img, 14, 14, 2, 5, pelo.darkened(0.1))
@@ -1918,9 +1946,9 @@ func mano1(pose: String, fase: int, abismo: bool) -> ImageTexture:
 ## máscara de porcelana con una costura de hilo, vestido largo deshilachado y
 ## hilos que le cuelgan de los dedos. En su segunda forma (tejedora) la máscara
 ## está rota por la mitad, flota y le salen de la espalda alas hechas de hilos.
-func sorel(pose: String, fase: int, tejedora: bool) -> ImageTexture:
+func sorel(pose: String, fase: int, tejedora: bool, sin_mascara := false) -> ImageTexture:
 	fase = posmod(fase, 2)
-	var clave := "sorel|%s|%d|%s" % [pose, fase, tejedora]
+	var clave := "sorel|%s|%d|%s|%s" % [pose, fase, tejedora, sin_mascara]
 	if cache.has(clave):
 		return cache[clave]
 	var img := _img(48, 62)
@@ -1987,10 +2015,19 @@ func sorel(pose: String, fase: int, tejedora: bool) -> ImageTexture:
 	var anchos := [6, 8, 10, 10, 10, 10, 10, 10, 9, 8, 6, 4]
 	for k in anchos.size():
 		var wk: int = anchos[k]
-		_r(img, 23 - wk / 2, 4 + oy + k, wk, 1, masc if k < 9 else masc_os)
-	_r(img, 21, 4 + oy, 4, 1, Color.WHITE)
-	_p(img, 19, 6 + oy, Color.WHITE)
-	if not tejedora:
+		_r(img, 23 - wk / 2, 4 + oy + k, wk, 1, (masc if k < 9 else masc_os) if not sin_mascara else (piel if k < 9 else piel.darkened(0.15)))
+	if not sin_mascara:
+		_r(img, 21, 4 + oy, 4, 1, Color.WHITE)
+		_p(img, 19, 6 + oy, Color.WHITE)
+	if sin_mascara:
+		# 0.9.2 · sin la máscara: su cara de verdad, con los ojos abiertos
+		for ex in [20, 25]:
+			_r(img, ex, 9 + oy, 2, 2, Color.WHITE)
+			_p(img, ex + (1 if ex < 23 else 0), 9 + oy, Color("#8a60c0"))
+			_r(img, ex - 1, 7 + oy, 3, 1, pelo_os)
+		_p(img, 23, 11 + oy, piel.darkened(0.25))
+		_r(img, 22, 13 + oy, 3, 1, Color("#b06070"))
+	elif not tejedora:
 		# costura de hilo que baja por el centro, con puntadas
 		for k in 5:
 			_p(img, 23, 5 + oy + k * 2, hilo)
@@ -4384,5 +4421,39 @@ func corona(escala: int = 3) -> ImageTexture:
 	_contorno(base)
 	base.resize(base.get_width() * escala, base.get_height() * escala, Image.INTERPOLATE_NEAREST)
 	var t := _tex(base)
+	cache[clave] = t
+	return t
+
+## 0.9.2 · Primer plano para los diálogos: recorta la cabeza y los hombros de un dibujo
+## de cuerpo entero y lo amplía, como los retratos de los demás personajes
+func primer_plano(tex: Texture2D, lado := 28) -> ImageTexture:
+	var clave := "pp|%d|%d" % [tex.get_instance_id(), lado]
+	if cache.has(clave):
+		return cache[clave]
+	var src: Image = tex.get_image()
+	var w := src.get_width()
+	var h := src.get_height()
+	var arriba := h
+	for y in h:
+		for x in w:
+			if src.get_pixel(x, y).a > 0.5:
+				arriba = y
+				break
+		if arriba < h:
+			break
+	# el centro de la cabeza: el medio de lo que se ve en las primeras filas
+	var suma := 0.0
+	var n := 0
+	for y in range(arriba, mini(arriba + 10, h)):
+		for x in w:
+			if src.get_pixel(x, y).a > 0.5:
+				suma += x
+				n += 1
+	var cx := int(suma / maxi(n, 1))
+	var x0 := clampi(cx - lado / 2, 0, maxi(w - lado, 0))
+	var y0 := clampi(arriba - 2, 0, maxi(h - lado, 0))
+	var out := _img(lado, lado)
+	out.blit_rect(src, Rect2i(x0, y0, mini(lado, w), mini(lado, h)), Vector2i.ZERO)
+	var t := ImageTexture.create_from_image(out)
 	cache[clave] = t
 	return t

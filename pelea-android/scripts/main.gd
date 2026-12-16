@@ -403,6 +403,36 @@ func _captura(que: String) -> void:
 			pp.mini = Historia.PELEA_CLASE.duplicate(true)
 			pp.mini["olas"] = [{"x": 0, "e": ["alumno", "alumno"]}]
 			_cambiar(pp)
+		"retratos_jefes":
+			# 0.9.2 · los primeros planos nuevos, ampliados, para revisarlos
+			var cont2 := Control.new()
+			cont2.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var fondo2 := ColorRect.new()
+			fondo2.color = Color("#30283a")
+			fondo2.set_anchors_preset(Control.PRESET_FULL_RECT)
+			cont2.add_child(fondo2)
+			var vis := Juego.apariencia_al_azar()
+			vis["genero"] = "M"; vis["pelo"] = 2; vis["adulto"] = true
+			var lista := [
+				Arte.primer_plano(Arte.mano1("quieto", 0, false), 30),
+				Arte.primer_plano(Arte.sorel("quieto", 0, false, false), 26),
+				Arte.primer_plano(Arte.sorel("quieto", 0, false, true), 26),
+				Arte.primer_plano(Arte.villano_final("quieto", 0, false), 30),
+				Arte.primer_plano(Arte.villano_final("quieto", 0, true), 30),
+				Arte.retrato(vis, Color("#e8e8f0"), Color("#ffd700"), {"insignia": Color("#ffd700")}),
+				Arte.retrato(vis, Color("#2a1838"), Color("#8040c0"), {"capucha": Color("#241430"), "mascara": Color("#140c18")}),
+				Arte.personaje(vis, Color("#2a1838"), Color("#8040c0"), "quieto", 0, {"capucha": Color("#241430"), "mascara": Color("#140c18"), "capa": Color("#1a0c24")}),
+			]
+			for i in lista.size():
+				var tr2 := TextureRect.new()
+				tr2.texture = lista[i]
+				tr2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+				tr2.position = Vector2((i % 4) * 158 + 6, (i / 4) * 178 + 6)
+				tr2.size = Vector2(150, 170)
+				cont2.add_child(tr2)
+			add_child(cont2)
 		"hoja_ropa":
 			# 0.8.9 · hoja de personajes ampliados para revisar la ropa
 			var cont := Control.new()
