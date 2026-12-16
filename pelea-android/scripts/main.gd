@@ -37,6 +37,10 @@ var t_prueba := 0
 
 func _ready() -> void:
 	get_window().theme = _tema()
+	# 0.9.6 · tablets: en pantallas más "cuadradas" que 16:9 el juego se centra con bandas arriba y abajo;
+	# en celulares alargados (20:9) se sigue ensanchando para llenar la pantalla
+	_ajustar_pantalla()
+	get_window().size_changed.connect(_ajustar_pantalla)
 	capa_toast = CanvasLayer.new()
 	capa_toast.layer = 50
 	add_child(capa_toast)
@@ -902,6 +906,13 @@ func _tema() -> Theme:
 	panel.content_margin_bottom = 12
 	t.set_stylebox("panel", "PanelContainer", panel)
 	return t
+
+func _ajustar_pantalla() -> void:
+	var v := get_window().size
+	if v.y <= 0:
+		return
+	var alargada: bool = float(v.x) / float(v.y) >= 16.0 / 9.0 - 0.01
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if alargada else Window.CONTENT_SCALE_ASPECT_KEEP
 
 func _cambiar(n: Node) -> void:
 	Sonido.cortar()

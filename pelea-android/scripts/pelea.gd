@@ -176,6 +176,27 @@ func _ready() -> void:
 	Sonido.musica(mini.get("musica", Juego.MUSICA_ETAPA[etapa]))
 	if Juego.partida.get("mejora_pendiente", false):
 		get_tree().create_timer(0.4 if not Juego.prueba else 0.01).timeout.connect(mostrar_mejoras)
+	_tutorial()
+
+## 0.9.6 · Un pequeño tutorial: en la primera pelea de todas, unos avisos cortos explican los botones
+func _tutorial() -> void:
+	if Juego.prueba or not mini.is_empty() or Juego.datos.get("tutorial_visto", false):
+		return
+	Juego.datos["tutorial_visto"] = true
+	Juego.guardar()
+	var pasos := [
+		["MOVERTE", "Arrastra el círculo de la izquierda para caminar."],
+		["GOLPEAR", "Toca el puño. Si lo tocas seguido, encadenas un combo."],
+		["ESQUIVAR", "La flecha redonda hace una voltereta: no te dan mientras ruedas."],
+		["MAGIA", "La estrella lanza tu magia con la varita. Gasta la barra azul."],
+		["SALTAR", "Las flechas hacia arriba te hacen saltar sobre los ataques."],
+	]
+	var espera := 2.8
+	for p in pasos:
+		get_tree().create_timer(espera).timeout.connect(func():
+			if is_inside_tree():
+				anunciar(p[0], p[1], Color("#ffd65a"), 2.6))
+		espera += 3.2
 
 func ancho_vista() -> float:
 	return get_viewport_rect().size.x / 2.0

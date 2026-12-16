@@ -819,6 +819,14 @@ func _ia(delta: float) -> void:
 	var dx: float = obj.p.x - p.x
 	var dy: float = obj.p.y - p.y
 	dir = 1 if dx > 0 else -1
+	# 0.9.6 · los enemigos normales también tienen otro movimiento: a media distancia se lanzan
+	# de golpe hacia ti (una embestida corta); más a menudo en Difícil
+	if not jefe and not tipo in ["aliado", "mascota", "ballestero", "hondero", "lanzaascuas"] and cd <= 0 \
+			and abs(dy) < 8 and abs(dx) > alcance + 12 and abs(dx) < 90 \
+			and randf() < [0.006, 0.012, 0.02][Juego.dificultad()]:
+		_estado("embiste")
+		cd = cd_max * 1.5
+		return
 	# habilidades especiales de jefes
 	if jefe and t_habilidad <= 0:
 		t_habilidad = randf_range(3.2, 5.5) if not tipo in ["mano1b", "mano2", "mano2b"] else randf_range(2.4, 3.8)

@@ -429,7 +429,7 @@ func _isla_costa(w: float, hh: float) -> void:
 		_gaviota(Vector2(px, hh * 0.18 + k * 10.0 + sin(total * 2 + k) * 4), sin(total * 9 + k) * 4)
 	_niebla(w, hh * 0.55, 40, 0.3)
 	# tú en lo alto del acantilado, mirando el mar
-	_persona("heroe", Vector2(cx + 70, hh * 0.47), 2.4, "quieto", -1, VIAJERO)
+	_persona("heroe", Vector2(cx + 115, hh * 0.452), 2.4, "quieto", -1, VIAJERO)
 
 func _isla_capital(w: float, hh: float) -> void:
 	_cielo_isla(w, hh)
@@ -571,8 +571,9 @@ func _cen_capital(w: float, hh: float) -> void:
 		var an: float = lerp(ancho_arriba, ancho_abajo, u)
 		draw_line(Vector2(cx - an, y), Vector2(cx + an, y), Color("#7a6a58"), 1.0 + u * 1.5)
 	# las casas altas de delante, a los dos lados del callejón, apoyadas en el suelo
+	# 0.9.5 · primero las de atrás y luego las de delante, para que la de delante tape a la de atrás y no al revés
 	for lado in [-1, 1]:
-		for k in 2:
+		for k in [1, 0]:
 			var ancho: float = (120 - k * 30) * zoom
 			var borde: float = cx + lado * (ancho_abajo * (0.95 - k * 0.42) + 4)
 			var x0: float = borde if lado > 0 else borde - ancho
@@ -596,9 +597,10 @@ func _cen_capital(w: float, hh: float) -> void:
 			draw_rect(Rect2(x0 + ancho / 2 - 9 * zoom, pie - 30 * zoom, 18 * zoom, 30 * zoom), Color("#4a3426"))
 	# ropa tendida entre las dos casas de delante: cada cuerda sale de una pared y llega a la otra
 	for k in 3:
-		var y: float = hh * 0.2 + k * 56 * zoom
-		var x0 := cx - ancho_abajo * 0.95 - 4
-		var x1 := cx + ancho_abajo * 0.95 + 4
+		# las cuerdas van de una casa de atrás a la de enfrente, a la altura de sus balcones
+		var y: float = hh * 0.32 + k * 50 * zoom
+		var x0 := cx - ancho_abajo * 0.53 - 4
+		var x1 := cx + ancho_abajo * 0.53 + 4
 		var cuelga := 10.0
 		var pts := PackedVector2Array()
 		for i in 11:
