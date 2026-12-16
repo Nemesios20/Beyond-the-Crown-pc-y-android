@@ -3315,6 +3315,65 @@ func _lejos_consejo(r: RandomNumberGenerator) -> Image:
 		bandera(lejos, vx + 30, 28, 16, 22, reinos[k])
 	return lejos
 
+## 0.9.1 · El Gran Comedor de la academia: muro de piedra, ventanales, estandartes de las tres escuelas
+func _lejos_comedor(r: RandomNumberGenerator) -> Image:
+	var lejos := _img(320, 110)
+	var muro := Color("#3a2a22")
+	_r(lejos, 0, 0, 320, 110, muro)
+	for j in range(0, 110, 8):
+		for i in range(0, 320, 16):
+			_r(lejos, i + (8 if (j / 8) % 2 == 1 else 0), j, 1, 8, muro.darkened(0.25))
+		_r(lejos, 0, j, 320, 1, muro.darkened(0.25))
+	var escuelas := ["E", "W", "S", "E", "W", "S"]
+	for k in 6:
+		var vx := 10 + k * 54
+		# ventanal en arco, con la noche y estrellas
+		_r(lejos, vx, 26, 22, 54, Color("#1e2a4a"))
+		for j in 8:
+			_r(lejos, vx + j, 18 + j, 22 - j * 2, 1, Color("#1e2a4a"))
+		_r(lejos, vx + 10, 18, 2, 62, muro.darkened(0.1))
+		_p(lejos, vx + 4, 30, Color("#e8e8ff"))
+		_p(lejos, vx + 16, 44, Color("#e8e8ff"))
+		# estandarte de una escuela entre ventanal y ventanal
+		var col: Color = Mundo.ESCUELAS[escuelas[k]]["color"]
+		_r(lejos, vx + 30, 22, 14, 34, col)
+		for j in 5:
+			_r(lejos, vx + 30 + j, 56 + j, 14 - j * 2, 1, col)
+		_r(lejos, vx + 29, 20, 16, 2, oro_c())
+		_r(lejos, vx + 35, 32, 4, 8, Color("#f4ecd8"))
+	return lejos
+
+func _medio_comedor(medio: Image, r: RandomNumberGenerator) -> void:
+	var madera := Color("#6a4628")
+	var madera_c := Color("#8a6038")
+	# la mesa de los profesores al fondo, sobre una tarima
+	_r(medio, 70, 98, 180, 6, Color("#4a3020"))
+	_r(medio, 80, 88, 160, 10, madera_c)
+	_r(medio, 80, 88, 160, 2, madera_c.lightened(0.2))
+	for k in 7:
+		_r(medio, 92 + k * 22, 80, 10, 8, Color("#5a2a3a"))
+		_r(medio, 94 + k * 22, 76, 6, 4, Color("#5a2a3a"))
+	# dos mesas largas de los alumnos, con platos y velas
+	for fila in 2:
+		var y := 104 + fila * 12
+		_r(medio, 10, y, 300, 5, madera)
+		_r(medio, 10, y, 300, 1, madera_c)
+		for k in 15:
+			var x := 18 + k * 20
+			_r(medio, x, y - 1, 6, 1, Color("#e8e0d0"))
+			if k % 3 == 1:
+				_r(medio, x + 2, y - 6, 2, 5, Color("#f4ecd8"))
+				_p(medio, x + 2, y - 8, Color("#ffd060"))
+				_p(medio, x + 3, y - 7, Color("#ffa030"))
+	# lámparas de velas colgando del techo
+	for lx in [60, 160, 260]:
+		_r(medio, lx, 18, 1, 24, Color("#2a2020"))
+		_r(medio, lx - 12, 42, 25, 2, oro_c())
+		for q in 5:
+			_r(medio, lx - 11 + q * 6, 37, 2, 5, Color("#f4ecd8"))
+			_p(medio, lx - 11 + q * 6, 35, Color("#ffd060"))
+			_p(medio, lx - 10 + q * 6, 36, Color("#ffa030"))
+
 func _medio_consejo(medio: Image, r: RandomNumberGenerator) -> void:
 	var marmol := Color("#4a4258")
 	var marmol_c := Color("#6a6080")
@@ -3490,6 +3549,10 @@ func fondo(etapa: int) -> Dictionary:
 					# Saint Ars: mañana dorada, jardines y césped muy cuidado
 					cielo_a = Color("#6ab0f0"); cielo_b = Color("#fff4d8")
 					lejos_c = Color("#8ab07a"); suelo_a = Color("#5a9a48"); suelo_b = Color("#7ab860")
+		13:
+			# 0.9.1 · el Gran Comedor de la academia: de noche, dentro, madera y velas
+			cielo_a = Color("#1a1210"); cielo_b = Color("#3a2618")
+			lejos_c = Color("#3a2a20"); suelo_a = Color("#5a3e28"); suelo_b = Color("#7a5634")
 		12:
 			# 0.8.8 · el Salón del Consejo: de noche, dentro, mármol oscuro
 			cielo_a = Color("#140e1e"); cielo_b = Color("#2a2234")
@@ -3612,6 +3675,8 @@ func fondo(etapa: int) -> Dictionary:
 		_lejos_mareluz(lejos, r, lejos_c)
 	if etapa == 12:
 		lejos = _lejos_consejo(r)
+	if etapa == 13:
+		lejos = _lejos_comedor(r)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -3685,6 +3750,8 @@ func fondo(etapa: int) -> Dictionary:
 			_medio_patio(medio, r, str(Juego.heroe.get("escuela", "E")))
 		12:
 			_medio_consejo(medio, r)
+		13:
+			_medio_comedor(medio, r)
 		5:
 			# puestos del mercado con toldos de rayas, faroles de papel y cuerdas
 			var toldos := [Color("#c0402a"), Color("#2f6fdf"), Color("#e8b000"), Color("#6a3aa0"), Color("#2a9a6a")]
@@ -3823,6 +3890,10 @@ func fondo(etapa: int) -> Dictionary:
 				if j >= 24 and j < 42:
 					c = Color("#7a1e24") if j != 25 and j != 40 else Color("#c09040")
 				elif j % 8 == 0 or (i + (j / 8) * 11) % 32 == 0:
+					c = c.darkened(0.25)
+			elif etapa == 13:
+				# tablones de madera del comedor
+				if j % 7 == 0 or (i + (j / 7) * 13) % 40 == 0:
 					c = c.darkened(0.25)
 			elif etapa == 12:
 				# losas de mármol en damero, con una alfombra morada con borde de oro en el medio

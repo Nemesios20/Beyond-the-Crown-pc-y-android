@@ -660,7 +660,7 @@ func _captura(que: String) -> void:
 			Juego.heroe["marcas"] = 2
 			dialogo(Historia.infancia(), 3, titulo)
 		"examen_intro":
-			dialogo(Historia.examen_intro(), 1, examen)
+			dialogo(Historia.examen_intro(), 13, examen)
 			for k in 6:
 				await get_tree().create_timer(1.5).timeout
 				if pantalla != null and is_instance_valid(pantalla) and pantalla.has_method("_tocar"):
@@ -1197,7 +1197,7 @@ func _escenas_galeria() -> Array:
 		]],
 		["Escenas de la historia", [
 			["Infancia", func(): dialogo(Historia.infancia(), 3, galeria)],
-			["El caballo explica el examen", func(): dialogo(Historia.examen_intro(), 1, galeria)],
+			["El caballo explica el examen", func(): dialogo(Historia.examen_intro(), 13, galeria)],
 			["El mentor explica el INVOCAR", func():
 				if Juego.heroe.get("vara", -1) < 0:
 					Juego.heroe["vara"] = 0
@@ -1206,8 +1206,23 @@ func _escenas_galeria() -> Array:
 			["La vara maldita", func(): dialogo(Historia.vara_maldita(), 8, galeria)],
 			["Un suceso de la vida", func(): dialogo(Historia.suceso(), 4, galeria)],
 			["Visita de un Visionario", func(): dialogo(Historia.visita(), 4, galeria)],
-			["Noticias del reino", func(): dialogo(Historia.noticia(5) + Historia.noticia(6) + Historia.noticia(8) + Historia.noticia(1) + Historia.noticia(9), 1, galeria)],
+			["Noticias del reino", func(): dialogo(Historia.noticia(5) + Historia.noticia(6) + Historia.noticia(8) + Historia.noticia(1) + Historia.noticia(9), 4, galeria)],
 			["Cómo nacieron las varas malditas", func(): _cine_partida("malditas", galeria)],
+			["Robaste el poder: la vuelta y la sospecha", func():
+				Juego.asegurar_traidor()
+				Juego.partida["camino"] = "tirano"
+				dialogo(Historia.tirano_vuelta() + Historia.tirano_sospecha() + Historia.tirano_solo(), 4, galeria)],
+			["Robaste el poder: el castillo y el duelo", func():
+				Juego.asegurar_traidor()
+				Juego.partida["camino"] = "tirano"
+				dialogo(Historia.tirano_ladron() + Historia.tirano_duelo_intro() + Historia.tirano_duelo_fin(true), 10, galeria)],
+			["Robaste el poder: la elección final", func():
+				Juego.asegurar_traidor()
+				Juego.partida["camino"] = "tirano"
+				dialogo(Historia.tirano_eleccion(), 10, galeria)],
+			["Unirte al villano en la cima", func():
+				Juego.asegurar_traidor()
+				dialogo(Historia.sombra_cima() + Historia.sombra_cima_fin(true), 10, galeria)],
 			["El sacrificio", func():
 				Juego.asegurar_traidor()
 				dialogo(Historia.sacrificio(), 10, func(): dialogo(Historia.sacrificio_fin(), 10, galeria))],
@@ -1287,6 +1302,7 @@ func _escenas_galeria() -> Array:
 				Juego.asegurar_traidor()
 				_ver_final({"prueba1": true, "prueba2": true, "final_2": true})],
 			["El tirano", func(): _ver_final({"camino": "tirano"})],
+			["Las manos vacías (redención)", func(): _ver_final({"camino": "redencion"})],
 			["Mano derecha del villano", func(): _ver_final({"camino": "sombra"})],
 		]],
 	]
@@ -1629,7 +1645,7 @@ func destino() -> void:
 	if h["lineas"] == 3:
 		var v: Array = Mundo.VARAS[h["vara"]]
 		datos.append(["Magic Cane", "%s (%s)" % [v[0], v[1]], Color(v[6])])
-		datos.append(["Coronación", "%s: %s" % [v[3], v[4]], Color(v[6])])
+		datos.append(["Invocar", "%s: %s" % [v[3], v[4]], Color(v[6])])
 		Juego.logro("vara")
 	# lo que venía en el juego de texto: giro de prestigio, marcas y maldición
 	datos.append(["Prestigio", h.get("prestigio", ""), Color("#d8cfee")])
@@ -1899,7 +1915,7 @@ func capitulo(n: int, siguiente: Callable) -> void:
 		Juego.partida["noticia_cap_%d" % n] = true
 		var nt := Historia.noticia(etapa_cap)
 		if not nt.is_empty():
-			dialogo(nt, 1, func(): capitulo(n, siguiente))
+			dialogo(nt, 4, func(): capitulo(n, siguiente))
 			return
 	if etapa_cap == 6 and not modo_prueba and not Juego.partida.get("visita_hecha", false):
 		Juego.partida["visita_hecha"] = true
@@ -1933,8 +1949,9 @@ func capitulo(n: int, siguiente: Callable) -> void:
 
 ## Después de las ruinas: si venciste al villano, llega la Prueba de Ascenso
 func _tras_ruinas() -> void:
-	if Juego.partida.get("camino", "") in ["sombra", "tirano"]:
-		epilogo()   # quien se unió al villano no tiene prueba
+	if Juego.partida.get("camino", "") == "tirano":
+		# 0.9.1 · robaste su poder: nadie confía en ti y no haces la Prueba de Ascenso, pero la historia sigue
+		dialogo(Historia.tirano_vuelta(), 4, _robo_varas)
 	else:
 		_pruebas_ascenso()
 
@@ -1944,6 +1961,11 @@ func _robo_varas() -> void:
 	if not modo_prueba:
 		Juego.guardar_partida("robo", aspecto)
 	var despues := func():
+		if Juego.partida.get("camino", "") == "tirano":
+			dialogo(Historia.tirano_sospecha(), 12, func():
+				dialogo(Historia.tirano_solo(), 4, func():
+					capitulo(Juego.capitulo_de(Juego.ETAPA_CASTILLO), _castillo)))
+			return
 		dialogo(Historia.academia_robo(), 1, func():
 			capitulo(Juego.capitulo_de(Juego.ETAPA_SEMANA), _semana))
 	if Juego.prueba:
@@ -2009,6 +2031,12 @@ func _castillo() -> void:
 	Juego.asegurar_traidor()
 	if not modo_prueba:
 		Juego.guardar_partida("castillo", aspecto)
+	if Juego.partida.get("camino", "") == "tirano":
+		# 0.9.1 · vas sol@: el vuelo, y entras por una ventana rota
+		_vuelo_escoba("castillo", func():
+			dialogo(Historia.tirano_ladron(), 10, func():
+				dialogo(Historia.mano1_intro(), 10, func(): _mano1(1))))
+		return
 	# 0.8.0 · el despegue, el vuelo que se juega y la llegada
 	_cine_partida("despegue", func():
 		_vuelo_escoba("castillo", func():
@@ -2096,6 +2124,9 @@ func _mano2(n: int) -> void:
 			return
 		Juego.partida["sorel_sin_velo"] = true
 		dialogo(Historia.mano2_fin(gano), 10, func():
+			if Juego.partida.get("camino", "") == "tirano":
+				dialogo(Historia.tirano_duelo_intro(), 10, _tirano_duelo)
+				return
 			# v0.7.11 · el sacrificio: salvar a tus compañeros o subir directo
 			dialogo(Historia.sacrificio(), 10, func():
 				dialogo(Historia.sacrificio_fin(), 10, func():
@@ -2105,6 +2136,9 @@ func _mano2(n: int) -> void:
 ## v0.7.9 · La cima: dos peleas contra el villano, con su resurrección en medio.
 ## Perder la primera no detiene la historia; perder la segunda es el final malo.
 func _final(n: int) -> void:
+	if n == 1 and Juego.partida.get("camino", "") == "sombra":
+		dialogo(Historia.sombra_cima(), 10, _sombra_cima)
+		return
 	if Juego.prueba and n == 1:
 		var orden: Array = Juego.partida.get("orden", [])
 		if not "VF" in orden:
@@ -2143,8 +2177,52 @@ func _final(n: int) -> void:
 						dialogo(Historia.final_revive(), 10, func(): _final(2)))
 			seguir.call()
 			return
+		if Juego.partida.get("camino", "") == "tirano":
+			dialogo(Historia.tirano_eleccion(), 10, epilogo)
+			return
 		dialogo(Historia.final_ganado(), 10, func():
 			dialogo(Historia.antes_prueba2(), 1, func(): _prueba(2))))
+
+## 0.9.1 · Con el poder robado: tu rival te corta el paso antes de la cima. Perder no te detiene.
+func _tirano_duelo() -> void:
+	if Juego.prueba:
+		var orden: Array = Juego.partida.get("orden", [])
+		orden.append("D")
+		Juego.partida["orden"] = orden
+	var p = Pelea.new()
+	p.mini = Historia.TIRANO_DUELO.duplicate(true)
+	_cambiar(p)
+	p.terminada.connect(func(r):
+		if r == "titulo":
+			titulo()
+			return
+		var gano: bool = r == "ganada"
+		Juego.partida["duelo_tirano"] = gano
+		if modo_prueba:
+			selector_prueba()
+			return
+		dialogo(Historia.tirano_duelo_fin(gano), 10, func():
+			Juego.partida["cima_vista"] = true
+			dialogo(Historia.cima_intro(), 10, func(): _final(1))))
+
+## 0.9.1 · Te uniste al villano en la cima: peleas contra tu rival
+func _sombra_cima() -> void:
+	if Juego.prueba:
+		var orden: Array = Juego.partida.get("orden", [])
+		orden.append("SC")
+		Juego.partida["orden"] = orden
+	var p = Pelea.new()
+	p.mini = Historia.SOMBRA_CIMA.duplicate(true)
+	_cambiar(p)
+	p.terminada.connect(func(r):
+		if r == "titulo":
+			titulo()
+			return
+		var gano: bool = r == "ganada"
+		if modo_prueba:
+			selector_prueba()
+			return
+		dialogo(Historia.sombra_cima_fin(gano), 10, epilogo))
 
 ## v0.7.10 · Caíste contra Garran, Sorel o el villano: te levantas y repites el combate, o te rindes
 func _caer_castillo(quien: String, reintentar: Callable) -> void:
@@ -2379,12 +2457,12 @@ func _tras_infancia() -> void:
 func _capitulo_academia() -> void:
 	capitulo(2, func():
 		if Juego.heroe["clase"] == "Noble":
-			dialogo(Historia.examen_noble(), 1, _tras_examen)
+			dialogo(Historia.examen_noble(), 13, _tras_examen)
 		else:
-			dialogo(Historia.examen_intro(), 1, examen))
+			dialogo(Historia.examen_intro(), 13, examen))
 
 func examen() -> void:
-	var c := _pantalla_base(1, 0.72)
+	var c := _pantalla_base(13, 0.72)
 	var preguntas := Mundo.PREGUNTAS.duplicate()
 	preguntas.shuffle()
 	preguntas = preguntas.slice(0, 3)
@@ -2425,7 +2503,7 @@ func examen() -> void:
 		if idx[0] >= preguntas.size():
 			var e: String = "E" if puntos["E"] > puntos["W"] else ("W" if puntos["W"] > puntos["E"] else ["E", "W"][randi() % 2])
 			Juego.heroe["escuela"] = e
-			dialogo(Historia.escuela_asignada(), 1, _tras_examen)
+			dialogo(Historia.escuela_asignada(), 13, _tras_examen)
 			return
 		var q: Array = preguntas[idx[0]]
 		titulo_l.text = "La voz del caballo · pregunta %d de 3" % (idx[0] + 1)
@@ -2442,7 +2520,7 @@ func examen() -> void:
 	mostrar.call()
 	if Juego.prueba:
 		Juego.heroe["escuela"] = ["E", "W"][randi() % 2]
-		dialogo(Historia.escuela_asignada(), 1, _tras_examen)
+		dialogo(Historia.escuela_asignada(), 13, _tras_examen)
 
 func _tras_examen() -> void:
 	Juego.crear_personajes()
@@ -2749,13 +2827,20 @@ func _registrar_prueba(fin: Array) -> void:
 		for x in informe:
 			fs += x["fallos_solo"]
 			cv += x["campeones"]
+		# 0.9.1 · los caminos: "tir" robó el poder en las ruinas; "som" se unió al villano en la cima;
+		# "ruinas_ok" venció al siervo sin rendirse (y entonces sigue la historia normal hasta el castillo)
+		for x in informe:
+			x["som"] = "SC" in x["orden"]
+			x["tir"] = x["camino"] == "tirano" or x["camino"] == "redencion"
+			x["ruinas_ok"] = not x["tir"] and not (x["derrota"] and not x["som"])
 		# el orden de la historia: las pruebas solo después de vencer al villano
 		var mal_orden := 0
 		var con_pruebas := 0
+		var esperados_cv := 0
 		var rendidos := 0
 		for x in informe:
 			var o: Array = x["orden"]
-			var sin_pruebas: bool = x["derrota"] or x["camino"] in ["sombra", "tirano"]
+			var sin_pruebas: bool = not x["ruinas_ok"]
 			# el orden sale de la lista de capítulos (sin la Prueba de Ascenso, que son "P1" y "P2")
 			var esperado: Array = []
 			for cap in Juego.CAPITULOS:
@@ -2766,7 +2851,14 @@ func _registrar_prueba(fin: Array) -> void:
 					if not sin_pruebas:
 						esperado.append("S")
 				elif cap[0] == Juego.ETAPA_CASTILLO:
-					if not sin_pruebas:
+					if x["tir"]:
+						match x["rindio_en"]:
+							"garran": esperado.append("M1")
+							"sorel": esperado.append_array(["M1", "M2"])
+							_: esperado.append_array(["M1", "M2", "D", "VF"])
+					elif x["som"]:
+						esperado.append_array(["M1", "M2", "SC"])
+					elif not sin_pruebas:
 						# si te rendiste en el castillo, el orden se corta donde te rendiste
 						match x["rindio_en"]:
 							"garran": esperado.append("M1")
@@ -2779,6 +2871,7 @@ func _registrar_prueba(fin: Array) -> void:
 				rendidos += 1
 			if not sin_pruebas:
 				con_pruebas += 1
+				esperados_cv += 1 if (x["som"] or x["derrota_final"]) else 3
 			if o != esperado:
 				mal_orden += 1
 				print("ORDEN RARO: ", o, " (camino ", x["camino"], ", derrota ", x["derrota"], ")")
@@ -2789,7 +2882,7 @@ func _registrar_prueba(fin: Array) -> void:
 			suc += x["sucesos"]
 		print("PRUEBA TERCER AÑO: %d de %d historias pasaron por la frontera, %d tomaron una vara maldita, %d sucesos de la vida -> %s" % [fr, informe.size(), mal, suc, "OK" if fr == informe.size() else "FALLO"])
 		print("PRUEBA ORDEN: %d historias con Prueba de Ascenso al final, %d se rindieron ante el villano (sin pruebas), %d en mal orden -> %s" % [con_pruebas, rendidos, mal_orden, "OK" if mal_orden == 0 else "FALLO"])
-		print("PRUEBA UNO CONTRA UNO: %d jefes en las pruebas (3 por historia con pruebas; 1 si perdió en la cima), %d enemigos de más -> %s" % [cv, fs, "OK" if fs == 0 and cv == con_pruebas * 3 - 2 * informe.filter(func(x): return x["derrota_final"]).size() else "FALLO"])
+		print("PRUEBA UNO CONTRA UNO: %d jefes en las pruebas (3 por historia con pruebas; 1 si perdió en la cima), %d enemigos de más -> %s" % [cv, fs, "OK" if fs == 0 and cv == esperados_cv else "FALLO"])
 		var tp := informe.filter(func(x): return x["torneo_perdido"]).size()
 		var fc := 0
 		var fq := 0
@@ -2811,7 +2904,7 @@ func _registrar_prueba(fin: Array) -> void:
 		var pasado_ok := true
 		var con_pasado := 0
 		for x in informe:
-			var debe: bool = x["camino"] in ["normal", ""] and not x["derrota"]
+			var debe: bool = x["ruinas_ok"]
 			con_pasado += x["cine_villano"]
 			if (x["cine_villano"] == 1) != debe:
 				pasado_ok = false
@@ -2819,14 +2912,14 @@ func _registrar_prueba(fin: Array) -> void:
 		var cam_ok := true
 		var con_cam := 0
 		for x in informe:
-			var debe2: bool = x["camino"] in ["normal", ""] and not x["derrota"]
+			var debe2: bool = x["ruinas_ok"] or x["tir"]
 			con_cam += x["cine_camara"]
 			if (x["cine_camara"] == 1) != debe2:
 				cam_ok = false
 		var sem_ok := true
 		var con_sem := 0
 		for x in informe:
-			var debe3: bool = x["camino"] in ["normal", ""] and not x["derrota"]
+			var debe3: bool = x["ruinas_ok"]
 			if x["semana"]:
 				con_sem += 1
 			if x["semana"] != debe3 or x["practica"] != debe3:
@@ -2836,15 +2929,19 @@ func _registrar_prueba(fin: Array) -> void:
 		var reint_total := 0
 		var rendidos_castillo := 0
 		for x in informe:
-			var debe4: bool = x["camino"] in ["normal", ""] and not x["derrota"]
+			var debe4: bool = x["ruinas_ok"] or x["tir"]
 			if x["mano1"] or x["rindio_en"] == "garran":
 				con_mano += 1
 			# si se rindió, solo llegó hasta ese jefe; con reintentos puede ver alguna cinemática más de una vez
 			var r_en: String = x["rindio_en"]
 			var ok_m1: bool = r_en == "garran" or x["mano1"] == debe4
 			var ok_m2: bool = (r_en == "garran" and not x["mano2"]) or r_en == "sorel" or x["mano2"] == debe4
-			var ok_vf: bool = (r_en in ["garran", "sorel"] and not x["vf"]) or r_en == "final" or x["vf"] == debe4
+			var ok_vf: bool = (r_en in ["garran", "sorel"] and not x["vf"]) or r_en == "final" or x["vf"] == (debe4 and not x["som"])
 			var cines_min := 8 + int(x["cane_libre"])  # v0.8.0: el vuelo son dos cinemáticas (despegue y llegada)
+			if x["tir"]:
+				cines_min = 3 + int(x["cane_libre"])  # 0.9.1 · sol@: sin voz, despedida, juramento, despegue ni llegada
+			elif x["som"]:
+				cines_min = 7  # 0.9.1 · se unió al villano: no hay resurrección
 			var llego: bool = debe4 and r_en == ""
 			if not (ok_m1 and ok_m2 and ok_vf) or (llego and (x["cines_partida"] < cines_min or (x["reintentos"] == 0 and x["cines_partida"] != cines_min))):
 				mano_ok = false
@@ -2856,7 +2953,7 @@ func _registrar_prueba(fin: Array) -> void:
 		var sac_ok := true
 		var sacs := {}
 		for x in informe:
-			var debe_sac: bool = x["mano2"] and x["rindio_en"] in ["", "final"]
+			var debe_sac: bool = x["mano2"] and x["rindio_en"] in ["", "final"] and not x["tir"]
 			if (x["sacrificio"] != "") != debe_sac:
 				sac_ok = false
 			if x["sacrificio"] != "":

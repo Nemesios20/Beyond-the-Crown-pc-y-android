@@ -76,6 +76,7 @@ func tipo_final() -> String:
 	match p.get("camino", ""):
 		"sombra": return "sombra"
 		"tirano": return "tirano"
+		"redencion": return "redencion"
 	var pruebas := int(p.get("prueba1", false)) + int(p.get("prueba2", false))
 	if pruebas == 2:
 		return "visionario"
@@ -104,11 +105,15 @@ func _planos() -> Array:
 			r = [["lluvia", 7.0, "Llueve sobre las ruinas de {REINO}. {V} se fue, y se llevó a {F}."],
 				["entrenar", 7.0, "Pero cada mañana, antes del amanecer, entrenas sol{O} en el patio de {ESC}. Le hiciste una promesa a {F}... o te la hiciste a ti."]]
 		"sombra":
-			r = [["trono", 7.0, "{V} se sienta en un trono de sombra en {REINO}. Tú estás a su derecha."],
-				["celda", 6.5, "En lo más hondo del castillo, {F} sigue esperando que vuelvas a ser quien eras."]]
+			r = [["trono", 7.0, "{T} se sienta en un trono en lo alto del castillo del cielo, con las quince Magic Canes a sus pies. Tú estás a su derecha."],
+				["celda", 6.5, "Abajo, en las tres academias, {F} sigue esperando que vuelvas a ser quien eras."]]
 		"tirano":
-			r = [["trono", 7.0, "El trono de {REINO} es tuyo. Las cadenas de sombra obedecen a tu voz."],
-				["estandartes", 6.5, "En las tres academias ya no se habla de {V}. Ahora el nombre que todos temen es el tuyo."]]
+			r = [["trono", 7.0, "El castillo del cielo es tuyo. Las quince Magic Canes brillan rojas a tu alrededor y obedecen a tu voz."],
+				["estandartes", 6.5, "En los cinco reinos ya no se habla de {T}. Ahora el nombre que todos temen es el tuyo."]]
+		"redencion":
+			r = [["entrenar", 7.0, "Las quince Magic Canes vuelven a la cámara. Tú vuelves a la academia sin emblema y sin medalla, con las manos vacías."],
+				["amigos", 6.5, "{F} tarda semanas en hablarte otra vez. Pero un día se sienta a tu lado en el comedor, sin decir nada. Es un comienzo."],
+				["anos", 7.0, "Años después, cuando un alumno nuevo se equivoca, {M} le cuenta tu historia: la de alguien que pudo tenerlo todo... y eligió devolverlo."]]
 		_:
 			r = [["camino", 7.5, "Sin academia y sin {V}, caminas sol{O} por los caminos del reino. Nadie sabe dónde terminará tu historia."]]
 	r.append(["fin", 6.0, fin[1]])
@@ -463,7 +468,7 @@ func _camino(w: float, hh: float) -> void:
 ## Cartel final con el nombre del final
 func _fin(w: float, hh: float) -> void:
 	var c := Vector2(w / 2, hh * 0.3)
-	var oscuro := tipo_final() in ["sombra", "tirano", "sinbando"]
+	var oscuro := tipo_final() in ["sombra", "tirano", "sinbando"]  # la redención no es oscura
 	var col := Color("#ff4060") if oscuro else ORO
 	_rayos(c, 300, 20, Color(col, 0.15), total * 0.2)
 	var f := get_theme_default_font()

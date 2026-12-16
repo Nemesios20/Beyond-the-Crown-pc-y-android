@@ -40,7 +40,7 @@ const LOGROS := [
 	["villano", "Cae el telón", "Derrota al villano.", false],
 	["escuela", "Golpe de escuela", "Usa el golpe especial de tu escuela.", false],
 	["segunda", "Segunda Piel", "Transfórmate con tu Segunda Piel.", false],
-	["coronacion", "Coronación", "Invoca a la deidad de tu Magic Cane.", false],
+	["coronacion", "Invocación", "Invoca a la deidad de tu Magic Cane.", false],
 	["despertar", "La tercera chispa", "Despierta tu tercera línea en plena batalla.", false],
 	["entreno_piel", "Piel nueva", "Aprende tu Segunda Piel en el entrenamiento.", false],
 	["entreno_invocar", "La voz de la vara", "Supera el entrenamiento del INVOCAR.", false],
@@ -73,8 +73,9 @@ const LOGROS := [
 	["ascenso", "Digno del puesto", "Supera las dos pruebas de la Prueba de Ascenso.", false],
 	["rival_aliado", "Enemigo íntimo", "Consigue que tu rival te acompañe a las ruinas.", false],
 	["querido", "Querido por todos", "Termina una historia con mucha confianza de todos.", false],
-	["traidor", "La mano derecha", "Únete al villano.", true],
-	["tirano", "Más allá de la corona", "Quédate con el poder del villano.", true],
+	["traidor", "La mano derecha", "Únete al villano en la cima.", true],
+	["tirano", "Más allá de la corona", "Quédate con las quince Magic Canes.", true],
+	["redencion", "Las manos vacías", "Roba un poder... y devuélvelo todo al final.", true],
 	["mercader", "Mercado cerrado", "Vence al Mercader de Varas en el mercado de noche.", false],
 	["tinta", "Silencio en la biblioteca", "Vence al Guardián de Tinta.", false],
 	["libros10", "Polilla", "Derrota a 10 libros voladores.", false],
@@ -126,7 +127,7 @@ const CAPITULOS := [
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "castillo", "frontera", "prueba"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "castillo", "frontera", "prueba", "patio"]
 ## La frontera: el capítulo del tercer año
 const ETAPA_FRONTERA := 8
 ## Siete días: la semana de entrenamiento tras el robo de las Magic Canes
@@ -540,11 +541,14 @@ func final() -> Array:
 		if partida.get("camino", "") == "sombra":
 			return ["Sin bando", "Traicionaste a todos y aun así perdiste. %s huyó, las academias te dieron la espalda, y ahora caminas sol%s por los caminos del reino." % [h["villano"]["nombre"], "o" if h["genero"] == "M" else "a"]]
 		return ["Una historia sin terminar", "No pudiste vencer a %s, y %s sigue prisioner%s en %s. Sin esa victoria, los Visionarios no te dejaron hacer la Prueba de Ascenso. Pero cada mañana entrenas antes que nadie: algún día volverás." % [h["villano"]["nombre"], h["amigo"]["nombre"], of, h["villano"]["reino"]]]
+	var tr_n: String = h.get("traidor", {}).get("nombre", h["villano"]["nombre"])
 	match partida.get("camino", ""):
 		"sombra":
-			return ["La mano derecha de %s" % h["villano"]["nombre"], "Nadie confió en ti, y tú dejaste de confiar en todos. Hoy sirves a %s en %s, y las academias cuentan tu historia como una advertencia." % [h["villano"]["nombre"], h["villano"]["reino"]]]
+			return ["La mano derecha de %s" % tr_n, "Nadie confió en ti, y tú dejaste de confiar en todos. En la cima elegiste a %s, y las quince Magic Canes se inclinaron ante él. Las academias cuentan tu historia como una advertencia." % tr_n]
 		"tirano":
-			return ["El nuevo villano" if o == "o" else "La nueva villana", "Venciste a %s y te quedaste con su poder. Las cadenas de sombra ahora obedecen a tu voz. %s tiene un nuevo nombre que temer: el tuyo." % [h["villano"]["nombre"], h["villano"]["reino"]]]
+			return ["El nuevo villano" if o == "o" else "La nueva villana", "Le robaste su poder al siervo y las quince Magic Canes al amo. Venciste a %s... y ocupaste su lugar. Los cinco reinos tienen un nuevo nombre que temer: el tuyo." % tr_n]
+		"redencion":
+			return ["Las manos vacías", "Pudiste quedarte con las quince Magic Canes y las devolviste. No serás Visionari%s Divin%s, y a muchos les costará volver a confiar en ti. Pero %s fue el primero en darte la mano." % [o, o, h["mentor"]["nombre"]]]
 	if partida.get("prueba1", false) and partida.get("prueba2", false):
 		# v0.7.9: ocupas el puesto que dejó vacío el traidor; cada puesto tiene su propio final
 		if h.has("traidor") and partida.has("final_2"):

@@ -373,6 +373,10 @@ func _process(delta: float) -> void:
 			t_auto = 0
 			if esperando_opcion:
 				var op: Array = lineas[i]["op"]
+				# 0.9.1 · para probar la oferta del villano en la cima, a veces se fuerza que la acepte
+				if OS.get_environment("PRUEBA_OFERTA") == "1" and op.any(func(o): return o[1] == "unirse_cima"):
+					_elegir("unirse_cima")
+					return
 				# la prueba prefiere las opciones de pelea, para probarlas más
 				var de_pelea := op.filter(func(o): return not Historia.pelea_de(o[1]).is_empty())
 				if not de_pelea.is_empty() and randf() < 0.7:

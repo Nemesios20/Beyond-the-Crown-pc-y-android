@@ -59,7 +59,7 @@ const TIPOS := {
 	"final": {"vida": 300, "vel": 56, "dano": 12, "alcance": 20, "cd": 0.9},
 	"visionario": {"vida": 170, "vel": 50, "dano": 9, "alcance": 18, "cd": 1.0},
 	"final2": {"vida": 330, "vel": 62, "dano": 13, "alcance": 22, "cd": 0.8},
-	"aliado": {"vida": 9999, "vel": 62, "dano": 7, "alcance": 16, "cd": 0.9},
+	"aliado": {"vida": 9999, "vel": 72, "dano": 7, "alcance": 16, "cd": 0.9},
 	"mascota": {"vida": 9999, "vel": 76, "dano": 4, "alcance": 14, "cd": 0.8},
 	"heroe": {"vida": 100, "vel": 74, "dano": 10, "alcance": 18, "cd": 0},
 }
