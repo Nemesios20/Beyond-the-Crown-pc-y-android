@@ -91,12 +91,12 @@ func _planos() -> Array:
 				["amigos", 6.0, "{F} llora de alegría. Y por una vez, hasta {R} aplaude."],
 				["anos", 7.0, "Años después, en el patio de {ESC}, les cuentas tu historia a los nuevos. Ninguno se cree que empezaste como tú empezaste."]]
 		"casi":
-			r = [["medalla", 6.0, "Los cinco reinos te entregan la Medalla de las Tres Escuelas: detuviste a {T} y salvaste las Magic Canes."],
+			r = [["medalla", 6.0, "Los cinco reinos te entregan la Medalla de las Tres Escuelas, porque detuviste a {T} y salvaste las Magic Canes."],
 				["amigos", 6.0, "{F} no se separa de tu lado en toda la fiesta. {R} dice que fue suerte... pero se queda hasta el final."],
 				["entrenar", 7.0, "Te faltó una prueba. Cada mañana entrenas antes que nadie: el año que viene, la Prueba de Ascenso te estará esperando."]]
 		"reconocido":
 			# 0.9.4 · "Recordado igual": no pasaste las pruebas, pero detuviste al villano
-			r = [["medalla", 6.0, "No llevas el emblema de los Visionarios. Pero los cinco reinos te entregan la Medalla de las Tres Escuelas: detuviste a {T}."],
+			r = [["medalla", 6.0, "No llevas el emblema de los Visionarios. Pero los cinco reinos te entregan la Medalla de las Tres Escuelas, porque detuviste a {T}."],
 				["amigos", 6.0, "{F} te abraza delante de todos. «Los emblemas se olvidan. Lo que hiciste en el castillo, no.»"],
 				["anos", 7.0, "Años después, en el patio de {ESC} hay una placa con tu nombre. Dice: «Aquí estudió quien subió al castillo del cielo.» Te recuerdan igual."]]
 		"hechizo":

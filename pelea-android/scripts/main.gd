@@ -2888,7 +2888,8 @@ func _registrar_prueba(fin: Array) -> void:
 		var rendidos := 0
 		for x in informe:
 			var o: Array = x["orden"]
-			var sin_pruebas: bool = not x["ruinas_ok"] or x.get("rendido_ruinas", false)
+			# quien robó el poder no hace la primera prueba ni la semana: va solo al castillo
+			var sin_pruebas: bool = not x["ruinas_ok"] or x.get("rendido_ruinas", false) or x["tir"]
 			# el orden sale de la lista de capítulos (sin la Prueba de Ascenso, que son "P1" y "P2")
 			var esperado: Array = []
 			for cap in Juego.CAPITULOS:
