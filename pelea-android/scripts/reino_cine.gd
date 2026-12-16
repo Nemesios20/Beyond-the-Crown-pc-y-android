@@ -314,28 +314,35 @@ func _val_capital(w: float, hh: float) -> void:
 		var fy: float = c.y - (110 - fila * 50) * zoom
 		draw_rect(Rect2(-10, fy - 2 * zoom, w + 20, (50 + 4) * zoom), Color("#4a8a4a").lerp(Color("#5a9a50"), fila / 2.0))
 		draw_rect(Rect2(-10, fy - 2 * zoom, w + 20, 3 * zoom), Color("#2f5a32"))
+	# 0.9.5 · cada fila con sus propias casas, separadas, para que no se monten unas sobre otras
+	var filas := [[-270, -170, -70, 30, 130], [-290, -105, 105, 290], [-200, 0, 200]]
 	for fila in 3:
-		for k in 5:
-			var bx: float = c.x + (-220 + k * 110 + fila * 40) * zoom
+		for k in filas[fila].size():
+			var bx: float = c.x + float(filas[fila][k]) * zoom
 			var by: float = c.y - (110 - fila * 50) * zoom
 			_choza(Vector2(bx, by), (0.9 + fila * 0.35) * zoom, fila == 2)
 			# humo de la chimenea
 			var y := fposmod(total * 16.0 + k * 9.0, 40.0)
 			draw_circle(Vector2(bx + 12 * zoom, by - 46 * zoom - y), 3 + y * 0.12, Color(0.85, 0.88, 0.95, 0.5 * (1.0 - y / 40.0)))
-	# la torre del reloj con la bandera inventada del reino
-	var tx := c.x + 230 * zoom
-	draw_rect(Rect2(tx - 12 * zoom, c.y - 170 * zoom, 24 * zoom, 120 * zoom), Color("#e8e0d0"))
-	draw_colored_polygon(PackedVector2Array([Vector2(tx - 16 * zoom, c.y - 170 * zoom), Vector2(tx, c.y - 200 * zoom), Vector2(tx + 16 * zoom, c.y - 170 * zoom)]), Color("#3a2418"))
-	draw_circle(Vector2(tx, c.y - 150 * zoom), 7 * zoom, Color("#f4efe4"))
-	draw_line(Vector2(tx, c.y - 150 * zoom), Vector2(tx, c.y - 155 * zoom), Color("#1a1a20"), 1.5)
-	draw_line(Vector2(tx, c.y - 150 * zoom), Vector2(tx + 4 * zoom, c.y - 150 * zoom), Color("#1a1a20"), 1.5)
-	var ola := sin(total * 3.0) * 3.0
-	draw_line(Vector2(tx, c.y - 200 * zoom), Vector2(tx, c.y - 226 * zoom), Color("#4a3a2a"), 2)
-	var tela := PackedVector2Array([Vector2(tx, c.y - 226 * zoom), Vector2(tx + 28 * zoom, c.y - 222 * zoom + ola), Vector2(tx + 28 * zoom, c.y - 206 * zoom + ola), Vector2(tx, c.y - 210 * zoom)])
-	draw_colored_polygon(tela, Color("#1e5a3a"))
-	draw_polyline(PackedVector2Array([tela[0], tela[1], tela[2], tela[3], tela[0]]), Color("#b8c4d0"), 1.5)
-	var mc := Vector2(tx + 14 * zoom, c.y - 212 * zoom + ola * 0.5)
-	draw_colored_polygon(PackedVector2Array([mc + Vector2(-8, 4) * zoom, mc + Vector2(0, -5) * zoom, mc + Vector2(8, 4) * zoom]), Color("#eef2f6"))
+		if fila == 0:
+			# la torre del reloj, en la terraza de atrás, con la bandera inventada del reino
+			var tx := c.x + 225 * zoom
+			var base: float = c.y - 110 * zoom
+			draw_rect(Rect2(tx - 12 * zoom, base - 80 * zoom, 24 * zoom, 80 * zoom), Color("#e8e0d0"))
+			draw_colored_polygon(PackedVector2Array([Vector2(tx - 16 * zoom, base - 80 * zoom), Vector2(tx, base - 106 * zoom), Vector2(tx + 16 * zoom, base - 80 * zoom)]), Color("#3a2418"))
+			var reloj := Vector2(tx, base - 64 * zoom)
+			draw_circle(reloj, 7 * zoom, Color("#f4efe4"))
+			draw_line(reloj, reloj + Vector2(0, -5 * zoom), Color("#1a1a20"), 1.5)
+			draw_line(reloj, reloj + Vector2(4 * zoom, 0), Color("#1a1a20"), 1.5)
+			var ola := sin(total * 3.0) * 3.0
+			var mastil := Vector2(tx, base - 106 * zoom)
+			draw_line(mastil, mastil + Vector2(0, -26 * zoom), Color("#4a3a2a"), 2)
+			var tp := mastil + Vector2(0, -26 * zoom)
+			var tela := PackedVector2Array([tp, tp + Vector2(28 * zoom, 4 * zoom + ola), tp + Vector2(28 * zoom, 20 * zoom + ola), tp + Vector2(0, 16 * zoom)])
+			draw_colored_polygon(tela, Color("#1e5a3a"))
+			draw_polyline(PackedVector2Array([tela[0], tela[1], tela[2], tela[3], tela[0]]), Color("#b8c4d0"), 1.5)
+			var mc := tp + Vector2(14 * zoom, 12 * zoom + ola * 0.5)
+			draw_colored_polygon(PackedVector2Array([mc + Vector2(-8, 4) * zoom, mc + Vector2(0, -5) * zoom, mc + Vector2(8, 4) * zoom]), Color("#eef2f6"))
 	# vacas con campana pastando delante
 	for k in 3:
 		var vx := fposmod(k * 210.0 + 80 + total * 6.0, w + 80) - 40

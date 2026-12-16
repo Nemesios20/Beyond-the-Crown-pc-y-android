@@ -129,11 +129,27 @@ func _crear(dur: float, f: Callable, ganancia: float = 1.0) -> AudioStreamWAV:
 	return s
 
 ## Toca un efecto varias veces seguidas (una campana que no para, viento que sigue soplando…)
+## 0.9.5 · sonidos de ambiente que se cortan al pasar de escena o de línea (campanas, viento...)
+const LARGOS := ["campana", "viento", "retumbo", "coro", "latido", "cadenas", "lluvia", "alarma", "sello"]
+var _generacion := 0
+var _sonando := {}   # jugador -> nombre del sonido
+
 func repetir(nombre: String, veces: int, cada: float, tono: float = 1.0) -> void:
+	var gen := _generacion
 	for k in veces:
+		if gen != _generacion:
+			return   # se pasó la escena: no sigue sonando
 		tocar(nombre, tono)
 		if k < veces - 1:
 			await get_tree().create_timer(cada).timeout
+
+## Para los sonidos de ambiente que siguen sonando y cancela sus repeticiones pendientes
+func cortar() -> void:
+	_generacion += 1
+	for p in _sonando.keys():
+		if is_instance_valid(p) and p.playing and _sonando[p] in LARGOS:
+			p.stop()
+	_sonando.clear()
 
 func tocar(nombre: String, tono: float = 1.0) -> void:
 	if not sonidos.has(nombre) or Juego.prueba:
@@ -143,6 +159,7 @@ func tocar(nombre: String, tono: float = 1.0) -> void:
 	p.stream = sonidos[nombre]
 	p.pitch_scale = tono
 	p.play()
+	_sonando[p] = nombre
 
 # ---------------------------------------------------------
 # Música

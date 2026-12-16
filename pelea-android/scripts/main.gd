@@ -904,6 +904,7 @@ func _tema() -> Theme:
 	return t
 
 func _cambiar(n: Node) -> void:
+	Sonido.cortar()
 	if pantalla != null:
 		pantalla.queue_free()
 	pantalla = n

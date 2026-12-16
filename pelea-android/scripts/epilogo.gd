@@ -127,6 +127,7 @@ func _planos() -> Array:
 	return r
 
 func _empezar_plano() -> void:
+	Sonido.cortar()
 	t = 0.0
 	saliendo = false
 	texto.text = planos[n][2]

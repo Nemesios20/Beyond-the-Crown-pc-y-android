@@ -97,6 +97,7 @@ func _ready() -> void:
 	_empezar_plano()
 
 func _empezar_plano() -> void:
+	Sonido.cortar()
 	t = 0.0
 	saliendo = false
 	texto.text = planos[n][2]

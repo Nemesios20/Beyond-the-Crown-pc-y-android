@@ -144,6 +144,10 @@ func configurar(l: Array, etapa_fondo: int = -1) -> void:
 	saltar.offset_left = -120; saltar.offset_right = -10; saltar.offset_top = 8; saltar.offset_bottom = 44
 	saltar.pressed.connect(_saltar)
 	add_child(saltar)
+	# 0.9.5 · la caja de texto, los retratos y los botones van por encima de las cadenas de la escena
+	for hijo in get_children():
+		if hijo != escena and hijo is Control and hijo != velo:
+			(hijo as Control).z_index = 2
 	_siguiente()
 
 func _retrato(izq: bool) -> TextureRect:
@@ -259,6 +263,7 @@ func _sonido_de_linea(t: String) -> void:
 		Sonido.tocar("gota", 1.0)
 
 func _siguiente() -> void:
+	Sonido.cortar()
 	i += 1
 	if i >= lineas.size():
 		terminado.emit()
