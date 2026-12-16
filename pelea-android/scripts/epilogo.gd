@@ -91,16 +91,21 @@ func _planos() -> Array:
 				["amigos", 6.0, "{F} llora de alegría. Y por una vez, hasta {R} aplaude."],
 				["anos", 7.0, "Años después, en el patio de {ESC}, les cuentas tu historia a los nuevos. Ninguno se cree que empezaste como tú empezaste."]]
 		"casi":
-			r = [["medalla", 6.0, "El reino te entrega la Medalla de las Tres Escuelas por vencer a {V}."],
-				["amigos", 6.0, "{F} no se separa de tu lado en toda la fiesta."],
+			r = [["medalla", 6.0, "Los cinco reinos te entregan la Medalla de las Tres Escuelas: detuviste a {T} y salvaste las Magic Canes."],
+				["amigos", 6.0, "{F} no se separa de tu lado en toda la fiesta. {R} dice que fue suerte... pero se queda hasta el final."],
 				["entrenar", 7.0, "Te faltó una prueba. Cada mañana entrenas antes que nadie: el año que viene, la Prueba de Ascenso te estará esperando."]]
 		"reconocido":
-			r = [["medalla", 6.0, "El reino te entrega la Medalla de las Tres Escuelas por vencer a {V}."],
-				["amigos", 6.0, "No serás Visionari{O} Divin{O}, pero {F} está a salvo, y eso vale más que cualquier emblema."],
-				["anos", 7.0, "Años después, en {ESC} todavía cuentan cómo salvaste a {F} en las ruinas de {REINO}."]]
+			# 0.9.4 · "Recordado igual": no pasaste las pruebas, pero detuviste al villano
+			r = [["medalla", 6.0, "No llevas el emblema de los Visionarios. Pero los cinco reinos te entregan la Medalla de las Tres Escuelas: detuviste a {T}."],
+				["amigos", 6.0, "{F} te abraza delante de todos. «Los emblemas se olvidan. Lo que hiciste en el castillo, no.»"],
+				["anos", 7.0, "Años después, en el patio de {ESC} hay una placa con tu nombre. Dice: «Aquí estudió quien subió al castillo del cielo.» Te recuerdan igual."]]
 		"hechizo":
-			r = [["lluvia", 7.0, "Llueve sobre las tres academias, cerradas y a oscuras. Las quince Magic Canes brillan rojas en lo alto del castillo de {T}."],
-				["entrenar", 7.0, "Pero en un patio escondido, alguien sigue entrenando antes del amanecer. Mientras quede una persona que no se rinda, el hechizo no ha ganado del todo."]]
+			# 0.9.4 · el hechizo completo, contado entero: qué pasa con el mundo, con los tuyos y contigo
+			r = [["trono", 7.0, "{T} termina la última palabra del hechizo. Las {NV} Magic Canes se tiñen de rojo... y le obedecen solo a él."],
+				["estandartes", 7.0, "Una a una, las banderas de las tres academias caen. Los cinco reinos se arrodillan ante un rey que nadie eligió."],
+				["celda", 6.5, "{F} y {M} acaban encerrados en las torres del castillo del cielo. Desde la ventana se ve el mundo entero a oscuras."],
+				["lluvia", 7.0, "Llueve sobre las academias apagadas. Tú despiertas entre las ruinas, sol{O}, con tu vara rota en la mano."],
+				["entrenar", 7.0, "Pero en un patio escondido, alguien vuelve a entrenar antes del amanecer. Mientras quede una persona que no se rinda, el hechizo no ha ganado del todo."]]
 		"derrota":
 			r = [["lluvia", 7.0, "Llueve sobre las ruinas de {REINO}. {V} se fue, y se llevó a {F}."],
 				["entrenar", 7.0, "Pero cada mañana, antes del amanecer, entrenas sol{O} en el patio de {ESC}. Le hiciste una promesa a {F}... o te la hiciste a ti."]]
@@ -403,10 +408,22 @@ func _lluvia(w: float, hh: float) -> void:
 		var x := k * w / 6 + 20
 		draw_rect(Rect2(x, suelo - 40 - (k % 3) * 20, 20, 40 + (k % 3) * 20), Color("#3a2a2a"))
 	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#2a1e20"))
-	var lejos: float = clamp(t / 6.0, 0.0, 1.0)
-	_persona("villano", Vector2(w * (0.7 + 0.25 * lejos), suelo - 4), 2.0, "quieto", 1, {}, 1.0 - lejos * 0.7)
-	_persona("amigo", Vector2(w * (0.62 + 0.25 * lejos), suelo - 4), 2.0, "dolor", -1, {}, 1.0 - lejos * 0.7)
-	_persona("heroe", Vector2(w * 0.28, suelo + 6), 3.0, "dolor")
+	if tipo_final() == "hechizo":
+		# 0.9.4 · las quince Magic Canes, rojas, giran en el cielo sobre las academias apagadas
+		var c := Vector2(w * 0.5, hh * 0.22)
+		for i in 15:
+			var ang: float = TAU * i / 15.0 + total * 0.3
+			var p := c + Vector2(cos(ang) * 150, sin(ang) * 26)
+			draw_line(p + Vector2(0, 10), p + Vector2(0, -8), Color("#3a1a1a"), 2)
+			draw_circle(p + Vector2(0, -9), 4, Color("#ff3058"))
+			draw_circle(p + Vector2(0, -9), 9, Color("#ff3058", 0.25))
+		draw_circle(c, 40 + 6 * sin(total * 3.0), Color("#ff3058", 0.15))
+		_persona("heroe", Vector2(w * 0.3, suelo + 6), 3.0, "dolor")
+	else:
+		var lejos: float = clamp(t / 6.0, 0.0, 1.0)
+		_persona("villano", Vector2(w * (0.7 + 0.25 * lejos), suelo - 4), 2.0, "quieto", 1, {}, 1.0 - lejos * 0.7)
+		_persona("amigo", Vector2(w * (0.62 + 0.25 * lejos), suelo - 4), 2.0, "dolor", -1, {}, 1.0 - lejos * 0.7)
+		_persona("heroe", Vector2(w * 0.28, suelo + 6), 3.0, "dolor")
 	for k in 90:
 		var r := RandomNumberGenerator.new()
 		r.seed = k
@@ -431,8 +448,16 @@ func _trono(w: float, hh: float) -> void:
 			var ang := total * 0.8 + k * TAU / 6
 			draw_line(Vector2(c.x, c.y - 70), Vector2(c.x, c.y - 70) + Vector2(cos(ang), sin(ang)) * 90, Color("#5a2a80", 0.6), 3.0)
 	else:
-		_persona("villano", Vector2(c.x, c.y - 40), 3.0, "quieto")
-		_persona("heroe", Vector2(c.x + 90, c.y + 4), 2.8, "quieto", -1, {"capa": Color("#4a1030")})
+		# 0.9.4 · en el trono está el villano verdadero (antes salía por error el de las ruinas)
+		var tex := Arte.villano_final("quieto", int(total * 2), true)
+		var s2 := tex.get_size() * 3.0
+		draw_texture_rect(tex, Rect2(c.x - s2.x / 2, c.y - 40 - s2.y, s2.x, s2.y), false)
+		for k in 15:
+			var ang := total * 0.5 + k * TAU / 15
+			var p := Vector2(c.x, c.y - 100) + Vector2(cos(ang) * 120, sin(ang) * 30)
+			draw_circle(p, 4, Color("#ff3058"))
+		if tipo_final() == "sombra":
+			_persona("heroe", Vector2(c.x + 90, c.y + 4), 2.8, "quieto", -1, {"capa": Color("#4a1030")})
 
 ## Tu amigo, en una celda
 func _celda(w: float, hh: float) -> void:
@@ -443,6 +468,8 @@ func _celda(w: float, hh: float) -> void:
 	draw_rect(Rect2(0, suelo, w, hh - suelo), Color("#14101a"))
 	draw_rect(Rect2(w * 0.7, 30, 30, 20), Color("#3a3a6a"))
 	_persona("amigo", Vector2(w * 0.5, suelo + 4), 3.0, "quieto", -1)
+	if tipo_final() == "hechizo":
+		_persona("mentor", Vector2(w * 0.42, suelo + 4), 3.0, "quieto", 1)
 	for k in 7:
 		draw_rect(Rect2(w * 0.32 + k * 22, 20, 5, suelo - 20), Color("#5a5060"))
 	draw_rect(Rect2(w * 0.3, 20, 160, 6), Color("#5a5060"))

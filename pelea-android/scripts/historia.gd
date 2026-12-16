@@ -382,11 +382,24 @@ static func derrota_final() -> Array:
 		return [L("narrador", "{R} te vence entre las ruinas. Las cadenas de sombra se rompen y {V} huye sin mirarte."),
 			L("rival", "Se acabó, {H}. Vuelve con nosotros... o no vuelvas nunca."),
 			L("narrador", "Te quedas sol{O} entre las piedras, sin bando y sin nombre.")]
+	# 0.9.4 · rendirte en las ruinas ya no termina el juego: {M} entra a tiempo y la historia sigue
 	return [L("narrador", "Caes de rodillas. {V} te mira desde arriba y se ríe."),
-		L("villano", "¿Esto es todo? Ni siquiera vale la pena acabar contigo. Quédate y mira cómo me llevo a {F}."),
-		L("narrador", "{V} desaparece en la oscuridad con {F}. Cuando {M} llega, ya es tarde."),
+		L("villano", "¿Esto es todo? Ni siquiera vale la pena acabar contigo."),
+		L("narrador", "Antes de irse, {V} le hace un corte en la mano a {F} y guarda unas gotas de sangre en un frasco. Luego desaparece en un destello rojo."),
+		L("narrador", "{M} entra en las ruinas y rompe las cadenas de {F}. Llegó a tiempo... pero no gracias a ti."),
 		L("mentor", "Sin vencer a {V}, los Visionarios no te dejarán hacer la Prueba de Ascenso. Pero esto no termina aquí."),
-		L("heroe", "Volveré por {F}. Lo juro.")]
+		L("heroe", "Entonces lo demostraré de otra forma.")]
+
+## 0.9.4 · Días de descanso entre la cima y el final: todos quieren saber cómo fue
+static func descanso() -> Array:
+	var r := [L("narrador", "— Cuatro días después —\nLas Magic Canes vuelven a su cámara. Por primera vez en semanas, duermes hasta tarde."),
+		L("narrador", "Tu familia viene a verte a la academia. Te abrazan tan fuerte que casi no puedes respirar."),
+		L("heroe", "(¿Qué les cuentas del castillo?)", [["Toda la verdad, hasta lo que dio miedo.", "descanso_verdad"], ["Que no fue para tanto.", "descanso_quitar"]]),
+		L("amigo", "{H}... allí arriba pensé que no volvíamos. ¿Tú tuviste miedo?", [["Sí. Muchísimo.", "descanso_miedo"], ["Un poco. Pero estabas tú.", "descanso_amigo"]]),
+		L("rival", "No te creas mucho. Si llego a ir yo primero, también lo habría hecho."),
+		L("rival", "...Pero lo hiciste tú. Bien hecho, {H}.")]
+	r.append(L("mentor", "Mañana es el día. Descansa esta noche. Pase lo que pase, ya hiciste algo que nadie va a olvidar."))
+	return r
 
 # ---------------------------------------------------------
 # La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
@@ -1313,6 +1326,14 @@ static func aplicar(efecto: String, gano: int = -1) -> String:
 			p["camino"] = "tirano"
 			Juego.logro("tirano")
 			return f("Alargas la mano. Las {NV} Magic Canes se tiñen de rojo y se inclinan ante ti. {M} cierra los ojos.")
+		"descanso_verdad":
+			return f("Les cuentas todo. Tu madre no dice nada, solo te aprieta la mano.")
+		"descanso_quitar":
+			return f("Te ríes y dices que no fue para tanto. Nadie te cree, pero todos se ríen contigo.")
+		"descanso_miedo":
+			return f("{F} se ríe bajito. «Menos mal. Creía que era el único.»")
+		"descanso_amigo":
+			return f("{F} se pone rojo y mira hacia otro lado. «No digas esas cosas...»")
 		"tirano_devolver":
 			p["camino"] = "redencion"
 			Juego.logro("redencion")

@@ -555,10 +555,11 @@ func final() -> Array:
 			var pu: String = h["traidor"]["puesto"]
 			var i: int = max(0, Mundo.PUESTOS.find(pu))
 			return [pu, FINALES_PUESTO[i] % [h["mentor"]["nombre"]]]
-		return ["Visionari%s Divin%s" % [o, o], "Superaste la Prueba de Ascenso y salvaste a %s. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [h["amigo"]["nombre"], h["mentor"]["nombre"], esc]]
+		return ["Visionari%s Divin%s" % [o, o], "Detuviste a %s y superaste la Prueba de Ascenso. %s te entrega el emblema: ocupas uno de los puestos vacíos de los ocho Visionarios Divinos. Eres el primero de %s en años." % [tr_n, h["mentor"]["nombre"], esc]]
 	if partida.get("prueba1", false) or partida.get("prueba2", false):
 		return ["Casi Visionari%s" % o, "Superaste una de las dos pruebas. Este año no ocuparás un puesto, pero %s dice que el año que viene la Prueba de Ascenso te estará esperando." % h["mentor"]["nombre"]]
 	# vencer al villano y perder las pruebas: no eres Visionario, pero el reino te reconoce
 	if c >= 5:
-		return ["El más terco del reino" if o == "o" else "La más terca del reino", "Caíste muchas veces, pero siempre volviste a levantarte. No pasaste la Prueba de Ascenso, pero el reino entero conoce tu nombre: venciste a %s." % h["villano"]["nombre"]]
-	return ["Héroe reconocido" if o == "o" else "Heroína reconocida", "No serás Visionario Divino, pero salvaste a %s de %s. El reino te da la Medalla de las Tres Escuelas, y en %s cuentan tu historia a los nuevos." % [h["amigo"]["nombre"], h["villano"]["nombre"], esc]]
+		return ["El más terco del reino" if o == "o" else "La más terca del reino", "Caíste muchas veces, pero siempre volviste a levantarte. No llevas el emblema de los Visionarios, pero los cinco reinos conocen tu nombre: detuviste a %s en el castillo del cielo." % tr_n]
+	# 0.9.4 · "Recordado igual": venciste al villano verdadero aunque no tengas el emblema
+	return ["Recordad%s igual" % o, "No serás Visionari%s Divin%s, pero detuviste a %s y salvaste las Magic Canes. Los cinco reinos te dan la Medalla de las Tres Escuelas, y en %s hay una placa con tu nombre." % [o, o, tr_n, esc]]
