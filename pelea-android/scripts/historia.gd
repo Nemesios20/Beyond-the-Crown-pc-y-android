@@ -389,9 +389,9 @@ static func derrota_final() -> Array:
 # ---------------------------------------------------------
 # La Prueba de Ascenso: dos peleas para poder ser Visionario Divino
 # ---------------------------------------------------------
-const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 1, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
+const PRUEBA1 := {"olas": [{"x": 0, "e": ["examinador"], "jefe": "examinador"}], "fondo": 12, "titulo": "Primera prueba: el Examinador", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
 ## La segunda prueba son dos oleadas: un campeón en cada una, siempre uno contra uno
-const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 1, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
+const PRUEBA2 := {"olas": [{"x": 0, "e": ["campeon"], "jefe": "campeon"}, {"x": 200, "e": ["campeon"], "jefe": "campeon"}], "fondo": 12, "titulo": "Segunda prueba: los campeones de {RESC}", "vida": 1.0, "cartel": "¡PRUEBA!", "solo": true, "musica": "prueba"}
 
 static func prueba_intro() -> Array:
 	var r := [L("narrador", "Días después de las ruinas, una carta con el sello de los ocho Visionarios llega a tu cuarto."),

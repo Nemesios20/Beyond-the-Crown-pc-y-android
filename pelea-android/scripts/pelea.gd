@@ -33,6 +33,7 @@ var largo := 1500.0
 var olas: Array = []
 var ola := -1
 var cola_spawn: Array = []
+var t_polvo := 0.0
 var t_spawn := 0.0
 var estado := "avanzar"
 var hitstop := 0.0
@@ -84,6 +85,13 @@ func _ready() -> void:
 	add_child(mundo)
 	actores_nodo = Node2D.new()
 	mundo.add_child(actores_nodo)
+	var tipo_clima := _tipo_clima()
+	if tipo_clima != "":
+		var clima := Clima.new()
+		clima.tipo = tipo_clima
+		clima.scale = Vector2(2, 2)
+		clima.z_index = 450
+		add_child(clima)
 	olas = _olas(etapa) if mini.is_empty() else mini["olas"]
 	largo = olas[-1]["x"] + ancho_vista() + 4
 	cam_max = olas[0]["x"]
@@ -394,9 +402,16 @@ func _process(delta: float) -> void:
 		escudo_t -= delta
 	t_magia_enemiga = max(0.0, t_magia_enemiga - delta)
 	t_inmune = max(0.0, t_inmune - delta)
+	var x_antes: float = heroe.p.x if is_instance_valid(heroe) else 0.0
 	for a in actores.duplicate():
 		if is_instance_valid(a):
 			a.actualizar(delta)
+	# 0.8.8 · polvo a los pies mientras corres
+	if is_instance_valid(heroe) and heroe.z <= 0.0 and abs(heroe.p.x - x_antes) > 0.5:
+		t_polvo -= delta
+		if t_polvo <= 0.0:
+			t_polvo = 0.22
+			polvo(heroe.p + Vector2(-sign(heroe.p.x - x_antes) * 4.0, 0), sign(heroe.p.x - x_antes), 0.6)
 	actores = actores.filter(func(a): return is_instance_valid(a) and not a.is_queued_for_deletion())
 	_actualizar_proyectiles(delta)
 	_actualizar_recogibles(delta)
@@ -463,6 +478,11 @@ func _oleadas(delta: float) -> void:
 					var x := cam + ancho_vista() + 20 if lado == 1 else cam - 20
 					var nuevo = _crear(t, 1, Vector2(x, randf_range(118, 168)))
 					_ajustar_mini(nuevo)
+					# 0.8.8 · algunos entran de un salto
+					if randf() < 0.45 and nuevo.estado == "quieto":
+						nuevo.z = 1.0
+						nuevo.vz = 170.0
+						nuevo._estado("salto")
 			# Se cuentan los enemigos DESPUÉS de hacer aparecer al nuevo
 			vivos = _enemigos_vivos()
 			var jefe_vivo: bool = jefe_activo != null and is_instance_valid(jefe_activo) and not jefe_activo.muerto
@@ -1463,6 +1483,147 @@ func _revisar_despertar() -> void:
 # ---------------------------------------------------------
 # Efectos visuales
 # ---------------------------------------------------------
+## 0.8.8 · Nubecitas de polvo a los pies: al correr, al caer de un salto y al ser derribado
+class Polvo extends Node2D:
+	var t := 0.0
+	var dur := 0.45
+	var dir := 0.0
+	var fuerza := 1.0
+	var color := Color(0.85, 0.8, 0.7)
+	var bolas: Array = []
+	func _ready() -> void:
+		for k in int(3 * fuerza) + 1:
+			bolas.append([Vector2(randf_range(-6, 6) * fuerza, randf_range(-1, 1)),
+				Vector2(randf_range(-22, 22) * fuerza - dir * 16.0, randf_range(-14, -4)), randf_range(1.8, 3.2) * (0.7 + fuerza * 0.3)])
+	func _process(d: float) -> void:
+		t += d
+		if t >= dur:
+			queue_free()
+		queue_redraw()
+	func _draw() -> void:
+		var k: float = t / dur
+		for b in bolas:
+			draw_circle(b[0] + b[1] * t, b[2] * (1.0 + k * 1.3), Color(color, 0.5 * (1.0 - k)))
+
+## 0.8.8 · El clima de cada escenario, por encima de todo: hojas, nieve, llovizna, ceniza,
+## pétalos, paja, polvo de viento, motas de luz o chispas moradas
+class Clima extends Node2D:
+	var tipo := ""
+	var parts: Array = []
+	var t := 0.0
+	func _ready() -> void:
+		var n: int = {"hojas": 22, "nieve": 60, "llovizna": 70, "ceniza": 45, "petalos": 26, "paja": 30, "viento": 26, "motas": 30, "chispas": 30, "luciernagas": 18}.get(tipo, 0)
+		for k in n:
+			parts.append(_nueva(true))
+	func _nueva(al_azar: bool) -> Dictionary:
+		var q := {"x": randf_range(0, 340), "y": randf_range(-10, 190) if al_azar else -8.0, "f": randf() * TAU, "s": randf_range(0.6, 1.4)}
+		match tipo:
+			"hojas":
+				q["v"] = Vector2(randf_range(-10, 4), randf_range(14, 24)); q["c"] = [Color("#7aa040"), Color("#c8902a"), Color("#a85a2a")][randi() % 3]
+			"nieve":
+				q["v"] = Vector2(randf_range(-6, 4), randf_range(14, 30)); q["c"] = Color(1, 1, 1, 0.85)
+			"llovizna":
+				q["v"] = Vector2(-30, randf_range(150, 190)); q["c"] = Color(0.85, 0.92, 1.0, 0.35)
+			"ceniza":
+				q["v"] = Vector2(randf_range(-8, 8), randf_range(6, 14)); q["c"] = Color("#8a8484") if randf() < 0.7 else Color("#ff9040")
+				if q["c"] == Color("#ff9040"):
+					q["v"] = Vector2(randf_range(-6, 6), randf_range(-22, -10))
+					if not al_azar:
+						q["y"] = 190.0
+			"petalos":
+				q["v"] = Vector2(randf_range(-16, -6), randf_range(10, 18)); q["c"] = Color("#ff70c0") if randf() < 0.6 else Color("#ffffff")
+			"paja":
+				q["v"] = Vector2(randf_range(-26, -14), randf_range(-2, 4)); q["c"] = Color("#f4dc80")
+				if not al_azar:
+					q["x"] = 330.0
+					q["y"] = randf_range(40, 170)
+			"viento":
+				q["v"] = Vector2(randf_range(-90, -60), randf_range(-2, 2)); q["c"] = Color(0.9, 0.85, 0.75, 0.35)
+				if not al_azar:
+					q["x"] = 340.0
+					q["y"] = randf_range(60, 175)
+			"motas":
+				q["v"] = Vector2(randf_range(-3, 3), randf_range(-5, -1)); q["c"] = Color(1.0, 0.92, 0.7, 0.6)
+				if not al_azar:
+					q["y"] = 185.0
+			"chispas":
+				q["v"] = Vector2(randf_range(-4, 4), randf_range(-16, -6)); q["c"] = Color(0.75, 0.45, 1.0, 0.8)
+				if not al_azar:
+					q["y"] = 185.0
+			"luciernagas":
+				q["v"] = Vector2(randf_range(-4, 4), randf_range(-3, 3)); q["c"] = Color(1.0, 0.95, 0.5, 0.9)
+		return q
+	func _process(d: float) -> void:
+		t += d
+		for i in parts.size():
+			var q: Dictionary = parts[i]
+			var v: Vector2 = q["v"]
+			q["x"] += (v.x + sin(t * 1.6 + q["f"]) * (8.0 if tipo in ["hojas", "nieve", "petalos", "luciernagas"] else 0.0)) * d
+			q["y"] += v.y * d
+			if q["y"] > 195 or q["y"] < -14 or q["x"] < -20 or q["x"] > 350:
+				parts[i] = _nueva(false)
+		queue_redraw()
+	func _draw() -> void:
+		for q in parts:
+			var p := Vector2(q["x"], q["y"])
+			var c: Color = q["c"]
+			match tipo:
+				"llovizna":
+					draw_line(p, p + Vector2(-1.5, 6), c, 1.0)
+				"viento":
+					draw_line(p, p + Vector2(10 * q["s"], 0), c, 1.0)
+				"hojas", "petalos":
+					var a: float = sin(t * 3.0 + q["f"])
+					draw_rect(Rect2(p, Vector2(2.0 + abs(a), 1.5)), c)
+				"luciernagas", "motas", "chispas":
+					var brillo: float = 0.5 + 0.5 * sin(t * 4.0 + q["f"])
+					draw_circle(p, 0.8 + brillo * 0.5, Color(c, c.a * brillo))
+				_:
+					draw_rect(Rect2(p, Vector2(1, 1) * (1.0 if q["s"] < 1.0 else 2.0)), c)
+
+## El tipo de clima que toca en cada escenario
+func _tipo_clima() -> String:
+	var reino: String = str(Juego.heroe.get("villano", {}).get("reino", ""))
+	match int(fondo.etapa):
+		0:
+			return "luciernagas"
+		2:
+			return {"Valderach": "nieve", "Isla Brumosa": "llovizna", "Cenizal": "ceniza", "Mareluz": "petalos", "Aurenmark": "paja"}.get(reino, "ceniza")
+		4:
+			return {"W": "viento", "S": "petalos"}.get(str(Juego.heroe.get("escuela", "E")), "hojas")
+		6, 12:
+			return "motas"
+		8:
+			return "viento"
+		10:
+			return "chispas"
+	return ""
+
+## El color del polvo según el suelo de cada escenario
+func _color_polvo() -> Color:
+	var reino: String = str(Juego.heroe.get("villano", {}).get("reino", ""))
+	match int(fondo.etapa):
+		0, 4:
+			return Color("#a89a78")
+		2:
+			return {"Valderach": Color("#f4f8ff"), "Isla Brumosa": Color("#a8b8a0"), "Cenizal": Color("#8a8282"), "Mareluz": Color("#d8ccb0"), "Aurenmark": Color("#e0c890")}.get(reino, Color("#a89a88"))
+		10:
+			return Color("#8a70b0")
+		12:
+			return Color("#b0a8c0")
+	return Color("#c8bca8")
+
+func polvo(pos: Vector2, dir: float = 0.0, fuerza: float = 1.0) -> void:
+	if mundo == null or mundo.get_child_count() > 260:
+		return
+	var nube := Polvo.new()
+	nube.position = pos
+	nube.dir = dir
+	nube.fuerza = fuerza
+	nube.color = _color_polvo()
+	nube.z_index = int(pos.y) - 1
+	mundo.add_child(nube)
+
 ## Un anillo de luz que se agranda y se apaga (al lanzar y al golpear con magia)
 class Onda extends Node2D:
 	var color := Color.WHITE

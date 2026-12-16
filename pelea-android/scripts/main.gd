@@ -397,6 +397,16 @@ func _captura(que: String) -> void:
 		"ruinas_mareluz":
 			Juego.heroe["villano"]["reino"] = "Mareluz"
 			pelear(2)
+		"patio_e", "patio_w", "patio_s":
+			Juego.heroe["escuela"] = que.right(1).to_upper()
+			var pp = Pelea.new()
+			pp.mini = Historia.PELEA_CLASE.duplicate(true)
+			pp.mini["olas"] = [{"x": 0, "e": ["alumno", "alumno"]}]
+			_cambiar(pp)
+		"consejo":
+			var pc = Pelea.new()
+			pc.mini = Historia.PRUEBA1.duplicate(true)
+			_cambiar(pc)
 		"paso_mareluz":
 			Juego.heroe["villano"]["reino"] = "Mareluz"
 			Juego.partida["incognito"] = true
@@ -2125,7 +2135,7 @@ func _cine_partida(modo: String, despues: Callable) -> void:
 ## Último capítulo: la Prueba de Ascenso (dos peleas; perderlas no detiene la historia)
 func _pruebas_ascenso() -> void:
 	Juego.guardar_partida("pruebas", aspecto)
-	capitulo(Juego.capitulo_de(Juego.ETAPA_PRUEBAS), func(): dialogo(Historia.prueba_intro(), 1, func(): _prueba(1)))
+	capitulo(Juego.capitulo_de(Juego.ETAPA_PRUEBAS), func(): dialogo(Historia.prueba_intro(), 12, func(): _prueba(1)))
 
 ## La cinemática del final: cómo termina la historia de tu personaje
 func epilogo() -> void:
@@ -2178,9 +2188,9 @@ func _prueba(n: int) -> void:
 				selector_prueba()
 			return
 		if n == 1:
-			dialogo(Historia.tras_prueba(1, gano), 1, _robo_varas)
+			dialogo(Historia.tras_prueba(1, gano), 12, _robo_varas)
 		else:
-			dialogo(Historia.tras_prueba(2, gano), 1, epilogo))
+			dialogo(Historia.tras_prueba(2, gano), 12, epilogo))
 
 ## Capítulo 6: antes de las ruinas, si nadie confía en ti, el villano te tienta
 func _antes_ruinas() -> void:

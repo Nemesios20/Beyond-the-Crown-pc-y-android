@@ -451,6 +451,9 @@ func actualizar(delta: float) -> void:
 	actualizar_sprite()
 
 func _aterrizar() -> void:
+	# 0.8.8 · polvo al tocar el suelo (más fuerte si caes derribado)
+	if pelea != null and pelea.has_method("polvo"):
+		pelea.polvo(p, 0.0, 1.4 if estado in ["volando", "pisoton"] else 0.8)
 	if estado == "pisoton":
 		pelea.pisoton(self)
 		Juego.logro("pisoton")

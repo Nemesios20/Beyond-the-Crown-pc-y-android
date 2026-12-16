@@ -2454,100 +2454,158 @@ func _medio_mansion(medio: Image, r: RandomNumberGenerator) -> void:
 		_r(medio, b, 106, 2, 24, Color("#1a1a22"))
 		_p(medio, b, 105, Color("#c0a040"))
 
-## v0.8.2 · Aurenmark al fondo: colinas de trigo, molinos de viento blancos y,
-## muy lejos, la capital con sus torres de pizarra en punta
+## 0.8.8 · Aurenmark al fondo: una meseta azulada con la capital lejana,
+## y delante lomas de trigo con franjas de campos y molinos blancos grandes
 func _lejos_aurenmark(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
-	# colinas más bajas y suaves que las montañas normales
 	for i in 320:
 		for j in 110:
 			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
+	_elipse(lejos, 250, 20, 11, 11, Color("#fff2c0"))
+	# la meseta lejana, azulada por la distancia
+	var lejana := Color("#8e88a8")
 	for i in 320:
-		var hh := 34.0 + sin(i * 0.02) * 8.0 + sin(i * 0.051) * 5.0
-		_r(lejos, i, int(110 - hh), 1, int(hh), col)
-		_r(lejos, i, int(110 - hh * 0.55), 1, int(hh * 0.55), col.darkened(0.08))
-		_p(lejos, i, int(110 - hh), col.lightened(0.2))
-	# la capital a lo lejos: tejados rojos y torres de pizarra con chapitel
-	for k in 9:
-		var cx := 196 + k * 11
-		var alto := 10 + (k * 7) % 9
-		_r(lejos, cx, 74 - alto, 10, alto, Color("#c8b8a0"))
-		_r(lejos, cx, 74 - alto, 10, 2, Color("#b05a3a"))
-		_p(lejos, cx + 3, 74 - alto + 5, Color("#6a5040"))
-		_p(lejos, cx + 6, 74 - alto + 5, Color("#6a5040"))
-	for tx in [200, 236, 270]:
-		_r(lejos, tx, 46, 6, 28, Color("#d8c8b0"))
-		for j in 12:
-			_r(lejos, tx + 3 - j / 4, 34 + j, 1 + (j / 4) * 2, 1, Color("#3a4250"))
-		_p(lejos, tx + 3, 32, Color("#e0c050"))
-	# molinos de viento sobre las colinas
-	for mx in [30, 92, 150]:
-		var my := 110 - int(34.0 + sin(mx * 0.02) * 8.0 + sin(mx * 0.051) * 5.0)
-		_r(lejos, mx - 3, my - 16, 7, 16, Color("#f4efe4"))
-		_r(lejos, mx - 4, my - 19, 9, 3, Color("#4a3a3a"))
-		for k in 4:
-			var ang := k * PI / 2 + 0.4
-			_linea(lejos, Vector2(mx, my - 15), Vector2(mx, my - 15) + Vector2(cos(ang), sin(ang)) * 11, Color("#5a4a3a"))
-	# un sol grande de tarde
-	_elipse(lejos, 120, 18, 10, 10, Color("#fff2c0"))
-
-## v0.8.2 · Las ruinas en Aurenmark: un castillo castellano caído, con almenas,
-## una gran torre rota, arcos de ladrillo y trigo que crece entre las piedras
-func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
-	var piedra := Color("#c8b490")
-	var sombra := Color("#9a8464")
-	var ladrillo := Color("#a85a3a")
-	# muralla baja con almenas, rota a trozos
-	for x in range(0, 320, 2):
-		var alto := 40 + int(sin(x * 0.05) * 4.0)
-		if (x > 110 and x < 140) or (x > 250 and x < 268):
-			alto = 14 + (x % 6)   # trozos caídos
-		_r(medio, x, 130 - alto, 2, alto, piedra)
-		_p(medio, x, 130 - alto + 6, sombra)
-	for k in 32:
-		var ax := k * 10
-		if not ((ax > 110 and ax < 140) or (ax > 250 and ax < 268)):
-			_r(medio, ax, 130 - 46 - int(sin(ax * 0.05) * 4.0), 6, 6, piedra)
-	# la torre del homenaje, con la esquina de arriba rota
-	_r(medio, 40, 18, 46, 112, piedra)
-	_r(medio, 40, 18, 8, 112, sombra)
-	for j in 10:
-		_r(medio, 74 + j, 18, 12 - j, 1, Color(0, 0, 0, 0))
-		_r(medio, 74 + j * 1, 18 + j, 1, 1, sombra)
-	for k in 3:
-		_r(medio, 44 + k * 10, 12, 6, 6, piedra)
-	_r(medio, 58, 40, 8, 14, Color("#3a2a22"))
-	_elipse(medio, 62, 40, 4, 4, Color("#3a2a22"))
-	_r(medio, 58, 76, 8, 14, Color("#3a2a22"))
-	_elipse(medio, 62, 76, 4, 4, Color("#3a2a22"))
-	# una arcada de ladrillo rojo que sigue en pie sobre la muralla (el último arco, roto)
-	for k in 3:
-		var bx := 156 + k * 32
-		var cx := bx + 16
-		_elipse(medio, cx, 66, 16, 14, ladrillo)
-		_r(medio, bx, 66, 32, 26, ladrillo)
-		# el hueco del arco deja ver el cielo
-		_elipse(medio, cx, 68, 10, 10, Color(0, 0, 0, 0))
-		_r(medio, cx - 10, 68, 20, 22, Color(0, 0, 0, 0))
+		var h1: float = 44.0 + sin(i * 0.013) * 5.0
+		if i > 190 and i < 300:
+			h1 = 56.0
+		elif i >= 180 and i <= 190:
+			h1 = lerp(44.0 + sin(i * 0.013) * 5.0, 56.0, (i - 180) / 10.0)
+		elif i >= 300 and i <= 310:
+			h1 = lerp(56.0, 44.0 + sin(i * 0.013) * 5.0, (i - 300) / 10.0)
+		_r(lejos, i, int(110 - h1), 1, int(h1), lejana)
+		_p(lejos, i, int(110 - h1), lejana.lightened(0.12))
+	# la capital sobre la meseta, en silueta: casas, murallas y una catedral con dos torres
+	var sil := Color("#77729a")
+	for k in 15:
+		var cx := 196 + k * 7
+		var alto := 5 + (k * 5) % 8
+		_r(lejos, cx, 54 - alto, 7, alto, sil)
+	_r(lejos, 236, 30, 22, 24, sil)
+	for tx in [234, 254]:
+		_r(lejos, tx, 22, 6, 32, sil)
+		for j in 6:
+			_r(lejos, tx + 3 - j / 2, 16 + j, 1 + (j / 2) * 2, 1, sil)
+	# las lomas de trigo, más cerca, con franjas de campos
+	for i in 320:
+		var h2: float = 28.0 + sin(i * 0.021 + 1.0) * 7.0 + sin(i * 0.057) * 3.0
+		var top := int(110 - h2)
+		for j in range(top, 110):
+			var franja := int((j - top) * 0.5 + i * 0.03) % 5
+			_p(lejos, i, j, col if franja < 3 else col.darkened(0.1))
+		_p(lejos, i, top, col.lightened(0.2))
+	# molinos blancos sobre la loma, con su gorro oscuro y aspas con lona
+	for mx in [36, 74, 130]:
+		var my := 110 - int(28.0 + sin(mx * 0.021 + 1.0) * 7.0 + sin(mx * 0.057) * 3.0)
+		for j in 18:
+			var ancho := 8 + j / 6
+			_r(lejos, mx - ancho / 2, my - 18 + j, ancho, 1, Color("#f4efe4"))
+			_p(lejos, mx - ancho / 2, my - 18 + j, Color("#c8c0b0"))
 		for j in 5:
-			_r(medio, bx, 70 + j * 5, 6, 1, ladrillo.darkened(0.25))
-			_r(medio, bx + 26, 70 + j * 5, 6, 1, ladrillo.darkened(0.25))
-		_r(medio, bx, 52, 32, 2, ladrillo.lightened(0.15))
-	# el último arco se partió: le falta la mitad de arriba
-	_r(medio, 214, 48, 24, 16, Color(0, 0, 0, 0))
-	# estandarte rasgado del reino, con su bandera inventada:
-	# azul noche, borde blanco, un sol de oro y una espiga de trigo
-	_r(medio, 270, 30, 2, 60, Color("#4a3a2a"))
-	bandera(medio, 272, 32, 18, 26, "Aurenmark")
-	_p(medio, 289, 57, Color(0, 0, 0, 0))
-	_p(medio, 288, 57, Color(0, 0, 0, 0))
-	_p(medio, 289, 56, Color(0, 0, 0, 0))
-	# trigo dorado delante de todo
-	for k in 70:
+			_r(lejos, mx - 1 - j, my - 23 + j, 3 + j * 2, 1, Color("#3a2e2e"))
+		_r(lejos, mx - 1, my - 10, 3, 4, Color("#3a2e2e"))
+		var eje := Vector2(mx, my - 17)
+		for k in 4:
+			var ang := k * PI / 2 + 0.5
+			var punta := eje + Vector2(cos(ang), sin(ang)) * 14
+			_linea(lejos, eje, punta, Color("#4a3a2e"))
+			var lado := Vector2(-sin(ang), cos(ang)) * 3
+			_linea(lejos, eje.lerp(punta, 0.35) + lado, punta + lado, Color("#e8e0d0"))
+		_p(lejos, mx, my - 17, Color("#2a2020"))
+
+## 0.8.8 · Las ruinas en Aurenmark, rehechas: un castillo castellano sobre una loma de roca
+## (torre del homenaje rota y una torre pequeña), un arco de piedra y ladrillo que sigue en pie,
+## olivos y matas de trigo. Todo bien apoyado en el suelo y con hueco en el medio para pelear.
+func _medio_aurenmark(medio: Image, r: RandomNumberGenerator) -> void:
+	var piedra := Color("#c4ad84")
+	var sombra := Color("#93805e")
+	var oscuro := Color("#5e4e3a")
+	var ladrillo := Color("#a85a3a")
+	# la torre del homenaje, con la esquina de arriba rota
+	_r(medio, 32, 30, 44, 92, piedra)
+	_r(medio, 32, 30, 9, 80, sombra)
+	_r(medio, 32, 30, 1, 80, oscuro)
+	_r(medio, 75, 30, 1, 80, oscuro)
+	for k in 5:
+		_r(medio, 32 + k * 9, 24, 6, 6, piedra)
+		_r(medio, 32 + k * 9, 24, 6, 1, piedra.lightened(0.15))
+	for j in 12:
+		_r(medio, 64 + j, 24, 12 - j, j + 1, Color(0, 0, 0, 0))
+		_p(medio, 64 + j, 24 + j, oscuro)
+	for j in range(36, 104, 7):
+		_r(medio, 41, j, 34, 1, sombra.lightened(0.1))
+	_r(medio, 52, 44, 4, 12, Color("#2a2020"))
+	_r(medio, 52, 72, 4, 12, Color("#2a2020"))
+	# la muralla que la une con una torre más pequeña
+	_r(medio, 76, 62, 26, 48, piedra.darkened(0.06))
+	for k in 3:
+		_r(medio, 77 + k * 9, 57, 5, 5, piedra.darkened(0.06))
+	_r(medio, 102, 50, 22, 60, piedra)
+	_r(medio, 102, 50, 5, 60, sombra)
+	_r(medio, 123, 50, 1, 60, oscuro)
+	for k in 3:
+		_r(medio, 102 + k * 8, 45, 5, 5, piedra)
+	_r(medio, 111, 62, 3, 9, Color("#2a2020"))
+	# la loma de roca sobre la que está el castillo
+	var roca := Color("#9a8258")
+	for x in 170:
+		var h: float = max(0.0, 32.0 - abs(x - 60.0) * 0.3)
+		if h <= 0.0:
+			continue
+		var top := int(122 - h)
+		_r(medio, x, top, 1, 130 - top, roca)
+		_r(medio, x, top, 1, 2, Color("#c8a850"))
+		if x % 13 == 0 and h > 6:
+			_r(medio, x - 2, top - 2, 5, 3, Color("#6a7a3a"))
+		if (x * 7) % 11 == 0:
+			_r(medio, x, top + 4, 1, int(h * 0.6), roca.darkened(0.15))
+	for k in 14:
+		var px := r.randi() % 160
+		var h2: float = max(0.0, 32.0 - abs(px - 60.0) * 0.3)
+		if h2 > 8:
+			_r(medio, px, int(122 - h2 + 4 + r.randi() % int(h2 - 6)), 3, 2, roca.lightened(0.12))
+	# el arco que sigue en pie, a la derecha: dos pilares de piedra y la rosca de ladrillo encima
+	for j in range(36, 62):
+		for i in range(212, 270):
+			var dx := (i + 0.5 - 240.0) / 28.0
+			var dy := (j + 0.5 - 62.0) / 24.0
+			var d := dx * dx + dy * dy
+			var dxi := (i + 0.5 - 240.0) / 16.0
+			var dyi := (j + 0.5 - 62.0) / 14.0
+			if d <= 1.0 and dxi * dxi + dyi * dyi > 1.0:
+				var ang := atan2(j + 0.5 - 62.0, i + 0.5 - 240.0)
+				_p(medio, i, j, ladrillo if int((ang + PI) * 7.0) % 2 == 0 else ladrillo.darkened(0.15))
+				if d > 0.86:
+					_p(medio, i, j, piedra.lightened(0.1))
+	for pxa in [212, 256]:
+		_r(medio, pxa, 60, 12, 62, piedra)
+		_r(medio, pxa, 60, 3, 62, sombra)
+		_r(medio, pxa + 11, 60, 1, 62, oscuro)
+		_r(medio, pxa - 1, 58, 14, 3, piedra.lightened(0.12))
+		for j in range(64, 120, 8):
+			_r(medio, pxa + 3, j, 8, 1, sombra.lightened(0.1))
+	for j in 7:
+		_r(medio, 255 + j, 36 + j, 14, 1, Color(0, 0, 0, 0))
+	for k in 9:
+		var bx := 204 + r.randi() % 72
+		_r(medio, bx, 116 + r.randi() % 5, 4 + r.randi() % 4, 3, piedra if k % 2 else sombra)
+	# olivos de copa redonda
+	for ox in [182, 300]:
+		_r(medio, ox - 1, 104, 3, 18, Color("#4a3624"))
+		_r(medio, ox - 4, 112, 3, 2, Color("#4a3624"))
+		_elipse(medio, ox, 98, 14, 9, Color("#4e5e2a"))
+		_elipse(medio, ox - 3, 95, 10, 6, Color("#6a7a3a"))
+		for k in 8:
+			_p(medio, ox - 10 + r.randi() % 20, 91 + r.randi() % 12, Color("#8a9a50"))
+	# estandarte rasgado del reino, con su bandera inventada
+	_r(medio, 196, 46, 2, 76, Color("#4a3a2a"))
+	bandera(medio, 198, 48, 18, 26, "Aurenmark")
+	_p(medio, 215, 73, Color(0, 0, 0, 0))
+	_p(medio, 214, 73, Color(0, 0, 0, 0))
+	# matas de trigo al pie de todo
+	for k in 40:
 		var tx := r.randi() % 320
-		var th := 6 + r.randi() % 8
-		_r(medio, tx, 130 - th, 1, th, Color("#d8b050"))
-		_p(medio, tx, 130 - th, Color("#fff0a0"))
-		_p(medio, tx + 1, 130 - th + 1, Color("#e8c060"))
+		var th := 4 + r.randi() % 6
+		_r(medio, tx, 122 - th, 1, th, Color("#c89a40"))
+		_p(medio, tx, 122 - th, Color("#f4dc80"))
 
 ## 0.8.3 · Las banderas inventadas de cada reino, pintadas en una imagen.
 ## Ninguna se parece a la de un país de verdad: los reinos solo se inspiran en lugares reales.
@@ -2708,103 +2766,121 @@ func _medio_valderach(medio: Image, r: RandomNumberGenerator) -> void:
 	for k in 40:
 		_p(medio, r.randi() % 320, r.randi() % 120, nieve)
 
-## 0.8.4 · Isla Brumosa al fondo: colinas muy verdes, muros de piedra seca,
-## piedras en pie y el mar a lo lejos, todo medio tapado por la niebla
+## 0.8.8 · Isla Brumosa al fondo: el mar, colinas lejanas grises y colinas verdes cerca,
+## con muros de piedra seca, un faro y casitas blancas. La niebla solo toca lo más lejano.
 func _lejos_isla(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
 	for i in 320:
 		for j in 110:
 			lejos.set_pixel(i, j, Color(0, 0, 0, 0))
-	# el mar a lo lejos, gris verdoso
-	_r(lejos, 0, 70, 320, 40, Color("#5a7a80"))
-	for k in 20:
-		_r(lejos, r.randi() % 300, 72 + r.randi() % 30, 10, 1, Color("#8aa8a8"))
+	# el mar
+	_r(lejos, 0, 66, 320, 44, Color("#4e7a84"))
+	for k in 24:
+		_r(lejos, r.randi() % 300, 68 + r.randi() % 30, 8, 1, Color("#8ab0b4"))
+	# una isla lejana con un faro
+	for i in range(240, 320):
+		var hh: float = max(0.0, 14.0 - abs(i - 282.0) * 0.4)
+		_r(lejos, i, int(66 - hh), 1, int(hh), Color("#7a9088"))
+	_r(lejos, 280, 36, 5, 16, Color("#f0eee4"))
+	_r(lejos, 280, 40, 5, 3, Color("#c03a2a"))
+	_r(lejos, 280, 46, 5, 3, Color("#c03a2a"))
+	_r(lejos, 279, 33, 7, 3, Color("#3a3a40"))
+	_p(lejos, 282, 34, Color("#ffe080"))
 	# colinas verdes que bajan hasta el mar
 	for i in 320:
-		var hh: float = 30.0 + sin(i * 0.018) * 14.0 + sin(i * 0.047 + 1.0) * 6.0
+		var hh: float = 26.0 + sin(i * 0.018) * 12.0 + sin(i * 0.047 + 1.0) * 5.0
+		if i > 200:
+			hh -= (i - 200) * 0.18
+		if hh < 2.0:
+			continue
 		_r(lejos, i, int(110 - hh), 1, int(hh), col)
-		_p(lejos, i, int(110 - hh), col.lightened(0.18))
-		# muros de piedra que cruzan las colinas
-		if i % 2 == 0 and int(hh) % 9 == 0:
-			_p(lejos, i, int(110 - hh * 0.5), Color("#b8b8a8"))
-	for k in 6:
-		var y := 82 + k * 4
-		for i in range(0, 320, 3):
-			if (i / 3 + k) % 5 != 0:
-				_p(lejos, i, y + int(sin(i * 0.05 + k) * 2.0), Color("#a8a898"))
-	# un círculo de piedras en pie en lo alto de una colina
-	for k in 5:
-		var px := 214 + k * 6
-		_r(lejos, px, 62 - (k % 2) * 2, 3, 8 + (k % 2) * 2, Color("#8a8a80"))
-		_p(lejos, px, 62 - (k % 2) * 2, Color("#b8b8a8"))
+		_r(lejos, i, int(110 - hh * 0.45), 1, int(hh * 0.45), col.darkened(0.1))
+		_p(lejos, i, int(110 - hh), col.lightened(0.2))
+	# muros de piedra seca que cruzan las colinas
+	for k in 3:
+		for i in range(0, 200, 2):
+			var hh2: float = 26.0 + sin(i * 0.018) * 12.0 + sin(i * 0.047 + 1.0) * 5.0
+			_p(lejos, i, int(110 - hh2 * (0.75 - k * 0.22)), Color("#b8b8a8"))
 	# casitas blancas con tejado de paja
-	for cx in [40, 70, 150]:
-		_r(lejos, cx, 84, 12, 7, Color("#f0eee4"))
-		_r(lejos, cx - 1, 80, 14, 4, Color("#a8884a"))
-		_p(lejos, cx + 4, 87, Color("#c03a2a"))
-	# la niebla: bandas blancas casi transparentes
-	for j in 110:
-		var a := 0.22 if (j > 50 and j < 80) else 0.08
+	for cx in [30, 64, 150]:
+		var hh3: float = 26.0 + sin(cx * 0.018) * 12.0 + sin(cx * 0.047 + 1.0) * 5.0
+		var cy := int(110 - hh3) + 4
+		_r(lejos, cx, cy, 12, 7, Color("#f0eee4"))
+		_r(lejos, cx - 1, cy - 4, 14, 4, Color("#a8884a"))
+		_p(lejos, cx + 4, cy + 3, Color("#c03a2a"))
+	# un poco de niebla solo sobre el mar y lo lejano
+	for j in range(30, 72):
 		for i in 320:
 			var c0 := lejos.get_pixel(i, j)
 			if c0.a > 0.5:
-				lejos.set_pixel(i, j, c0.lerp(Color("#e8eef0"), a))
+				lejos.set_pixel(i, j, c0.lerp(Color("#e8eef0"), 0.14))
 
-## 0.8.4 · Las ruinas en Isla Brumosa: una torre redonda de piedra, alta y rota,
-## una iglesia vieja sin tejado con arcos en punta, cruces de piedra caídas,
-## un acantilado a la derecha y el mar, con niebla baja entre todo
+## 0.8.8 · Las ruinas en Isla Brumosa, rehechas: una torre redonda alta sobre un montículo,
+## una capilla sin tejado con ventanas en punta, una cruz de piedra en pie y un muro de piedra seca
 func _medio_isla(medio: Image, r: RandomNumberGenerator) -> void:
-	var piedra := Color("#8a8e88")
-	var piedra_o := Color("#686c66")
 	var musgo := Color("#4a7a3a")
-	# la torre redonda, muy alta, con la punta caída
-	_r(medio, 40, 6, 22, 124, piedra)
-	_r(medio, 40, 6, 5, 124, piedra_o)
-	_r(medio, 57, 6, 5, 124, piedra.lightened(0.08))
-	for j in 8:
-		_r(medio, 52 + j, 6 + j, 10 - j, 1, Color(0, 0, 0, 0))
-	_r(medio, 48, 30, 5, 9, Color("#2a2a2e"))
-	_r(medio, 48, 70, 5, 9, Color("#2a2a2e"))
-	_r(medio, 46, 104, 9, 14, Color("#2a2a2e"))
+	var cil := [Color("#4e524c"), Color("#6a6e68"), Color("#82867e"), Color("#9a9e96"), Color("#8a8e86"), Color("#6a6e68")]
+	# la torre redonda: sombreada como un cilindro, con la punta rota
+	for i in 24:
+		var c: Color = cil[min(i / 4, 5)]
+		var top := 26 + int(abs(sin(i * 0.9)) * 5.0) + (8 if i > 15 else 0)
+		_r(medio, 30 + i, top, 1, 100 - top + 22, c)
+	for j in range(34, 118, 6):
+		for i in range(31, 53, 1):
+			if (i + j / 6) % 5 == 0:
+				_p(medio, i, j, Color("#5e625c"))
+	_r(medio, 39, 58, 6, 10, Color("#1e1e22"))
+	_elipse(medio, 42, 58, 3, 3, Color("#1e1e22"))
+	_r(medio, 40, 36, 4, 7, Color("#1e1e22"))
+	for k in 18:
+		_p(medio, 30 + r.randi() % 24, 70 + r.randi() % 50, musgo)
+	# el montículo de hierba bajo la torre
+	for x in 120:
+		var h: float = max(0.0, 16.0 - abs(x - 42.0) * 0.2)
+		if h > 0.0:
+			_r(medio, x, int(122 - h), 1, int(h) + 8, Color("#3e6e34"))
+			_p(medio, x, int(122 - h), Color("#6aa050"))
+	# la capilla sin tejado: un muro largo con ventanas en punta y el muro del fondo alto
+	var piedra := Color("#8a8e86")
+	var piedra_o := Color("#686c64")
+	_r(medio, 140, 78, 80, 44, piedra)
+	_r(medio, 140, 78, 80, 2, piedra.lightened(0.12))
+	for j in range(84, 122, 6):
+		_r(medio, 140, j, 80, 1, piedra_o)
+	for k in 3:
+		var ax := 150 + k * 22
+		_r(medio, ax, 92, 10, 18, Color(0, 0, 0, 0))
+		for j in 5:
+			_r(medio, ax + j, 87 + j, 10 - j * 2, 1, Color(0, 0, 0, 0))
+	_r(medio, 214, 66, 24, 56, piedra_o)
+	_r(medio, 214, 66, 4, 56, piedra_o.darkened(0.15))
+	for j in 12:
+		_r(medio, 214 + j, 66 - j, 24 - j * 2, 1, piedra_o)
+	_r(medio, 223, 74, 6, 14, Color(0, 0, 0, 0))
+	for j in 3:
+		_r(medio, 223 + j, 71 + j, 6 - j * 2, 1, Color(0, 0, 0, 0))
+	for k in 34:
+		var hx := 140 + r.randi() % 98
+		var hy := 60 + r.randi() % 56
+		if medio.get_pixel(hx, hy).a > 0.5:
+			_r(medio, hx, hy, 1, 2 + r.randi() % 4, musgo)
+	# una cruz de piedra con su anillo, en pie
+	_r(medio, 264, 90, 4, 32, piedra)
+	_r(medio, 257, 96, 18, 4, piedra)
 	for k in 12:
-		_p(medio, 40 + r.randi() % 22, 40 + r.randi() % 88, musgo)
-	# la iglesia vieja sin tejado: muros con arcos en punta
-	_r(medio, 100, 56, 110, 74, piedra)
-	_r(medio, 100, 56, 110, 3, piedra.lightened(0.1))
-	for k in 4:
-		var ax := 110 + k * 25
-		_r(medio, ax, 74, 12, 30, Color(0, 0, 0, 0))
-		for j in 6:
-			_r(medio, ax + j, 68 + j, 12 - j * 2, 1, Color(0, 0, 0, 0))
-	# el muro de la fachada, más alto, con una ventana redonda
-	_r(medio, 196, 30, 18, 100, piedra_o)
-	for j in 9:
-		_r(medio, 196 + j, 30 - j, 18 - j * 2, 1, piedra_o)
-	_elipse(medio, 205, 44, 4, 4, Color(0, 0, 0, 0))
-	# musgo y hiedra trepando
-	for k in 30:
-		var hx := 100 + r.randi() % 114
-		_r(medio, hx, 56 + r.randi() % 40, 1, 2 + r.randi() % 5, musgo)
-	# cruces de piedra con círculo, una de pie y otra caída
-	_r(medio, 228, 92, 3, 38, piedra)
-	_r(medio, 222, 98, 15, 3, piedra)
-	for k in 8:
-		var a := k * PI / 4
-		_p(medio, 229 + int(round(cos(a) * 5)), 99 + int(round(sin(a) * 5)), piedra_o)
-	_r(medio, 240, 124, 30, 3, piedra_o)
-	_r(medio, 250, 120, 3, 10, piedra_o)
-	# el acantilado a la derecha, con hierba arriba
-	for x in range(272, 320):
-		var top := 70 + (x - 272) / 3
-		_r(medio, x, top, 1, 130 - top, Color("#5a5e58"))
-		_r(medio, x, top, 1, 3, musgo)
+		var a := k * PI / 6
+		_p(medio, 266 + int(round(cos(a) * 6)), 98 + int(round(sin(a) * 6)), piedra_o)
+	# un muro bajo de piedra seca
+	for x in range(240, 320, 5):
+		_r(medio, x, 112, 4, 4, piedra if x % 10 else piedra_o)
+		_r(medio, x + 2, 116, 4, 6, piedra_o if x % 10 else piedra)
 	# estandarte rasgado del reino, con su bandera inventada
-	_r(medio, 80, 40, 2, 90, Color("#4a3a2a"))
-	bandera(medio, 82, 42, 18, 26, "Isla Brumosa")
-	_p(medio, 99, 67, Color(0, 0, 0, 0))
-	_p(medio, 98, 67, Color(0, 0, 0, 0))
-	# niebla baja delante de todo
-	for j in range(100, 130):
-		var a := (j - 100) / 30.0 * 0.35
+	_r(medio, 112, 52, 2, 70, Color("#4a3a2a"))
+	bandera(medio, 114, 54, 18, 26, "Isla Brumosa")
+	_p(medio, 131, 79, Color(0, 0, 0, 0))
+	_p(medio, 130, 79, Color(0, 0, 0, 0))
+	# una niebla muy baja, solo a ras de suelo
+	for j in range(112, 130):
+		var a := (j - 112) / 18.0 * 0.22
 		for i in 320:
 			var c0 := medio.get_pixel(i, j)
 			if c0.a > 0.5:
@@ -2903,52 +2979,78 @@ func _lejos_cenizal(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
 		_r(lejos, dx - 6, 68, 13, 8, Color("#e8e0c8"))
 		_p(lejos, dx, 61, Color("#e0b030"))
 
-## 0.8.6 · Las ruinas en Cenizal: una ciudad antigua medio enterrada en ceniza,
-## con columnas rotas, un arco, mosaicos en el suelo y grietas de lava que brillan
+## 0.8.8 · Las ruinas en Cenizal, rehechas: un templo antiguo hundido en la ceniza
+## (columnas del mismo alto con su viga, dos rotas y una caída) y un arco de ladrillo medio enterrado
 func _medio_cenizal(medio: Image, r: RandomNumberGenerator) -> void:
-	var marmol := Color("#d8ccb8")
-	var marmol_o := Color("#a89a84")
-	var ceniza := Color("#6a6260")
-	# un templo caído: escalones, columnas de distintas alturas y un trozo de frontón
-	_r(medio, 20, 112, 150, 18, marmol_o)
-	_r(medio, 26, 106, 138, 6, marmol)
-	var altos := [84, 60, 92, 30, 76, 50]
-	for k in 6:
-		var cx := 34 + k * 24
+	var marmol := Color("#cbbba0")
+	var marmol_o := Color("#8e7c66")
+	var oscuro := Color("#5e5048")
+	# el basamento del templo, con escalones
+	_r(medio, 18, 100, 154, 22, marmol_o)
+	_r(medio, 22, 96, 146, 4, marmol)
+	_r(medio, 26, 92, 138, 4, marmol.darkened(0.06))
+	# cinco columnas: tres enteras, dos rotas
+	var altos := [48, 48, 26, 48, 14]
+	for k in 5:
+		var cx := 30 + k * 28
 		var alto: int = altos[k]
-		_r(medio, cx, 106 - alto, 10, alto, marmol)
-		_r(medio, cx, 106 - alto, 2, alto, marmol_o)
-		for j in range(0, alto, 5):
-			_p(medio, cx + 5, 106 - alto + j, marmol_o)
-		_r(medio, cx - 2, 106 - alto, 14, 3, marmol)
-	_r(medio, 30, 16, 60, 6, marmol)
-	for j in 10:
-		_r(medio, 40 + j * 2, 6 + j, 40 - j * 4, 1, marmol)
-	# un arco de ladrillo rojo que sigue en pie
-	_r(medio, 200, 40, 12, 90, Color("#a85a3a"))
-	_r(medio, 248, 40, 12, 90, Color("#a85a3a"))
-	_elipse(medio, 230, 44, 30, 14, Color("#a85a3a"))
-	_elipse(medio, 230, 48, 18, 10, Color(0, 0, 0, 0))
-	_r(medio, 212, 48, 36, 82, Color(0, 0, 0, 0))
-	# la ceniza que lo cubre todo hasta media altura
+		var top := 92 - alto
+		_r(medio, cx, top, 12, alto, marmol)
+		_r(medio, cx, top, 3, alto, marmol_o)
+		_r(medio, cx + 11, top, 1, alto, oscuro)
+		for i in [5, 8]:
+			_r(medio, cx + i, top, 1, alto, marmol_o.lightened(0.15))
+		if alto == 48:
+			_r(medio, cx - 2, top - 3, 16, 3, marmol.lightened(0.08))
+		else:
+			for i in 12:
+				_p(medio, cx + i, top + (i * 5) % 3, Color(0, 0, 0, 0))
+	# la viga que todavía une las dos primeras columnas, con un trozo de frontón
+	_r(medio, 26, 36, 46, 7, marmol)
+	_r(medio, 26, 42, 46, 1, oscuro)
+	for j in 9:
+		_r(medio, 30 + j * 2, 27 + j, 34 - j * 4 + 8, 1, marmol.darkened(0.04))
+	for j in 9:
+		_r(medio, 58 + j, 27 + j, 9 - j, 1, Color(0, 0, 0, 0))
+	# una columna caída delante
+	_r(medio, 110, 110, 40, 9, marmol)
+	_r(medio, 110, 117, 40, 2, marmol_o)
+	_elipse(medio, 150, 114, 3, 5, marmol_o)
+	for i in range(114, 148, 6):
+		_r(medio, i, 110, 1, 9, marmol_o.lightened(0.1))
+	# el arco de ladrillo medio enterrado, a la derecha
+	var lad := Color("#9a5034")
+	_r(medio, 222, 66, 12, 56, lad)
+	_r(medio, 270, 66, 12, 56, lad)
+	_elipse(medio, 252, 68, 30, 16, lad)
+	_elipse(medio, 252, 70, 18, 11, Color(0, 0, 0, 0))
+	_r(medio, 234, 70, 36, 52, Color(0, 0, 0, 0))
+	for j in range(70, 122, 5):
+		_r(medio, 222, j, 12, 1, lad.darkened(0.2))
+		_r(medio, 270, j, 12, 1, lad.darkened(0.2))
+	_r(medio, 222, 66, 3, 56, lad.darkened(0.15))
+	# la ceniza que lo cubre todo: más alta a la derecha, donde está el arco
+	var ceniza := Color("#625a58")
 	for i in 320:
-		var hh := 14 + int(sin(i * 0.05) * 4.0 + sin(i * 0.13) * 2.0)
-		_r(medio, i, 130 - hh, 1, hh, ceniza)
-		_p(medio, i, 130 - hh, ceniza.lightened(0.15))
-	# grietas de lava entre la ceniza
+		var hh := 10 + int(sin(i * 0.05) * 3.0 + sin(i * 0.13) * 2.0)
+		if i > 200:
+			hh += int(min(16.0, (i - 200) * 0.3))
+		_r(medio, i, 122 - hh, 1, hh + 8, ceniza)
+		_p(medio, i, 122 - hh, ceniza.lightened(0.18))
+	# grietas de lava que brillan entre la ceniza
 	for k in 6:
 		var gx := 10 + k * 52 + r.randi() % 20
-		for j in 6:
-			_p(medio, gx + j * 2 + int(sin(j) * 2.0), 120 + (j % 3), Color("#ff6a20"))
-			_p(medio, gx + j * 2 + 1, 120 + (j % 3), Color("#ffb040"))
+		for j in 7:
+			_p(medio, gx + j * 2 + int(sin(j) * 2.0), 117 + (j % 3), Color("#ff6a20"))
+			_p(medio, gx + j * 2 + 1, 117 + (j % 3), Color("#ffb040"))
 	# estandarte rasgado del reino, con su bandera inventada
-	_r(medio, 284, 40, 2, 76, Color("#4a3a2a"))
-	bandera(medio, 286, 42, 18, 26, "Cenizal")
-	_p(medio, 303, 67, Color(0, 0, 0, 0))
-	_p(medio, 302, 67, Color(0, 0, 0, 0))
-	# brasas flotando
-	for k in 30:
-		_p(medio, r.randi() % 320, r.randi() % 110, Color("#ff9040") if k % 2 == 0 else Color("#ffd080"))
+	_r(medio, 196, 46, 2, 70, Color("#4a3a2a"))
+	bandera(medio, 198, 48, 18, 26, "Cenizal")
+	_p(medio, 215, 73, Color(0, 0, 0, 0))
+	_p(medio, 214, 73, Color(0, 0, 0, 0))
+	# unas pocas brasas en el aire
+	for k in 16:
+		_p(medio, r.randi() % 320, 20 + r.randi() % 80, Color("#ff9040") if k % 2 == 0 else Color("#ffd080"))
 
 ## 0.8.7 · Mareluz al fondo: el mar Caribe turquesa, un puerto con barcos de vela,
 ## palmeras y la ciudad colonial con su catedral de piedra dorada
@@ -2988,65 +3090,330 @@ func _lejos_mareluz(lejos: Image, r: RandomNumberGenerator, col: Color) -> void:
 			var ang := -PI + k * PI / 5
 			_linea(lejos, top, top + Vector2(cos(ang) * 10, sin(ang) * 4 + 4), Color("#2a8a3a"))
 
-## 0.8.7 · Las ruinas en Mareluz: una fortaleza colonial de piedra de coral junto al mar,
-## con su torre cuadrada, cañones viejos, arcos de un convento caído y buganvillas
-func _medio_mareluz(medio: Image, r: RandomNumberGenerator) -> void:
-	var coral := Color("#d8c098")
-	var coral_o := Color("#a89068")
-	# la muralla gruesa de la fortaleza, inclinada, con troneras
-	for x in range(0, 200):
-		var alto := 64 + int(sin(x * 0.04) * 3.0)
-		if x > 120 and x < 146:
-			alto = 22 + (x % 5)
-		_r(medio, x, 130 - alto, 1, alto, coral)
-		if (x / 3) % 9 == 0:
-			_r(medio, x, 130 - alto + 4, 1, alto - 4, coral_o)
+## 0.8.8 · Un patio distinto para cada academia:
+##   Easton (azul, águila): claustro luminoso con tejados de azulejo azul, un jardín de curación y un águila de piedra
+##   Walkis (rojo, lobo): patio de entrenamiento de piedra oscura, muñecos de práctica, estacas y un lobo de hierro
+##   Saint Ars (oro, orca): palacio de mármol blanco con remates dorados, setos recortados y una fuente con una orca
+func _medio_patio(medio: Image, r: RandomNumberGenerator, esc: String) -> void:
+	match esc:
+		"W":
+			_patio_walkis(medio, r)
+		"S":
+			_patio_saint_ars(medio, r)
+		_:
+			_patio_easton(medio, r)
+
+func _patio_easton(medio: Image, r: RandomNumberGenerator) -> void:
+	var pared := Color("#ece4d4")
+	var sombra := Color("#c4b8a2")
+	var azul := Color("#2f6fdf")
+	var azul_o := Color("#1e4a9a")
+	# el claustro: un muro claro con arcos y un tejado de azulejo azul encima
+	_r(medio, 0, 62, 320, 60, pared)
+	for x in 320:
+		var y0 := 52 + (x % 4) / 2
+		_r(medio, x, y0, 1, 10, azul if (x / 4) % 2 == 0 else azul_o)
+	_r(medio, 0, 61, 320, 2, azul_o.darkened(0.2))
+	for k in 8:
+		var ax := k * 40 + 10
+		_elipse(medio, ax + 10, 82, 10, 9, Color("#4a6a8a"))
+		_r(medio, ax, 82, 20, 40, Color("#4a6a8a"))
+		_r(medio, ax + 2, 92, 16, 30, Color("#5a7a9a"))
+		_r(medio, ax - 4, 66, 4, 56, sombra)
+	# la torre del reloj, en el centro, con su cúpula azul
+	_r(medio, 140, 24, 40, 38, pared)
+	_r(medio, 140, 24, 6, 38, sombra)
+	_elipse(medio, 160, 24, 20, 12, azul)
+	_elipse(medio, 156, 20, 8, 5, azul.lightened(0.25))
+	_r(medio, 159, 6, 2, 8, Color("#d8b040"))
+	_elipse(medio, 160, 40, 8, 8, Color("#fff6d8"))
+	_elipse(medio, 160, 40, 6, 6, Color("#2a3a5a"))
+	_r(medio, 160, 36, 1, 4, Color("#fff6d8"))
+	_r(medio, 160, 40, 3, 1, Color("#fff6d8"))
+	# estandartes azules con el águila
+	for bx in [56, 256]:
+		_r(medio, bx, 66, 14, 24, azul)
+		_r(medio, bx, 90, 7, 3, azul)
+		_r(medio, bx + 7, 90, 7, 2, azul)
+		# un águila blanca con las alas abiertas
+		for q in 5:
+			_p(medio, bx + 2 + q, 72 + q / 2, Color.WHITE)
+			_p(medio, bx + 11 - q, 72 + q / 2, Color.WHITE)
+		_r(medio, bx + 6, 73, 2, 6, Color.WHITE)
+		_p(medio, bx + 7, 72, Color("#e0a030"))
+		_p(medio, bx + 5, 79, Color.WHITE)
+		_p(medio, bx + 8, 79, Color.WHITE)
+	# el jardín de curación: arriates con flores y plantas
+	for k in 4:
+		var jx := 12 + k * 82
+		_r(medio, jx, 112, 42, 10, Color("#8a6a48"))
+		_r(medio, jx, 112, 42, 2, Color("#a8886a"))
+		for q in 7:
+			_elipse(medio, jx + 4 + q * 6, 109, 4, 4, Color("#3e8a3a"))
+			_p(medio, jx + 4 + q * 6, 107, [Color("#ff7aa8"), Color("#ffe060"), Color("#9ad0ff")][(q + k) % 3])
+	# el águila de piedra sobre su pedestal
+	_r(medio, 190, 96, 16, 26, sombra)
+	_r(medio, 188, 94, 20, 3, pared)
+	_r(medio, 195, 80, 6, 14, Color("#d0c8b8"))
+	for j in 6:
+		_r(medio, 184 + j, 78 + j, 8 - j, 1, Color("#d0c8b8"))
+		_r(medio, 204 - j, 78 + j, 8 - j, 1, Color("#d0c8b8"))
+	_r(medio, 196, 76, 4, 4, Color("#d0c8b8"))
+	_p(medio, 200, 77, Color("#e0a030"))
+
+func _patio_walkis(medio: Image, r: RandomNumberGenerator) -> void:
+	var piedra := Color("#7a6e6a")
+	var sombra := Color("#5a504e")
+	var rojo := Color("#d33a3a")
+	# un muro alto de piedra oscura, con almenas y antorchas
+	_r(medio, 0, 58, 320, 64, piedra)
+	for j in range(64, 122, 8):
+		for x in range(((j / 8) % 2) * 9, 320, 18):
+			_r(medio, x, j, 1, 8, sombra)
+		_r(medio, 0, j, 320, 1, sombra)
+	for k in 20:
+		_r(medio, k * 16, 52, 10, 6, piedra)
+	# una puerta grande de madera con herrajes
+	_r(medio, 140, 72, 40, 50, Color("#4a2e1e"))
+	_elipse(medio, 160, 72, 20, 12, Color("#4a2e1e"))
+	for x in range(144, 178, 8):
+		_r(medio, x, 66, 1, 56, Color("#2e1c12"))
+	_r(medio, 140, 84, 40, 2, Color("#3a3a40"))
+	_r(medio, 140, 104, 40, 2, Color("#3a3a40"))
+	# estandartes rojos rasgados con el lobo
+	for bx in [70, 236]:
+		_r(medio, bx, 62, 16, 30, rojo)
+		for q in 4:
+			_r(medio, bx + q * 4, 92, 3, 2 + (q % 2) * 3, rojo)
+		_r(medio, bx + 4, 70, 8, 6, Color("#2a2020"))
+		_p(medio, bx + 4, 69, Color("#2a2020"))
+		_p(medio, bx + 11, 69, Color("#2a2020"))
+		_p(medio, bx + 6, 72, rojo)
+	# antorchas
+	for tx in [40, 120, 200, 280]:
+		_r(medio, tx, 74, 3, 10, Color("#4a2e1e"))
+		_elipse(medio, tx + 1, 71, 3, 4, Color("#ff9030"))
+		_p(medio, tx + 1, 70, Color("#ffe080"))
+	# muñecos de práctica de paja con su poste, y una valla de estacas
+	for dx in [26, 214]:
+		_r(medio, dx + 6, 92, 3, 30, Color("#6a4226"))
+		_r(medio, dx, 96, 15, 3, Color("#6a4226"))
+		_elipse(medio, dx + 7, 100, 6, 8, Color("#c8a050"))
+		_elipse(medio, dx + 7, 88, 4, 4, Color("#c8a050"))
+		_r(medio, dx + 2, 101, 10, 2, Color("#a83030"))
+	for x in range(96, 132, 5):
+		_r(medio, x, 106, 3, 16, Color("#5a3a22"))
+		_p(medio, x + 1, 105, Color("#5a3a22"))
+	_r(medio, 96, 110, 36, 2, Color("#4a2e1a"))
+	# el lobo de hierro, aullando sobre una roca
+	_r(medio, 262, 108, 30, 14, sombra)
+	_r(medio, 266, 96, 18, 12, Color("#3a3a42"))
+	_r(medio, 282, 86, 6, 12, Color("#3a3a42"))
+	for j in 6:
+		_r(medio, 284 + j / 2, 80 + j, 4, 1, Color("#3a3a42"))
+	_p(medio, 285, 82, Color("#3a3a42"))
+	_r(medio, 262, 98, 5, 3, Color("#3a3a42"))
+	_p(medio, 285, 88, Color("#ff5040"))
+
+func _patio_saint_ars(medio: Image, r: RandomNumberGenerator) -> void:
+	var marmol := Color("#f4f0e8")
+	var sombra := Color("#cfc6b6")
+	var oro := Color("#e8b000")
+	# la fachada del palacio: columnas de mármol, ventanas altas y una cornisa dorada
+	_r(medio, 0, 50, 320, 72, marmol)
+	_r(medio, 0, 46, 320, 4, oro)
+	_r(medio, 0, 50, 320, 2, oro.darkened(0.2))
+	for k in 11:
+		var cx := 6 + k * 30
+		_r(medio, cx, 54, 8, 68, Color("#fffaf0"))
+		_r(medio, cx, 54, 2, 68, sombra)
+		_r(medio, cx - 2, 52, 12, 3, oro)
+		if k < 10:
+			_r(medio, cx + 13, 62, 12, 26, Color("#5a7aa8"))
+			_elipse(medio, cx + 19, 62, 6, 5, Color("#5a7aa8"))
+			_r(medio, cx + 18, 58, 2, 30, marmol)
+			_p(medio, cx + 15, 66, Color("#d8e8ff"))
+	# un frontón en el centro con el escudo de la orca
+	for j in 14:
+		_r(medio, 130 + j * 2, 32 + j, 60 - j * 4, 1, marmol)
+	_r(medio, 126, 44, 68, 2, oro)
+	_elipse(medio, 160, 40, 5, 4, oro)
+	# setos recortados con bolas
+	for k in 6:
+		var sx := 10 + k * 54
+		_r(medio, sx, 108, 30, 14, Color("#2e6a34"))
+		_r(medio, sx, 108, 30, 2, Color("#4a8a46"))
+		_elipse(medio, sx + 15, 102, 6, 6, Color("#2e6a34"))
+		_elipse(medio, sx + 13, 100, 3, 3, Color("#4a8a46"))
+	# la fuente con la orca de mármol y agua que salta
+	_r(medio, 132, 104, 56, 18, sombra)
+	_r(medio, 132, 104, 56, 3, marmol)
+	_r(medio, 136, 106, 48, 4, Color("#6ab0e8"))
+	_r(medio, 154, 88, 12, 16, sombra)
+	_r(medio, 154, 88, 3, 16, sombra.darkened(0.15))
+	_r(medio, 152, 86, 16, 3, oro)
+	_elipse(medio, 160, 82, 10, 5, Color("#2a2a34"))
+	_elipse(medio, 158, 84, 6, 2, Color("#f4f0e8"))
+	_r(medio, 166, 76, 3, 5, Color("#2a2a34"))
+	_r(medio, 151, 82, 3, 4, Color("#2a2a34"))
 	for k in 5:
-		_r(medio, 10 + k * 22, 84, 8, 5, Color("#3a2a22"))
-	# cañones viejos asomando por las troneras
-	for k in 3:
-		_r(medio, 18 + k * 44, 85, 10, 3, Color("#3a3a40"))
-		_p(medio, 28 + k * 44, 86, Color("#1a1a20"))
-	# la torre del homenaje, cuadrada y maciza
-	_r(medio, 40, 8, 48, 66, coral.lightened(0.05))
-	_r(medio, 40, 8, 8, 66, coral_o)
-	for m in 6:
-		_r(medio, 40 + m * 9, 2, 6, 6, coral.lightened(0.05))
-	_r(medio, 58, 30, 10, 16, Color("#3a2a22"))
-	_elipse(medio, 63, 30, 5, 5, Color("#3a2a22"))
-	# los arcos del convento en ruinas, a la derecha
-	for k in 3:
-		var ax := 210 + k * 34
-		_r(medio, ax, 52, 34, 78, coral_o.lightened(0.1))
-		_elipse(medio, ax + 17, 72, 11, 11, Color(0, 0, 0, 0))
-		_r(medio, ax + 6, 72, 22, 58, Color(0, 0, 0, 0))
-	_r(medio, 278, 40, 30, 14, Color(0, 0, 0, 0))
-	# buganvillas fucsia trepando por los muros
-	for k in 60:
-		var bx2 := r.randi() % 320
-		var by := 40 + r.randi() % 70
-		if medio.get_pixel(bx2, by).a > 0.5:
-			_p(medio, bx2, by, Color("#e040a0") if k % 3 else Color("#ff70c0"))
-	# palmeras delante
-	for px in [180, 300]:
-		for j in 70:
-			_r(medio, px + j / 12, 130 - j, 3, 1, Color("#8a6a42"))
-		var top := Vector2(px + 6, 60)
-		for k in 7:
-			var ang := -PI + k * PI / 6
-			_linea(medio, top, top + Vector2(cos(ang) * 22, sin(ang) * 8 + 10), Color("#2a8a3a"), 2)
+		_p(medio, 160 - 6 + k * 3, 74 + abs(k - 2) * 2, Color("#9ad0ff"))
+		_p(medio, 160 - 6 + k * 3, 76 + abs(k - 2) * 2, Color("#c8e8ff"))
+	# estandartes dorados
+	for bx in [62, 244]:
+		_r(medio, bx, 58, 12, 22, oro)
+		_r(medio, bx, 80, 6, 3, oro)
+		_r(medio, bx + 3, 64, 6, 3, Color("#2a2a34"))
+
+## 0.8.8 · El Salón del Consejo de los Visionarios, donde se hacen las Pruebas de Ascenso:
+## al fondo, ventanales altos con las banderas de los cinco reinos; delante, columnas de mármol oscuro,
+## el estrado con los ocho asientos de los Visionarios y lámparas de velas colgando
+func oro_c() -> Color:
+	return Color("#d8b040")
+
+func _lejos_consejo(r: RandomNumberGenerator) -> Image:
+	var lejos := _img(320, 110)
+	var muro := Color("#2a2234")
+	_r(lejos, 0, 0, 320, 110, muro)
+	for j in range(0, 110, 10):
+		_r(lejos, 0, j, 320, 1, muro.darkened(0.2))
+	var reinos := ["Aurenmark", "Valderach", "Isla Brumosa", "Cenizal", "Mareluz"]
+	for k in 5:
+		var vx := 18 + k * 64
+		# ventanal en punta con luz de luna
+		_r(lejos, vx, 22, 28, 64, Color("#3a4a7a"))
+		for j in 10:
+			_r(lejos, vx + j, 12 + j, 28 - j * 2, 1, Color("#3a4a7a"))
+		_r(lejos, vx + 13, 12, 2, 74, muro)
+		_r(lejos, vx, 50, 28, 2, muro)
+		_p(lejos, vx + 5, 28, Color("#c8d8ff"))
+		_p(lejos, vx + 20, 60, Color("#c8d8ff"))
+		# la bandera de cada reino colgada entre las ventanas
+		_r(lejos, vx + 37, 24, 1, 4, oro_c())
+		bandera(lejos, vx + 30, 28, 16, 22, reinos[k])
+	return lejos
+
+func _medio_consejo(medio: Image, r: RandomNumberGenerator) -> void:
+	var marmol := Color("#4a4258")
+	var marmol_c := Color("#6a6080")
+	var oro := Color("#d8b040")
+	# el estrado al fondo con los ocho asientos, uno de ellos vacío y oscuro
+	_r(medio, 40, 104, 240, 18, Color("#3a3048"))
+	_r(medio, 40, 104, 240, 2, oro)
+	for k in 8:
+		var sx := 52 + k * 28
+		var silla := Color("#5a2a3a") if k != 5 else Color("#2a2030")
+		_r(medio, sx, 84, 16, 20, silla)
+		_r(medio, sx + 2, 78, 12, 6, silla)
+		_r(medio, sx, 84, 16, 1, oro)
+		_elipse(medio, sx + 8, 78, 6, 4, silla)
+		_p(medio, sx + 8, 75, oro)
+	# columnas de mármol oscuro con capitel dorado
+	for k in 6:
+		var cx := 4 + k * 64
+		_r(medio, cx, 26, 16, 96, marmol)
+		_r(medio, cx, 26, 4, 96, marmol.darkened(0.2))
+		_r(medio, cx + 9, 26, 2, 96, marmol_c)
+		_r(medio, cx - 3, 22, 22, 4, oro)
+		_r(medio, cx - 3, 118, 22, 4, oro.darkened(0.2))
+	# lámparas de velas colgando
+	for lx in [100, 228]:
+		_r(medio, lx, 18, 1, 26, Color("#2a2020"))
+		_r(medio, lx - 12, 44, 25, 2, oro)
+		for q in 5:
+			_r(medio, lx - 11 + q * 6, 39, 2, 5, Color("#f4ecd8"))
+			_p(medio, lx - 11 + q * 6, 37, Color("#ffd060"))
+			_p(medio, lx - 10 + q * 6, 38, Color("#ffa030"))
+
+
+## 0.8.8 · Las ruinas en Mareluz, rehechas: el baluarte de la fortaleza con su garita redonda
+## en la esquina, un cañón viejo, los arcos de un convento caído con buganvillas y una palmera
+func _medio_mareluz(medio: Image, r: RandomNumberGenerator) -> void:
+	var piedra := Color("#d4bc92")
+	var sombra := Color("#a48c66")
+	var oscuro := Color("#6e5c44")
+	# el baluarte: muro grueso con su cordón y troneras arriba
+	_r(medio, 0, 70, 112, 52, piedra)
+	for j in range(78, 122, 7):
+		_r(medio, 0, j, 112, 1, sombra)
+	for x in range(0, 112, 14):
+		_r(medio, x + (7 if ((x / 14) % 2) else 0), 78, 1, 44, sombra.lightened(0.08))
+	_r(medio, 0, 70, 112, 3, piedra.lightened(0.12))
+	_r(medio, 111, 70, 1, 52, oscuro)
+	for k in 6:
+		var mx := 2 + k * 18
+		_r(medio, mx, 62, 12, 8, piedra)
+		_r(medio, mx, 62, 12, 1, piedra.lightened(0.15))
+		_r(medio, mx + 11, 62, 1, 8, sombra)
+	# la garita redonda en la esquina, con su cúpula y su repisa
+	var gar := [sombra, piedra, piedra.lightened(0.08), piedra, sombra]
+	for i in 18:
+		_r(medio, 102 + i, 40, 1, 24, gar[min(i / 4, 4)])
+	_elipse(medio, 111, 40, 9, 8, piedra.lightened(0.05))
+	_elipse(medio, 113, 38, 4, 3, piedra.lightened(0.18))
+	_r(medio, 110, 30, 2, 3, oscuro)
+	for j in 10:
+		_r(medio, 103 + j / 2, 64 + j, 16 - j, 1, sombra)
+	_r(medio, 110, 48, 3, 8, Color("#2a2020"))
+	# un cañón viejo sobre su cureña, delante del muro
+	_r(medio, 26, 106, 30, 6, Color("#3a3a42"))
+	_r(medio, 54, 105, 4, 8, Color("#2a2a30"))
+	_r(medio, 26, 106, 30, 1, Color("#5a5a64"))
+	_r(medio, 30, 112, 22, 4, Color("#6a4226"))
+	_elipse(medio, 34, 117, 4, 4, Color("#4a2e1a"))
+	_elipse(medio, 48, 117, 4, 4, Color("#4a2e1a"))
+	# los arcos del convento caído, a la derecha
+	var cal := Color("#e8d8b8")
+	_r(medio, 206, 58, 92, 64, cal)
+	_r(medio, 206, 58, 92, 3, cal.lightened(0.1))
+	for k in 2:
+		var ax := 218 + k * 40
+		_elipse(medio, ax + 14, 78, 14, 13, Color(0, 0, 0, 0))
+		_r(medio, ax, 78, 28, 44, Color(0, 0, 0, 0))
+		_r(medio, ax - 2, 120, 32, 2, Color(0, 0, 0, 0))
+	for j in 14:
+		_r(medio, 270 + j * 2, 58, 30 - j * 2, j + 2, Color(0, 0, 0, 0))
+	for k in 9:
+		var lx := 208 + r.randi() % 86
+		var ly := 64 + r.randi() % 50
+		if medio.get_pixel(lx, ly).a > 0.5:
+			_r(medio, lx, ly, 5, 2, Color("#b0603a"))
+			_r(medio, lx + 1, ly + 3, 5, 2, Color("#b0603a"))
+	_r(medio, 206, 58, 1, 64, sombra)
+	# buganvillas encima del muro del convento
+	for k in 7:
+		var bx := 208 + k * 9 + r.randi() % 4
+		_elipse(medio, bx, 57, 6, 4, Color("#2a7a3a"))
+		for q in 6:
+			_p(medio, bx - 5 + r.randi() % 10, 54 + r.randi() % 7, Color("#e040a0") if q % 2 else Color("#ff70c0"))
+	# una palmera de tronco curvo, con cocos
+	var tronco := Color("#8a6a42")
+	var cima := Vector2(170, 46)
+	for j in 76:
+		var tx := 164 + int(sin(j * 0.035) * 7.0)
+		_r(medio, tx, 122 - j, 3, 1, tronco if j % 4 else tronco.darkened(0.25))
+		if j == 75:
+			cima = Vector2(tx + 1, 122 - j)
+	for k in 8:
+		var ang := -PI + k * PI / 7 + 0.1
+		var mitad := cima + Vector2(cos(ang) * 12, sin(ang) * 6 - 3)
+		var punta := cima + Vector2(cos(ang) * 24, sin(ang) * 6 + 10)
+		_linea(medio, cima, mitad, Color("#2a8a3a"), 2)
+		_linea(medio, mitad, punta, Color("#1e6a2e"), 2)
+	_elipse(medio, cima.x - 2, cima.y + 3, 2, 2, Color("#6a4a2a"))
+	_elipse(medio, cima.x + 2, cima.y + 4, 2, 2, Color("#6a4a2a"))
 	# estandarte rasgado del reino, con su bandera inventada
-	_r(medio, 150, 40, 2, 76, Color("#4a3a2a"))
-	bandera(medio, 152, 42, 18, 26, "Mareluz")
-	_p(medio, 169, 67, Color(0, 0, 0, 0))
-	_p(medio, 168, 67, Color(0, 0, 0, 0))
+	_r(medio, 136, 46, 2, 76, Color("#4a3a2a"))
+	bandera(medio, 138, 48, 18, 26, "Mareluz")
+	_p(medio, 155, 73, Color(0, 0, 0, 0))
+	_p(medio, 154, 73, Color(0, 0, 0, 0))
 
 func fondo(etapa: int) -> Dictionary:
 	var clave := "fondo|%d" % etapa
 	# el patio lleva los colores de tu escuela
 	var col_escuela: Color = Mundo.ESCUELAS.get(Juego.heroe.get("escuela", "E"), Mundo.ESCUELAS["E"])["color"]
 	if etapa == 4:
-		clave += col_escuela.to_html()
+		clave += str(Juego.heroe.get("escuela", "E"))
 	# la infancia: aldea, calle de ciudad o mansión, según tu clase
 	var clase: String = str(Juego.heroe.get("clase", "Pueblerino"))
 	if etapa == 3:
@@ -3089,9 +3456,22 @@ func fondo(etapa: int) -> Dictionary:
 				cielo_b = Color("#7a4a6a")
 				suelo_a = Color("#9a9080"); suelo_b = Color("#c0b8a4")
 		4:
-			# el patio de la academia, de día
+			# el patio de la academia, de día (cada escuela con su luz)
 			cielo_a = Color("#58a8f0"); cielo_b = Color("#e8f6ff")
 			lejos_c = Color("#7aa070"); suelo_a = Color("#4a8a3a"); suelo_b = Color("#6aa850")
+			match str(Juego.heroe.get("escuela", "E")):
+				"W":
+					# Walkis: tarde rojiza, colinas secas y tierra de entrenamiento
+					cielo_a = Color("#5a3a6a"); cielo_b = Color("#f0a070")
+					lejos_c = Color("#6a5a4a"); suelo_a = Color("#7a5a3e"); suelo_b = Color("#9a7a54")
+				"S":
+					# Saint Ars: mañana dorada, jardines y césped muy cuidado
+					cielo_a = Color("#6ab0f0"); cielo_b = Color("#fff4d8")
+					lejos_c = Color("#8ab07a"); suelo_a = Color("#5a9a48"); suelo_b = Color("#7ab860")
+		12:
+			# 0.8.8 · el Salón del Consejo: de noche, dentro, mármol oscuro
+			cielo_a = Color("#140e1e"); cielo_b = Color("#2a2234")
+			lejos_c = Color("#2a2234"); suelo_a = Color("#3a3048"); suelo_b = Color("#5a4e6a")
 		5:
 			# el mercado de noche: cielo azul oscuro y tejados de la ciudad
 			cielo_a = Color("#080c2a"); cielo_b = Color("#3a2a6a")
@@ -3118,15 +3498,15 @@ func fondo(etapa: int) -> Dictionary:
 			if aurenmark:
 				# Aurenmark: cielo de tarde muy azul que se vuelve dorado, colinas de trigo y tierra ocre
 				cielo_a = Color("#2a5ab8"); cielo_b = Color("#f6c27a")
-				lejos_c = Color("#b0904e"); suelo_a = Color("#a8824a"); suelo_b = Color("#c8a464")
+				lejos_c = Color("#b08a44"); suelo_a = Color("#a8824a"); suelo_b = Color("#c8a464")
 			elif valderach:
 				# Valderach: cielo frío y limpio, montañas azuladas y suelo de nieve pisada
 				cielo_a = Color("#2a5aa0"); cielo_b = Color("#d8ecff")
 				lejos_c = Color("#6a7a98"); suelo_a = Color("#c8d4e0"); suelo_b = Color("#e8eef6")
 			elif isla:
 				# Isla Brumosa: cielo gris de niebla, colinas muy verdes y hierba mojada
-				cielo_a = Color("#5a6a78"); cielo_b = Color("#d0dcd8")
-				lejos_c = Color("#3e8a4a"); suelo_a = Color("#4a7a3e"); suelo_b = Color("#5e9050")
+				cielo_a = Color("#5e7890"); cielo_b = Color("#dce6e2")
+				lejos_c = Color("#4a9450"); suelo_a = Color("#4a7a3e"); suelo_b = Color("#5e9050")
 			elif cenizal:
 				# Cenizal: atardecer naranja con humo, el volcán oscuro y el suelo de ceniza
 				cielo_a = Color("#3a2030"); cielo_b = Color("#f0905a")
@@ -3208,6 +3588,8 @@ func fondo(etapa: int) -> Dictionary:
 		_lejos_cenizal(lejos, r, lejos_c)
 	if mareluz:
 		_lejos_mareluz(lejos, r, lejos_c)
+	if etapa == 12:
+		lejos = _lejos_consejo(r)
 	if etapa in [0, 3, 5, 8]:
 		for k in 30:
 			_p(lejos, r.randi() % 320, r.randi() % 40, Color("#fff8d0"))
@@ -3278,24 +3660,9 @@ func fondo(etapa: int) -> Dictionary:
 			for j in 12:
 				_r(medio, 147 + j, 10 - j, 26 - j * 2, 1, Color("#5a2a24"))
 		4:
-			# muro de la academia con arcos y estandartes de tu escuela
-			_r(medio, 0, 50, 320, 80, Color("#d8d0c0"))
-			_r(medio, 0, 50, 320, 4, Color("#b8b0a0"))
-			for k in 8:
-				var ax := k * 40 + 8
-				_r(medio, ax, 80, 24, 50, Color("#5a6a5a"))
-				_elipse(medio, ax + 12, 80, 12, 8, Color("#5a6a5a"))
-				_r(medio, ax - 2, 54, 2, 76, Color("#c0b8a8"))
-				if k % 2 == 0:
-					_r(medio, ax + 6, 56, 12, 18, col_escuela)
-					_r(medio, ax + 6, 74, 6, 3, col_escuela)
-					_r(medio, ax + 10, 61, 4, 4, Color.WHITE)
-			# torre central
-			_r(medio, 130, 8, 60, 50, Color("#e0d8c8"))
-			for m in 7:
-				_r(medio, 130 + m * 9, 2, 6, 6, Color("#e0d8c8"))
-			_elipse(medio, 160, 30, 9, 9, Color("#f0e8a0"))
-			_elipse(medio, 160, 30, 7, 7, Color("#c0a040"))
+			_medio_patio(medio, r, str(Juego.heroe.get("escuela", "E")))
+		12:
+			_medio_consejo(medio, r)
 		5:
 			# puestos del mercado con toldos de rayas, faroles de papel y cuerdas
 			var toldos := [Color("#c0402a"), Color("#2f6fdf"), Color("#e8b000"), Color("#6a3aa0"), Color("#2a9a6a")]
@@ -3434,6 +3801,12 @@ func fondo(etapa: int) -> Dictionary:
 				if j >= 24 and j < 42:
 					c = Color("#7a1e24") if j != 25 and j != 40 else Color("#c09040")
 				elif j % 8 == 0 or (i + (j / 8) * 11) % 32 == 0:
+					c = c.darkened(0.25)
+			elif etapa == 12:
+				# losas de mármol en damero, con una alfombra morada con borde de oro en el medio
+				if j >= 24 and j < 42:
+					c = Color("#5a2a6a") if j != 25 and j != 40 else Color("#d8b040")
+				elif ((i / 16) + (j / 12)) % 2 == 0:
 					c = c.darkened(0.25)
 			elif etapa == 4 and j >= 22 and j < 40:
 				# camino de piedra en el patio

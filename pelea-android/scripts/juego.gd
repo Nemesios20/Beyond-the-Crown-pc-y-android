@@ -126,7 +126,7 @@ const CAPITULOS := [
 ## La Prueba de Ascenso no es una etapa: son dos peleas cortas al final
 const ETAPA_PRUEBAS := 7
 ## Música de cada etapa (nombre del archivo en la carpeta musica/)
-const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "castillo"]
+const MUSICA_ETAPA := ["bosque", "torneo", "ruinas", "pueblo", "patio", "mercado", "biblioteca", "prueba", "frontera", "patio", "castillo", "frontera", "prueba"]
 ## La frontera: el capítulo del tercer año
 const ETAPA_FRONTERA := 8
 ## Siete días: la semana de entrenamiento tras el robo de las Magic Canes
