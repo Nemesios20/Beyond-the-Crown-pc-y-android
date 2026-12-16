@@ -964,10 +964,10 @@ func selector_prueba() -> void:
 	hb.add_child(vista)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 2)
 	hb.add_child(col)
-	_label(col, "Probar una etapa", 22, Color("#9ad8ff"))
-	var ayuda := _label(col, "", 12, Color("#d8cfee"))
+	_label(col, "Probar una etapa", 18, Color("#9ad8ff"))
+	var ayuda := _label(col, "", 11, Color("#d8cfee"))
 	var escuelas := ["E", "W", "S"]
 	var filas := [
 		["Capítulo", "etapa", ["1 · Pueblo", "2 · Patio", "3 · Bosque", "4 · Mercado", "5 · Biblioteca", "6 · Torneo", "7 · Ruinas", "8 · Pruebas"] + ENTRENOS_PRUEBA.map(func(x): return x[0])],
@@ -985,7 +985,7 @@ func selector_prueba() -> void:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 6)
 		col.add_child(fila)
-		var nom := _label(fila, fdat[0], 14)
+		var nom := _label(fila, fdat[0], 13)
 		nom.custom_minimum_size = Vector2(86, 0)
 		var clave: String = fdat[1]
 		var opciones: Array = fdat[2]
@@ -997,7 +997,7 @@ func selector_prueba() -> void:
 		for d in [-1, 1]:
 			var b := Button.new()
 			b.text = "<" if d < 0 else ">"
-			b.custom_minimum_size = Vector2(44, 34)
+			b.custom_minimum_size = Vector2(44, 27)
 			b.pressed.connect(func():
 				sel[clave] = (sel[clave] + d + opciones.size()) % opciones.size()
 				ref[0].call())
@@ -1032,9 +1032,9 @@ func selector_prueba() -> void:
 	col.add_child(botones)
 	_boton(botones, "Otro aspecto", func():
 		aspecto = Juego.apariencia_al_azar()
-		ref[0].call(), 40)
-	_boton(botones, "Volver", titulo, 40)
-	var ir := _boton(botones, "¡Pelear! >", _empezar_prueba, 40)
+		ref[0].call(), 32)
+	_boton(botones, "Volver", titulo, 32)
+	var ir := _boton(botones, "¡Pelear! >", _empezar_prueba, 32)
 	ir.add_theme_color_override("font_color", Color("#ffe38a"))
 
 # =========================================================

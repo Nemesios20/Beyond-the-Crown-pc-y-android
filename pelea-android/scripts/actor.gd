@@ -59,9 +59,9 @@ const TIPOS := {
 	"final": {"vida": 300, "vel": 56, "dano": 12, "alcance": 20, "cd": 0.9},
 	"visionario": {"vida": 170, "vel": 50, "dano": 9, "alcance": 18, "cd": 1.0},
 	"final2": {"vida": 330, "vel": 62, "dano": 13, "alcance": 22, "cd": 0.8},
-	"aliado": {"vida": 9999, "vel": 50, "dano": 7, "alcance": 16, "cd": 0.9},
-	"mascota": {"vida": 9999, "vel": 64, "dano": 4, "alcance": 14, "cd": 0.8},
-	"heroe": {"vida": 100, "vel": 62, "dano": 10, "alcance": 18, "cd": 0},
+	"aliado": {"vida": 9999, "vel": 62, "dano": 7, "alcance": 16, "cd": 0.9},
+	"mascota": {"vida": 9999, "vel": 76, "dano": 4, "alcance": 14, "cd": 0.8},
+	"heroe": {"vida": 100, "vel": 74, "dano": 10, "alcance": 18, "cd": 0},
 }
 
 var pelea
@@ -348,8 +348,9 @@ func iniciar(t: String, eq: int, pos: Vector2) -> void:
 		# la dificultad cambia cuánta vida tienen los enemigos y cuánto pegan
 		var dif := Juego.dificultad()
 		# (v0.6.0: más duros en todas las dificultades, sin exagerar)
-		vida_max *= [0.85, 1.1, 1.4][dif]
-		dano *= [0.8, 1.2, 1.6][dif]
+		# (v0.8.9.1: Normal un poco más justo; Difícil sigue igual de duro)
+		vida_max *= [0.8, 1.0, 1.4][dif]
+		dano *= [0.7, 0.95, 1.6][dif]
 		if jefe:
 			# (v0.7.6: los jefes y minijefes pegan un poco más)
 			dano *= 1.15
@@ -1065,7 +1066,7 @@ func _ia(delta: float) -> void:
 		_estado("quieto")
 	if puede_atacar and abs(dx) <= alcance + 2 and abs(dy) <= 6 and cd <= 0:
 		# en dificultades altas atacan más seguido
-		cd = cd_max * randf_range(0.7, 1.1) * [0.95, 0.72, 0.6][Juego.dificultad()]
+		cd = cd_max * randf_range(0.7, 1.1) * [1.0, 0.85, 0.6][Juego.dificultad()]
 		_estado("ataque")
 
 ## El compañero camina detrás del héroe a corta distancia y se para cuando él se para
@@ -1158,6 +1159,13 @@ func recibir(cant: float, desde: float, retroceso: float, derriba: bool, atacant
 		else:
 			pelea.heroe_caido()
 		return
+	# v0.8.9.1 · tras recibir un golpe tienes un instante de protección (en Difícil, más corto),
+	# para que varios enemigos no te encadenen golpes sin que puedas hacer nada
+	if tipo == "heroe" and cant > 0:
+		invuln = max(invuln, [0.7, 0.55, 0.3][Juego.dificultad()])
+	# y al enemigo que golpeas le cuesta un momento devolverte el golpe
+	if equipo == 1 and atacante != null and atacante.equipo == 0 and not jefe:
+		cd = max(cd, 0.55)
 	if jefe and not derriba:
 		aguante += 1
 		t_aguante = 1.2

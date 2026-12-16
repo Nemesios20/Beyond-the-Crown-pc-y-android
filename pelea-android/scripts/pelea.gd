@@ -32,6 +32,7 @@ var cam_max := 0.0
 var largo := 1500.0
 var olas: Array = []
 var ola := -1
+var ola_jefe := -1  # 0.8.9.1 · la oleada del jefe, para reintentar desde ahí
 var cola_spawn: Array = []
 var t_polvo := 0.0
 var t_spawn := 0.0
@@ -136,6 +137,18 @@ func _ready() -> void:
 				if is_instance_valid(heroe) and heroe.vida > 0:
 					heroe.vida = 1
 					heroe.recibir(9999, 1, 50, true, null))
+	# 0.8.9.1 · reintentar desde el jefe: empiezas justo antes de su oleada
+	var desde := int(Juego.partida.get("desde_ola", -1))
+	Juego.partida.erase("desde_ola")
+	if desde > 0 and desde < olas.size():
+		ola = desde - 1
+		if Juego.prueba:
+			print("PRUEBA EMPIEZA EN LA OLA ", desde, " de ", olas.size(), " (jefe: ", olas[desde].get("jefe", olas[desde]["e"]), ")")
+		cam = olas[desde]["x"]
+		cam_max = cam
+		for a in [heroe, aliado, mascota]:
+			if a != null and is_instance_valid(a):
+				a.p.x += cam
 	_preparar_entrada()
 	_crear_ui()
 	if not mini.is_empty():
@@ -464,7 +477,15 @@ func _oleadas(delta: float) -> void:
 				cola_spawn = olas[ola]["e"].duplicate()
 				t_spawn = 0
 				if olas[ola].has("jefe"):
+					ola_jefe = ola
 					_entrada_jefe(olas[ola]["jefe"])
+					# solo para la prueba del reintento: caer una vez al llegar al jefe
+					if Juego.prueba and OS.get_environment("PRUEBA_CAER_JEFE") == "1" and not Juego.partida.get("cayo_jefe", false):
+						Juego.partida["cayo_jefe"] = true
+						get_tree().create_timer(1.0).timeout.connect(func():
+							if is_instance_valid(heroe):
+								heroe.vida = 1
+								heroe.recibir(9999, 1, 50, true, null))
 		"pelea":
 			t_spawn -= delta
 			var vivos := _enemigos_vivos()
@@ -472,6 +493,7 @@ func _oleadas(delta: float) -> void:
 				t_spawn = 0.7
 				var t: String = cola_spawn.pop_front()
 				if t in Actor.JEFES:
+					ola_jefe = ola
 					continue_jefe(t)
 				else:
 					var lado := 1 if randf() < 0.65 else -1
@@ -1022,8 +1044,8 @@ func turno_ataque(a) -> bool:
 			turnos.erase(k)
 	if turnos.has(a):
 		return true
-	# cuántos enemigos pueden atacarte a la vez (Fácil 2, Normal y Difícil 3)
-	if turnos.size() < [2, 3, 3][Juego.dificultad()]:
+	# cuántos enemigos pueden atacarte a la vez (Fácil 1, Normal 2, Difícil 3)
+	if turnos.size() < [1, 2, 3][Juego.dificultad()]:
 		turnos[a] = tiempo + randf_range(1.8, 3.0)
 		return true
 	return false
@@ -1968,10 +1990,18 @@ func _mostrar_caida() -> void:
 		if torneo and Juego.partida.get("perder_torneo", false):
 			terminada.emit("torneo_perdido")
 			return
+		if ola_jefe > 0 and (randf() < 0.5 or OS.get_environment("PRUEBA_CAER_JEFE") == "1"):
+			Juego.partida["desde_ola"] = ola_jefe
+			print("PRUEBA REINTENTO DESDE JEFE etapa ", etapa, " ola ", ola_jefe)
 		terminada.emit("rendido" if final and Juego.partida.get("rendirse", false) else "reintentar")
 		return
 	Sonido.musica("caida")
-	var botones := [["Levantarte y reintentar", func(): terminada.emit("reintentar")]]
+	var botones := []
+	if ola_jefe > 0:
+		botones.append(["Reintentar desde el jefe", func():
+			Juego.partida["desde_ola"] = ola_jefe
+			terminada.emit("reintentar")])
+	botones.append(["Reintentar desde el principio" if ola_jefe > 0 else "Levantarte y reintentar", func(): terminada.emit("reintentar")])
 	if final:
 		botones.append(["Aceptar la derrota", func(): terminada.emit("rendido")])
 	if torneo:
