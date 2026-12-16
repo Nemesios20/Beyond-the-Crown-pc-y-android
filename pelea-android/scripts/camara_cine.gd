@@ -305,15 +305,23 @@ func _cae(w: float, hh: float) -> void:
 	var suelo := _sala(w, hh, 0.1)
 	_pedestales(w, suelo, 0.5)
 	var xa := w * 0.24
-	var u: float = clamp(t / 2.0, 0.0, 1.0)
-	_traidor(Vector2(xa, suelo + 6), 3.0, "magia", 1)
-	# el morado empuja al dorado hasta tocar al defensor
+	# 0.9.0 · el rayo llega hasta el defensor, le da, y luego se apaga
+	var u: float = clamp(t / 1.9, 0.0, 1.0)
+	var apaga: float = clamp((t - 2.1) / 0.4, 0.0, 1.0)
+	_traidor(Vector2(xa, suelo + 6), 3.0, "magia" if apaga < 1.0 else "quieto", 1)
 	var desde := _punta(Vector2(xa, suelo + 6), 3.0, 1, EX_TRAIDOR)
-	var punta := Vector2(lerp(w / 2, w * 0.72, u), desde.y)
-	_haz(desde, punta, MORADO, 11.0)
-	_chispas(punta, MORADO, 24, 60, 7)
-	var dx: float = 30.0 * clamp((t - 1.6) / 0.6, 0.0, 1.0)
-	_defensor(Vector2(w * 0.76 + dx, suelo + 6), 3.0, "dolor" if t < 2.2 else "suelo", -1)
+	var blanco := Vector2(w * 0.76 - 6, desde.y)
+	var punta := desde.lerp(blanco, u)
+	if apaga < 1.0:
+		_haz(desde, punta, Color(MORADO, 1.0 - apaga), 11.0 * (1.0 - apaga * 0.7))
+		_chispas(punta, MORADO, 24, 60, 7)
+	# el impacto: un estallido sobre el defensor
+	if t > 1.9 and t < 2.6:
+		var e: float = (t - 1.9) / 0.7
+		draw_circle(blanco, 10 + e * 50, Color(MORADO, 0.6 * (1.0 - e)))
+		draw_arc(blanco, 14 + e * 70, 0, TAU, 32, Color(1, 1, 1, 0.8 * (1.0 - e)), 3)
+	var dx: float = 30.0 * clamp((t - 1.9) / 0.4, 0.0, 1.0)
+	_defensor(Vector2(w * 0.76 + dx, suelo + 6), 3.0, "dolor" if t < 2.3 else "suelo", -1)
 	if t > 1.9 and t < 2.1:
 		draw_rect(Rect2(0, 0, w, hh), Color(MORADO, 0.4))
 		sacudida = max(sacudida, 0.3)

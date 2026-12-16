@@ -144,13 +144,16 @@ func _aur_campos(w: float, hh: float) -> void:
 		var c := Color("#e0b850").lerp(Color("#b08030"), j / 9.0)
 		draw_rect(Rect2(0, y, w, 17), c)
 		for i in 26:
-			var x := fposmod(i * 29.0 + j * 13.0 - pan * (0.8 + j * 0.15), w + 30) - 15
+			var x := fposmod(i * 29.0 + j * 13.0, w + 30) - 15
 			var mece := sin(total * 2.0 + i * 0.7 + j) * 2.0
 			draw_line(Vector2(x, y + 12), Vector2(x + mece, y - 2 - j * 0.5), Color("#f8e08a"), 1.5)
 			draw_circle(Vector2(x + mece, y - 3 - j * 0.5), 1.5 + j * 0.12, Color("#ffe9a0"))
-	# el camino de tierra que cruza el campo, y tú en él
+	# el camino de tierra que cruza el campo; 0.9.0 · tú caminas por él, alejándote
 	draw_colored_polygon(PackedVector2Array([Vector2(w * 0.4, hh * 0.6), Vector2(w * 0.46, hh * 0.6), Vector2(w * 0.62, hh), Vector2(w * 0.3, hh)]), Color("#b89060"))
-	_persona("heroe", Vector2(w * 0.47, hh * 0.86), 2.6, "quieto", 1, VIAJERO)
+	var u: float = clamp(t / 4.5, 0.0, 1.0)
+	var py: float = lerp(hh * 0.97, hh * 0.7, u)
+	var px: float = lerp(w * 0.46, w * 0.435, u)
+	_persona("heroe", Vector2(px, py), lerp(2.6, 1.4, u), "camina", 1, VIAJERO)
 
 func _aur_capital(w: float, hh: float) -> void:
 	_cielo_aur(w, hh)
@@ -298,8 +301,19 @@ func _val_capital(w: float, hh: float) -> void:
 	var zoom: float = 1.0 + t * 0.03
 	_picos(w, hh * 0.45, hh * 0.3, 0.0, Color("#7a8aa8"), 0.6)
 	var c := Vector2(w / 2, hh * 0.78)
-	# la ladera, con las casas en filas escalonadas
-	draw_colored_polygon(PackedVector2Array([Vector2(0, hh), Vector2(0, hh * 0.5), Vector2(w, hh * 0.62), Vector2(w, hh)]), Color("#4a8a4a"))
+	# 0.9.0 · la ladera entera, desde detrás de la fila más alta hasta abajo: ninguna casa flota
+	var cima: float = c.y - 124 * zoom
+	var ladera := PackedVector2Array([Vector2(-10, hh + 10)])
+	for i in 21:
+		var x := -10 + i * (w + 20) / 20.0
+		ladera.append(Vector2(x, cima - sin(i * 0.45) * 6 + abs(x - w * 0.55) * 0.06))
+	ladera.append(Vector2(w + 10, hh + 10))
+	draw_colored_polygon(ladera, Color("#3f7a42"))
+	# terrazas: una franja de tierra y hierba bajo cada fila de casas
+	for fila in 3:
+		var fy: float = c.y - (110 - fila * 50) * zoom
+		draw_rect(Rect2(-10, fy - 2 * zoom, w + 20, (50 + 4) * zoom), Color("#4a8a4a").lerp(Color("#5a9a50"), fila / 2.0))
+		draw_rect(Rect2(-10, fy - 2 * zoom, w + 20, 3 * zoom), Color("#2f5a32"))
 	for fila in 3:
 		for k in 5:
 			var bx: float = c.x + (-220 + k * 110 + fila * 40) * zoom
@@ -510,38 +524,86 @@ func _cen_bahia(w: float, hh: float) -> void:
 	_persona("heroe", Vector2(w * 0.3, hh * 0.98), 2.6, "quieto", 1)
 
 func _cen_capital(w: float, hh: float) -> void:
+	# 0.9.0 · rehecha: un callejón de escalones que sube por la ladera, con todo apoyado en el suelo
 	_cielo(w, hh, Color("#4a6ab0"), Color("#f0d0a0"))
 	var zoom: float = 1.0 + t * 0.03
+	var cx := w / 2
 	_volcan(Vector2(w * 0.8, hh * 0.45), w * 0.35, hh * 0.3, Color("#6a5458"), true)
-	var c := Vector2(w / 2, hh)
 	var colores := [Color("#e0a050"), Color("#d86a4a"), Color("#f0d080"), Color("#e8c8a0"), Color("#e88a70"), Color("#c8a0b0")]
-	# casas altas apiñadas a los dos lados de un callejón que sube
+	# la ladera de la ciudad
+	var ladera_y := hh * 0.5
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, hh + 10), Vector2(-10, ladera_y + 30), Vector2(cx, ladera_y), Vector2(w + 10, ladera_y + 30), Vector2(w + 10, hh + 10)]), Color("#b89a78"))
+	# casitas lejanas apoyadas en la ladera, en dos filas
+	for fila in 2:
+		for k in 9:
+			var bx: float = cx + (k - 4) * 64.0 * zoom + fila * 30
+			var base_y: float = ladera_y + 30 - abs(bx - cx) * 30.0 / (w / 2) + fila * 22 + 8
+			var alto := 26.0 + (k % 3) * 8
+			var col: Color = colores[(k + fila) % colores.size()].darkened(0.15)
+			draw_rect(Rect2(bx - 14, base_y - alto, 28, alto), col)
+			draw_rect(Rect2(bx - 16, base_y - alto - 3, 32, 4), Color("#a8503a"))
+			draw_rect(Rect2(bx - 6, base_y - alto + 8, 5, 7), Color("#3a2a2a"))
+			draw_rect(Rect2(bx + 3, base_y - alto + 8, 5, 7), Color("#3a2a2a"))
+	# la iglesia de la cúpula, arriba del callejón, sobre su propio edificio
+	var ig := Vector2(cx, ladera_y + 6)
+	draw_rect(Rect2(ig.x - 30 * zoom, ig.y - 40 * zoom, 60 * zoom, 40 * zoom), Color("#e8e0c8"))
+	draw_rect(Rect2(ig.x - 34 * zoom, ig.y - 44 * zoom, 68 * zoom, 5 * zoom), Color("#c8b898"))
+	draw_circle(Vector2(ig.x, ig.y - 44 * zoom), 24 * zoom, Color("#e8e0c8"))
+	draw_rect(Rect2(ig.x - 24 * zoom, ig.y - 44 * zoom, 48 * zoom, 2 * zoom), Color("#c8b898"))
+	draw_line(Vector2(ig.x, ig.y - 68 * zoom), Vector2(ig.x, ig.y - 80 * zoom), Color("#e0b030"), 2)
+	draw_rect(Rect2(ig.x - 6 * zoom, ig.y - 18 * zoom, 12 * zoom, 18 * zoom), Color("#5a4030"))
+	# el callejón de escalones, que se estrecha al subir
+	var abajo := hh + 4
+	var arriba := ig.y
+	var ancho_abajo := 150.0 * zoom
+	var ancho_arriba := 34.0 * zoom
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - ancho_abajo, abajo), Vector2(cx - ancho_arriba, arriba), Vector2(cx + ancho_arriba, arriba), Vector2(cx + ancho_abajo, abajo)]), Color("#a89880"))
+	for e in 14:
+		var u := pow(e / 14.0, 1.6)
+		var y: float = lerp(arriba, abajo, u)
+		var an: float = lerp(ancho_arriba, ancho_abajo, u)
+		draw_line(Vector2(cx - an, y), Vector2(cx + an, y), Color("#7a6a58"), 1.0 + u * 1.5)
+	# las casas altas de delante, a los dos lados del callejón, apoyadas en el suelo
 	for lado in [-1, 1]:
-		for k in 4:
-			var bx: float = c.x + lado * (70 + k * 70) * zoom - (60 * zoom if lado < 0 else 0)
-			var alto: float = (230 - k * 26) * zoom
+		for k in 2:
+			var ancho: float = (120 - k * 30) * zoom
+			var borde: float = cx + lado * (ancho_abajo * (0.95 - k * 0.42) + 4)
+			var x0: float = borde if lado > 0 else borde - ancho
+			var pie: float = hh + 4 - k * 70 * zoom
+			var alto: float = (300 - k * 90) * zoom
 			var col: Color = colores[(k * 2 + (1 if lado > 0 else 0)) % colores.size()]
-			draw_rect(Rect2(bx, c.y - alto, 60 * zoom, alto), col)
+			draw_rect(Rect2(x0, pie - alto, ancho, alto), col)
+			draw_rect(Rect2(x0 - 3, pie - alto - 6 * zoom, ancho + 6, 7 * zoom), Color("#a8503a"))
+			# sombra del lado que da al callejón
+			var sx: float = x0 if lado > 0 else x0 + ancho - 6 * zoom
+			draw_rect(Rect2(sx, pie - alto, 6 * zoom, alto), Color(0, 0, 0, 0.18))
 			for f in 4:
 				for v in 2:
-					var wy: float = c.y - alto + (18 + f * 44) * zoom
-					draw_rect(Rect2(bx + (10 + v * 26) * zoom, wy, 12 * zoom, 20 * zoom), Color("#3a2a2a"))
-					draw_rect(Rect2(bx + (8 + v * 26) * zoom, wy + 20 * zoom, 16 * zoom, 3 * zoom), Color("#5a4a40"))
-	# ropa tendida de balcón a balcón, que se mece
-	for k in 4:
-		var y := hh * (0.25 + k * 0.15)
-		var x0 := c.x - 70 * zoom
-		var x1 := c.x + 70 * zoom
-		draw_line(Vector2(x0, y), Vector2(x1, y + 6), Color("#3a3030"), 1)
-		for p in 5:
-			var px := x0 + (p + 0.5) * (x1 - x0) / 5.0
+					var wy: float = pie - alto + (22 + f * 52) * zoom
+					if wy > pie - 30 * zoom:
+						continue
+					var wx: float = x0 + (14 + v * (ancho / zoom - 44)) * zoom
+					draw_rect(Rect2(wx, wy, 16 * zoom, 24 * zoom), Color("#3a2a2a"))
+					draw_rect(Rect2(wx - 3 * zoom, wy + 24 * zoom, 22 * zoom, 3 * zoom), Color("#5a4a40"))
+					draw_rect(Rect2(wx - 3 * zoom, wy + 16 * zoom, 22 * zoom, 2), Color("#3a3030"))
+			draw_rect(Rect2(x0 + ancho / 2 - 9 * zoom, pie - 30 * zoom, 18 * zoom, 30 * zoom), Color("#4a3426"))
+	# ropa tendida entre las dos casas de delante: cada cuerda sale de una pared y llega a la otra
+	for k in 3:
+		var y: float = hh * 0.2 + k * 56 * zoom
+		var x0 := cx - ancho_abajo * 0.95 - 4
+		var x1 := cx + ancho_abajo * 0.95 + 4
+		var cuelga := 10.0
+		var pts := PackedVector2Array()
+		for i in 11:
+			var u := i / 10.0
+			pts.append(Vector2(lerp(x0, x1, u), y + sin(u * PI) * cuelga))
+		draw_polyline(pts, Color("#3a3030"), 1)
+		for p in 6:
+			var u := (p + 0.7) / 7.0
+			var px: float = lerp(x0, x1, u)
+			var py: float = y + sin(u * PI) * cuelga
 			var mece := sin(total * 2.0 + p + k) * 2.0
-			draw_rect(Rect2(px - 6 + mece, y + 2 + p * 1.2, 12, 14), [Color("#f4f0e8"), Color("#e04a3a"), Color("#3a8ad0"), Color("#f0d040"), Color("#f4f0e8")][(p + k) % 5])
-	# una cúpula al fondo del callejón
-	var dc := Vector2(c.x, hh * 0.62)
-	draw_circle(dc, 34 * zoom, Color("#e8e0c8"))
-	draw_rect(Rect2(dc.x - 34 * zoom, dc.y, 68 * zoom, 70 * zoom), Color("#e8e0c8"))
-	draw_line(dc + Vector2(0, -34 * zoom), dc + Vector2(0, -48 * zoom), Color("#e0b030"), 2)
+			draw_rect(Rect2(px - 6 + mece, py, 12, 14), [Color("#f4f0e8"), Color("#e04a3a"), Color("#3a8ad0"), Color("#f0d040"), Color("#f4f0e8"), Color("#7ac060")][(p + k) % 6])
 
 func _cen_ruinas(w: float, hh: float) -> void:
 	_cielo(w, hh, Color("#1a0c14"), Color("#a03a2a"))
@@ -672,6 +734,18 @@ func _mar_ruinas(w: float, hh: float) -> void:
 	for k in 3:
 		var p := c + Vector2(-100 + k * 90, -34) * acerca
 		draw_circle(p, 3 + sin(total * 9 + k), Color(1.0, 0.7, 0.3, 0.9))
+	# 0.9.0 · las rocas donde se apoya la fortaleza
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-150, 4) * acerca, c + Vector2(-136, -2) * acerca, c + Vector2(122, -2) * acerca, c + Vector2(136, 6) * acerca, c + Vector2(110, 14) * acerca, c + Vector2(-128, 14) * acerca]), Color("#4a4038"))
+	# la playa de arena oscura donde estás tú, con las palmeras
+	var playa := PackedVector2Array([Vector2(-10, hh + 10), Vector2(-10, hh * 0.86)])
+	for i in 13:
+		var x := i * w / 12.0
+		playa.append(Vector2(x, hh * 0.87 + sin(i * 0.9) * 3 + (x / w) * 6))
+	playa.append(Vector2(w + 10, hh + 10))
+	draw_colored_polygon(playa, Color("#3a3428"))
+	for k in 6:
+		var ex := fposmod(k * 113.0 + total * 14.0, w + 40) - 20
+		draw_line(Vector2(ex, hh * 0.86 + 2), Vector2(ex + 22, hh * 0.86 + 1), Color("#c8d8e0", 0.45), 1.5)
 	# palmeras negras delante
 	_palmera(Vector2(w * 0.08, hh * 0.98), 1.6, sin(total) * 3.0)
 	_palmera(Vector2(w * 0.9, hh * 0.98), 1.4, sin(total + 1) * 3.0)

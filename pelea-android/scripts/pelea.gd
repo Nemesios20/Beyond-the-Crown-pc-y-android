@@ -2041,7 +2041,9 @@ func _bot() -> void:
 		Input.action_press("der" if dx > 0 else "izq")
 	elif sign(dx) != heroe.dir and abs(dx) > 2:
 		Input.action_press("der" if dx > 0 else "izq")
-	if abs(dx) < 24 and abs(dy) < 7 and f % 6 == 0:
+	# 0.9.0 · a ratos toca más despacio, como una persona en el celular (después de que termine el golpe)
+	var ritmo := 17 if (f / 300) % 2 == 1 else 6
+	if abs(dx) < 24 and abs(dy) < 7 and f % ritmo == 0:
 		Input.action_press("golpe")
 	elif heroe.mana >= 25 and abs(dy) < 6 and abs(dx) > 40 and f % 30 == 0:
 		Input.action_press("magia")

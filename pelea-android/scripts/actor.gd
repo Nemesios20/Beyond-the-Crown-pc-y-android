@@ -119,6 +119,7 @@ var golpe_actual := ""   # el movimiento del combo que se está haciendo
 var combo_tipos := {}    # para el logro de combo mixto (puños y patadas)
 var cd_rueda := 0.0      # tiempo de espera de la voltereta
 var t_tras_rueda := 0.0  # ventana para la embestida después de rodar
+var t_combo := 0.0  # 0.9.0 · tiempo para seguir el combo después de un golpe
 
 ## Movimientos del combo. GOLPE solo = puños; GOLPE + adelante = patadas.
 ## dur: cuánto dura · en: cuándo golpea · mult: daño · ret: empuje · alc: alcance extra
@@ -495,6 +496,7 @@ func _control_heroe(delta: float) -> void:
 	var mov := Input.get_vector("izq", "der", "arr", "aba")
 	cd_rueda = max(0.0, cd_rueda - delta)
 	t_tras_rueda = max(0.0, t_tras_rueda - delta)
+	t_combo = max(0.0, t_combo - delta)
 	var adelante: bool = mov.x * dir > 0.3
 	match estado:
 		"quieto", "camina":
@@ -508,13 +510,19 @@ func _control_heroe(delta: float) -> void:
 			elif estado != "quieto":
 				_estado("quieto")
 			if Input.is_action_just_pressed("golpe"):
-				combo_paso = 0
-				combo_tipos.clear()
+				# 0.9.0 · si tocas poco después del golpe anterior, el combo sigue
+				if t_combo <= 0 or combo_paso >= CADENA_PUNOS.size():
+					combo_paso = 0
+					combo_tipos.clear()
+				t_combo = 0
 				if abs(mov.x) > 0.3:
 					dir = 1 if mov.x > 0 else -1
 				if t_tras_rueda > 0:
 					_empezar_golpe("embestida")
-				else:
+				elif not _siguiente_golpe(abs(mov.x) > 0.3):
+					# el combo ya había terminado: empieza uno nuevo
+					combo_paso = 0
+					combo_tipos.clear()
 					_siguiente_golpe(abs(mov.x) > 0.3)
 			elif Input.is_action_just_pressed("esquive"):
 				_rodar(mov)
@@ -568,7 +576,8 @@ func _control_heroe(delta: float) -> void:
 				if cola and _siguiente_golpe(cola_adelante):
 					pass
 				else:
-					combo_paso = 0
+					# 0.9.0 · un momento para seguir el combo aunque no toques justo a tiempo
+					t_combo = 0.45
 					_estado("quieto")
 				cola = false
 		"magia":
@@ -611,6 +620,9 @@ func _siguiente_golpe(adelante: bool) -> bool:
 func _empezar_golpe(nombre_mov: String) -> void:
 	golpe_actual = nombre_mov
 	cola = false
+	# 0.9.0 · cada golpe del combo te acerca un poco, para que el siguiente también llegue
+	if combo_paso > 0 and tipo == "heroe":
+		p.x += dir * 3.0
 	_estado("golpe")
 	var m: Dictionary = MOVIMIENTOS[nombre_mov]
 	combo_tipos[m["tipo"]] = true
@@ -633,6 +645,8 @@ func _dar_golpe(m: Dictionary) -> void:
 		Juego.logro("primer_golpe")
 		if combo_paso >= 3:
 			Juego.logro("combo")
+			if Juego.prueba:
+				Juego.partida["combos3"] = int(Juego.partida.get("combos3", 0)) + 1
 		if golpe_actual == "giro":
 			Juego.logro("giro")
 		if golpe_actual == "alta":
@@ -667,7 +681,7 @@ func _golpe_activo(alc: float, d: float, ret: float, der: bool, _tag: String) ->
 
 ## Fuerza de la magia según las líneas: 1 débil, 2 normal, 3 muy fuerte
 func potencia_magia() -> float:
-	return [0.6, 0.6, 1.0, 1.6][clamp(int(Juego.heroe.get("lineas", 1)), 1, 3)]
+	return [1.0, 1.0, 1.2, 1.6][clamp(int(Juego.heroe.get("lineas", 1)), 1, 3)]
 
 func coste_magia() -> float:
 	return max(10.0, 25.0 * (1.0 - 0.2 * Juego.mejora("ahorro")))

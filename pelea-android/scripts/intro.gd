@@ -13,8 +13,8 @@ const PLANOS := [
 	["reinos", 7.0, "Con los siglos, las líneas dieron forma a cinco reinos: Aurenmark, Valderach, Isla Brumosa, Cenizal y Mareluz."],
 	["guerra", 7.0, "Durante años pelearon entre ellos por tierras y por poder. El cielo se llenó de fuego y de magia."],
 	["tratado", 7.5, "Hasta que los cinco reyes se sentaron a la misma mesa y firmaron un tratado de paz."],
-	["bajan", 8.5, "Al salir, vieron algo que nadie había visto jamás: quince varas bajaban del cielo, envueltas en luz. Detrás de ellas cayeron otras ocho, oscuras, que ardían sin dar calor."],
-	["guardan", 8.0, "Las quince luminosas las guardaron en una cámara sellada, bajo la torre más alta. Las ocho oscuras estaban malditas: las encerraron lejos, en un santuario de la frontera."],
+	["bajan", 8.5, "Al salir, vieron algo que nadie había visto jamás: quince varas bajaban del cielo, envueltas en luz. Nunca se había visto nada igual."],
+	["guardan", 8.0, "Las guardaron en una cámara sellada, bajo la torre más alta. Pero la guerra dejó algo más: de tanto dolor nacieron ocho varas oscuras, malditas. Las encerraron lejos, en un santuario de la frontera."],
 	["muros", 6.5, "En cada frontera levantaron muros, para no volver a cruzarlas con odio."],
 	["primeros", 8.0, "Esos cinco reyes fueron los primeros Visionarios Divinos. Un Visionario puede venir de cualquier reino, pero jura respetar a los demás."],
 	["marca", 7.0, "Pero la paz no curó todas las heridas. En algunos reinos quedó una marca que nunca se borró."],
@@ -616,8 +616,8 @@ func _bajan(w: float, h: float) -> void:
 		draw_circle(Vector2(x, y), 14 + 4 * sin(total * 4 + k), Color(col, 0.18))
 		draw_line(Vector2(x, y), Vector2(x, y + 26), Color("#e8d8b0"), 3)
 		draw_circle(Vector2(x, y), 5, col.lightened(0.3))
-	# detrás de las quince bajan otras ocho, oscuras: las varas malditas
-	for k in 8:
+	# 0.9.0 · las malditas ya no bajan del cielo: nacieron del dolor de la guerra
+	for k in 0:
 		var r2 := RandomNumberGenerator.new()
 		r2.seed = k * 53 + 11
 		var x2: float = w * (0.14 + 0.72 * k / 7.0) + r2.randf_range(-14, 14)

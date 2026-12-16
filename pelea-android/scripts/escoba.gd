@@ -1,7 +1,7 @@
 extends "res://scripts/partida_cine.gd"
 ## 0.8.0 · El vuelo en escoba que se juega.
 ## Vuelas de izquierda a derecha hacia el castillo del cielo.
-## Desliza el dedo (o usa las flechas / W y S) para subir y bajar.
+## Toca a la altura a la que quieres ir (o usa las flechas / W y S) para subir y bajar.
 ## Esquiva pájaros, rocas y los rayos del castillo, y recoge estrellas.
 ## No se puede perder: si algo te golpea, se te caen estrellas.
 
@@ -42,7 +42,7 @@ func _ready() -> void:
 	y_objetivo = y_heroe
 	# el texto de ayuda del principio
 	aviso = Label.new()
-	aviso.text = "Desliza el dedo arriba y abajo para volar.\nEsquiva pájaros y rocas. ¡Recoge estrellas!"
+	aviso.text = "Toca la pantalla a la altura donde quieres volar.\nEsquiva pájaros y rocas. ¡Recoge estrellas!"
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	aviso.offset_left = -260; aviso.offset_right = 260; aviso.offset_top = -86; aviso.offset_bottom = -30
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -495,14 +495,16 @@ func _muro_lejos(w: float, hh: float, cerca: float) -> void:
 	# almenas y torres
 	for k in 20:
 		draw_rect(Rect2(k * 34.0 - fposmod(total * 8.0, 34.0), base - alto - 8, 18, 8), piedra)
+	# 0.9.0 · las torres y las grietas se desplazan igual que las almenas
+	var desliza: float = total * 8.0
 	for k in 4:
-		var x := w * (0.2 + k * 0.25)
+		var x: float = fposmod(w * (0.2 + k * 0.25) - desliza, w + 60) - 30
 		draw_rect(Rect2(x - 14, base - alto - 40, 28, 40), Color("#3a3a48", a))
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 18, base - alto - 40), Vector2(x, base - alto - 62), Vector2(x + 18, base - alto - 40)]), Color("#2a2a38", a))
 		draw_rect(Rect2(x - 3, base - alto - 30, 6, 8), Color(ORO_LUZ, a * (0.6 + 0.4 * sin(total * 2 + k))))
 	# las grietas del otro lado, con luz verde
 	for k in 3:
-		var x2 := w * (0.3 + k * 0.22)
+		var x2: float = fposmod(w * (0.3 + k * 0.22) - desliza, w + 60) - 30
 		draw_line(Vector2(x2, base - alto), Vector2(x2 + 8, base - alto + 20), Color(0.4, 1.0, 0.6, a * 0.7), 2)
 		draw_line(Vector2(x2 + 8, base - alto + 20), Vector2(x2 + 2, base - alto + 38), Color(0.4, 1.0, 0.6, a * 0.7), 2)
 

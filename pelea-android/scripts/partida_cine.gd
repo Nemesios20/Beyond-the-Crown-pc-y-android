@@ -85,7 +85,7 @@ func _planos() -> Array:
 		"malditas":
 			r = [
 				["campo", 7.0, "Cuando terminó la guerra de los cinco reinos, el campo de batalla quedó lleno de rabia: la de los que cayeron, la de los que perdieron y la de los que nunca perdonaron."],
-				["nacen", 8.0, "Esa misma noche, mientras las quince Magic Canes bajaban del cielo, otras ocho subieron de la tierra. Nadie las hizo. Nacieron del odio de la guerra."],
+				["nacen", 8.0, "Pero aquel campo guardaba algo más. Una noche, donde más se había sufrido, ocho varas subieron de la tierra. Nadie las hizo: nacieron del dolor y del odio de la guerra."],
 				["precio", 8.0, "Un soldado tomó la primera. Se volvió más fuerte que nadie... pero cada día la vara se llevaba algo suyo. Y nunca devolvía lo que se llevaba."],
 				["sellan", 8.0, "Los primeros Visionarios no pudieron destruirlas. Así que las encadenaron en un santuario al pie del muro, lejos de las quince."],
 				["esperan", 7.0, "Desde entonces esperan, dormidas bajo las cadenas. Y a veces... llaman a alguien por su nombre."],
@@ -738,6 +738,33 @@ func _anillo_varas(w: float, hh: float, fase: int) -> void:
 const COLORES_MALDITAS := [Color("#9a60ff"), Color("#e0b040"), Color("#ff3058"), Color("#40d0c0"), Color("#606080"), Color("#e8e8f0"), Color("#40c060"), Color("#6080ff")]
 
 ## Una vara maldita: negra, torcida, con un brillo de su color en la punta
+## 0.9.0 · el santuario: un templo abierto de piedra, con las ocho varas de pie, cada una con sus cadenas
+func _santuario(cs: Vector2, brillo_de: Callable, cadenas: float, col_cadena: Color) -> void:
+	var piedra := Color("#4a4652")
+	# escalones y suelo del templo
+	draw_rect(Rect2(cs.x - 112, cs.y - 2, 224, 6), piedra.darkened(0.2))
+	draw_rect(Rect2(cs.x - 104, cs.y - 8, 208, 7), piedra)
+	# columnas y techo de dos aguas
+	for k in 4:
+		var px: float = cs.x - 100 + k * 66
+		draw_rect(Rect2(px, cs.y - 92, 8, 84), piedra.lightened(0.08))
+		draw_rect(Rect2(px - 2, cs.y - 94, 12, 4), piedra.lightened(0.15))
+	draw_rect(Rect2(cs.x - 110, cs.y - 100, 220, 8), piedra.lightened(0.1))
+	draw_colored_polygon(PackedVector2Array([Vector2(cs.x - 116, cs.y - 100), Vector2(cs.x, cs.y - 128), Vector2(cs.x + 116, cs.y - 100)]), piedra.darkened(0.1))
+	# las ocho varas, separadas, cada una en su pedestal y con su cruz de cadenas
+	for i in 8:
+		var b := cs + Vector2(-77 + i * 22, -8)
+		draw_rect(Rect2(b.x - 6, b.y - 5, 12, 5), piedra.darkened(0.3))
+		_vara_maldita(b + Vector2(0, -5), 40, COLORES_MALDITAS[i], brillo_de.call(i))
+		if cadenas > 0:
+			var largo: float = 30.0 * cadenas
+			for d in [-1, 1]:
+				var a0 := b + Vector2(-8 * d, -40)
+				var a1 := a0 + (Vector2(16 * d, 30)).normalized() * largo
+				draw_line(a0, a1, col_cadena, 1.5)
+				for e in int(largo / 5):
+					draw_circle(a0.lerp(a1, (e + 0.5) / (largo / 5)), 1.2, col_cadena.darkened(0.2))
+
 func _vara_maldita(base: Vector2, alto: float, col: Color, brillo: float) -> void:
 	var pts := PackedVector2Array()
 	for k in 7:
@@ -784,11 +811,6 @@ func _malditas(w: float, hh: float, fase: int) -> void:
 				_vara_maldita(Vector2(x, y), 56, COLORES_MALDITAS[i], u)
 				for k in 3:
 					draw_circle(Vector2(x + sin(total * 6 + k * 2 + i) * 6, suelo - 2), 2, Color(ROJO_H, 0.5 * u))
-			# muy arriba, las quince bajan del cielo, lejos
-			for k in 15:
-				var bx: float = w * (0.3 + k * 0.03)
-				var by: float = 18 + fmod(total * 12 + k * 7, 40)
-				draw_line(Vector2(bx, by), Vector2(bx, by - 8), Color(ORO_LUZ, 0.6), 1)
 		2:
 			# un soldado con una vara maldita: se hace fuerte y la sombra se lo come
 			var c := Vector2(w * 0.5, suelo + 4)
@@ -805,15 +827,8 @@ func _malditas(w: float, hh: float, fase: int) -> void:
 		3:
 			# los primeros Visionarios rodean las ocho varas y las encadenan dentro del santuario
 			var cs := Vector2(w * 0.5, suelo - 4)
-			draw_rect(Rect2(cs.x - 90, cs.y - 90, 180, 90), Color("#3a3640"))
-			draw_rect(Rect2(cs.x - 100, cs.y - 100, 200, 12), Color("#4a4652"))
-			draw_rect(Rect2(cs.x - 30, cs.y - 60, 60, 60), Color("#14101c"))
-			for i in 8:
-				_vara_maldita(cs + Vector2(-26 + i * 7.5, -6), 40, COLORES_MALDITAS[i], 0.7)
 			var u3: float = clamp(t / 4.0, 0.0, 1.0)
-			for k in 6:
-				var y3: float = cs.y - 56 + k * 9
-				draw_line(Vector2(cs.x - 30, y3), Vector2(cs.x - 30 + 60 * u3, y3 + 4), Color("#c8c0b0"), 2)
+			_santuario(cs, func(i): return 0.7, u3, Color("#c8c0b0"))
 			for k in 4:
 				var lado := -1 if k < 2 else 1
 				var px: float = cs.x + lado * (130 + (k % 2) * 60)
@@ -823,14 +838,7 @@ func _malditas(w: float, hh: float, fase: int) -> void:
 			# el santuario de noche, con cadenas; una de las varas brilla y llama
 			var cs2 := Vector2(w * 0.5, suelo - 4)
 			draw_rect(Rect2(0, suelo - 130, w, 40), Color("#24202e"))  # el muro de la frontera, detrás
-			draw_rect(Rect2(cs2.x - 90, cs2.y - 90, 180, 90), Color("#2e2a36"))
-			draw_rect(Rect2(cs2.x - 100, cs2.y - 100, 200, 12), Color("#3a3644"))
-			draw_rect(Rect2(cs2.x - 30, cs2.y - 60, 60, 60), Color("#0c0a12"))
 			var llama := int(total * 0.7) % 8
-			for i in 8:
-				_vara_maldita(cs2 + Vector2(-26 + i * 7.5, -6), 40, COLORES_MALDITAS[i], 1.0 if i == llama else 0.25)
-			for k in 6:
-				var y4: float = cs2.y - 56 + k * 9
-				draw_line(Vector2(cs2.x - 30, y4), Vector2(cs2.x + 30, y4 + 4), Color("#8a8478"), 2)
 			var ul := 0.5 + 0.5 * sin(total * 3.0)
-			draw_circle(cs2 + Vector2(-26 + llama * 7.5, -46), 30 * ul + 10, Color(COLORES_MALDITAS[llama], 0.12))
+			draw_circle(cs2 + Vector2(-77 + llama * 22, -44), 16 * ul + 8, Color(COLORES_MALDITAS[llama], 0.14))
+			_santuario(cs2, func(i): return 1.0 if i == llama else 0.25, 1.0, Color("#8a8478"))
