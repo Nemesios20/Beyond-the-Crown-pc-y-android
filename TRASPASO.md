@@ -101,6 +101,8 @@ Beat 'em up de lado, en pixel art dibujado por código, para celular.
   - **una cámara que se pueda mover** (girar, acercar y alejar);
   - **que el movimiento sea más fluido**, porque en la prueba se sentía trabado. Ideas: más resolución o un SubViewport, interpolación de física, aceleración y frenado, y cámara suave.
 
+  - **menos pixelado, pero no todo:** los personajes siguen en pixel art; las estructuras (casas, muros, castillos, terreno) se ven más limpias. Para eso, el 3D se dibuja a la resolución real de la pantalla y las estructuras usan texturas de más resolución o con filtro suave.
+
   La prueba está en `prueba-estilo/`, y la decisión está en `DECISIONES.md`.
 - Motor: Godot 4.4.1. Se juega con **teclado y con mando**, y todos los botones se pueden cambiar.
 - **6 magias equipadas:** 3 de tu propia magia y 3 elegidas entre 6 que te enseñan. Sirven para puzles y para llegar a zonas nuevas.
